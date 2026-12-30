@@ -38,7 +38,7 @@ public sealed class SkyTrial
 /// nobody decides it, no message says it, and all the members stand under the
 /// same sky. A clock that is wrong is put right by the server's (SetClock).
 /// </summary>
-public static class Sky
+public static partial class Sky
 {
     /// <summary>How long a day of the village lasts (ms). Not a part of ours: no hour of ours is always its night.</summary>
     public const double DayMs = 6000000;
@@ -90,8 +90,6 @@ public static class Sky
             s_ahead = Math.Abs(server - here) > 2000 ? server - here : 0;
         }
     }
-
-    [Template("Number.isFinite({x})")] private static extern bool IsFinite(double x);
 
     /// <summary>For trials: see SkyTrial. Null: the sky as it is.</summary>
     public static void Pretend(SkyTrial? what)

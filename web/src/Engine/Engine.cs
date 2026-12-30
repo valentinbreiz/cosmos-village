@@ -1,7 +1,6 @@
 using System;
 using System.Threading.Tasks;
 using Transpose;
-using Dom = Transpose.Core.dom;
 
 namespace Village;
 
@@ -14,9 +13,9 @@ public sealed partial class Engine
 {
     // One delegate each for as long as the engine runs, or removeEventListener would not find them
     private readonly Action _onResize, _onBlur;
-    private readonly Action<Dom.KeyboardEvent> _onKeyDown, _onKeyUp;
-    private readonly Action<Dom.PointerEvent> _onClick, _onPointerDown, _onPointerMove, _onPointerUp;
-    private readonly Action<Dom.WheelEvent> _onWheel;
+    private readonly Action<KeyEvent> _onKeyDown, _onKeyUp;
+    private readonly Action<PointerEvent> _onClick, _onPointerDown, _onPointerMove, _onPointerUp;
+    private readonly Action<WheelEvent> _onWheel;
     private readonly Action<double> _onFrame;
     private Watcher? _resizeObserver, _visibilityObserver;
     private double _animationFrame;
@@ -27,7 +26,6 @@ public sealed partial class Engine
     public Engine(string canvasId, IEngineHost host, Scene scene, bool isMobile)
     {
         _canvas = EnginePage.CanvasOf(canvasId);
-        _element = Js.As<Dom.HTMLCanvasElement>(_canvas);
         _ctx = _canvas.Pen();
         _ctx.ImageSmoothingEnabled = false;
         _host = host;

@@ -12,7 +12,7 @@ namespace Village;
 /// whole pixels a few times a second: it is put together again only then, and
 /// laid on the screen in between.
 /// </summary>
-public static class Castle
+public static partial class Castle
 {
     private const double Grid = 16;
     private const string Itself = "buildings.castle", GreatWall = "castle.wall";
@@ -128,17 +128,12 @@ public static class Castle
     private const double SlowMs = 34, GapMs = 250, Patience = 90;
     private static double s_last, s_slow;
 
-    /// <summary>The sum of three, cut to 32 bits: a + b of C# is a call for each + here.</summary>
-    [Template("(({a} + {b} + {c}) | 0)")] private static extern int Sum(int a, int b, int c);
-
     private static double Dice(double x, double y, double n)
     {
         int h = Sum(Js.Imul(Js.Int(x), 374761393), Js.Imul(Js.Int(y), 668265263), Js.Imul(Js.Int(n), 974634777));
         int k = Js.Imul(h ^ (h >>> 13), 1274126177);
         return Js.Unsigned(k ^ (k >>> 16)) / 4294967296;
     }
-
-    [Template("{data}.set([{r}, {g}, {b}, {a}], {at})")] private static extern void SetPixel(Bytes data, double at, double r, double g, double b, double a);
 
     private static double Soft(double k) => k * k * (3 - (2 * k));
 

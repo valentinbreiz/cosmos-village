@@ -354,6 +354,4 @@ public static partial class Weather
 
         s_lived.Clear();
     }
-
-    [Template("({})")] private static extern object NoLamps();
 }

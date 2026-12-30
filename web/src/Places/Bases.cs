@@ -10,7 +10,7 @@ namespace Village;
 /// what one holds goes and whether it may, and at which depth a piece is drawn.
 /// The live server decides by the same rules.
 /// </summary>
-public static class Bases
+public static partial class Bases
 {
     private const double Quarters = 4;
     /// <summary>The box a member stands on, in tiles from their place: as far from each side, half a tile wide.</summary>
@@ -22,11 +22,6 @@ public static class Bases
 
     /// <summary>What the catalog says of a piece, by its key.</summary>
     private static readonly Table<string?, Furnishing> s_pieces = new Table<string?, Furnishing>();
-
-    private static class Own
-    {
-        [Template("(typeof {value} === \"number\" && Number.isInteger({value} * 4))")] public static extern bool IsByQuarters(object? value);
-    }
 
     /// <summary>To be called with the catalog of the scene, before the engine starts.</summary>
     public static void Know(Rows<Furnishing>? catalog)

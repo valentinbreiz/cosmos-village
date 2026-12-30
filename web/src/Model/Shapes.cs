@@ -5,21 +5,18 @@ namespace Village;
 
 /// <summary>A place, in tiles of a map or in pixels. A plain { x, y } of JavaScript.</summary>
 [ObjectLiteral]
-public class Spot
+public partial class Spot
 {
     [Name("x")] public double X;
     [Name("y")] public double Y;
-    /// <summary>A new one, written { x, y } in place: `new Spot { ... }` makes a function each time.</summary>
-    [Template("({ x: {x}, y: {y} })")] public static extern Spot Of(double x, double y);
 }
 
 /// <summary>A rectangle, in tiles of a map. A plain { x, y, width, height } of JavaScript.</summary>
 [ObjectLiteral]
-public class Box : Spot
+public partial class Box : Spot
 {
     [Name("width")] public double Width;
     [Name("height")] public double Height;
-    [Template("({ x: {x}, y: {y}, width: {width}, height: {height} })")] public static extern Box Of(double x, double y, double width, double height);
 }
 
 /// <summary>Something that stands: it is drawn in the order of `Sort`, the row of the map its foot is on.</summary>

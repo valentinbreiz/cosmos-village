@@ -1,7 +1,6 @@
 using System;
 using System.Threading.Tasks;
 using Transpose;
-using Dom = Transpose.Core.dom;
 
 namespace Village;
 
@@ -22,17 +21,17 @@ public sealed partial class Engine
 
     // --- the keys ---
 
-    private void OnKeyDown(Dom.KeyboardEvent e)
+    private void OnKeyDown(KeyEvent e)
     {
-        _sprints = e.shiftKey;
-        if (e.code == "Space" && _build.Enabled && AcceptsInput(e))
+        _sprints = e.ShiftKey;
+        if (e.Code == "Space" && _build.Enabled && AcceptsInput(e))
         {
-            e.preventDefault();
+            e.PreventDefault();
             _build.PanKey = true;
             return;
         }
 
-        if (e.key == "Escape" && _build.Enabled && AcceptsInput(e))
+        if (e.Key == "Escape" && _build.Enabled && AcceptsInput(e))
         {
             _build.MovingObject = null;
             if (_build.Tool == "Move")
@@ -44,13 +43,13 @@ public sealed partial class Engine
             return;
         }
 
-        string? direction = NormalizeMovementKey(e.key);
+        string? direction = NormalizeMovementKey(e.Key);
         if (direction == null || _build.Enabled || !AcceptsInput(e))
         {
             return;
         }
 
-        e.preventDefault();
+        e.PreventDefault();
         bool isNewPress = !_keys.Has(direction);
         _keys.Add(direction);
         _lastDirectionKey = direction;
@@ -61,15 +60,15 @@ public sealed partial class Engine
     }
 
     /// <summary>Asks nothing of AcceptsInput: a key released after the focus moved away must still clear, or the player walks forever.</summary>
-    private void OnKeyUp(Dom.KeyboardEvent e)
+    private void OnKeyUp(KeyEvent e)
     {
-        _sprints = e.shiftKey;
-        if (e.code == "Space")
+        _sprints = e.ShiftKey;
+        if (e.Code == "Space")
         {
             _build.PanKey = false;
         }
 
-        string? direction = NormalizeMovementKey(e.key);
+        string? direction = NormalizeMovementKey(e.Key);
         if (direction == null)
         {
             return;
@@ -108,9 +107,9 @@ public sealed partial class Engine
     /// The keys are heard from the whole window: not those one writes with
     /// elsewhere, nor any while the canvas does not show.
     /// </summary>
-    private bool AcceptsInput(Dom.KeyboardEvent e)
+    private bool AcceptsInput(KeyEvent e)
     {
-        return !_destroyed && !Tiles.IsTextInput(e.target) && EnginePage.IsShown(_canvas);
+        return !_destroyed && !Tiles.IsTextInput(e.Target) && EnginePage.IsShown(_canvas);
     }
 
     /// <summary>The way one goes now, or null. A finger wins over the keys.</summary>
@@ -137,11 +136,11 @@ public sealed partial class Engine
     }
 
     /// <summary>Each tick of the wheel multiplies the target of the zoom, which the loop glides to.</summary>
-    private void OnWheel(Dom.WheelEvent e)
+    private void OnWheel(WheelEvent e)
     {
-        e.preventDefault();
+        e.PreventDefault();
         // A mouse that counts in lines goes about as far as a trackpad that counts in pixels
-        double pixels = e.deltaMode == 1 ? e.deltaY * 33 : e.deltaY;
+        double pixels = e.DeltaMode == 1 ? e.DeltaY * 33 : e.DeltaY;
         SetTargetZoom(_targetZoom * Math.Exp(-pixels * 0.0012));
     }
 
@@ -149,13 +148,13 @@ public sealed partial class Engine
 
     /// <summary>A click right after a pointerup that did its work already, in the same place.</summary>
     [Name("isHandledPointerClick")]
-    public static bool IsHandledPointerClick(Dom.PointerEvent e, HandledPointer? handled, double now)
+    public static bool IsHandledPointerClick(PointerEvent e, HandledPointer? handled, double now)
     {
-        return e.type == "click" && handled != null && now - handled.At < 500 &&
-            Math.Abs(e.clientX - handled.X) < 1 && Math.Abs(e.clientY - handled.Y) < 1;
+        return e.Type == "click" && handled != null && now - handled.At < 500 &&
+            Math.Abs(e.ClientX - handled.X) < 1 && Math.Abs(e.ClientY - handled.Y) < 1;
     }
 
-    private async void OnClick(Dom.PointerEvent e)
+    private async void OnClick(PointerEvent e)
     {
         if (IsHandledPointerClick(e, _build.HandledPointerUp, Js.Now()))
         {
@@ -172,8 +171,8 @@ public sealed partial class Engine
         double px = TilePixelSize();
         // The camera the frame was drawn with, rounded: or a click is up to a
         // pixel beside what one sees
-        double worldX = e.clientX - rect.Left + _renderCameraX;
-        double worldY = e.clientY - rect.Top + _renderCameraY;
+        double worldX = e.ClientX - rect.Left + _renderCameraX;
+        double worldY = e.ClientY - rect.Top + _renderCameraY;
         double tileX = Math.Floor(worldX / px);
         double tileY = Math.Floor(worldY / px);
 
@@ -203,23 +202,23 @@ public sealed partial class Engine
         await Task.CompletedTask;
         string? objectId = building != null ? null : FindBuildObjectAt(map, worldX / px, worldY / px)?.Id;
         await Tell("OnObjectSelected", () => _host.OnObjectSelected(objectId, map.Id,
-            e.clientX - rect.Left, e.clientY - rect.Top, worldX / px, worldY / px, px));
+            e.ClientX - rect.Left, e.ClientY - rect.Top, worldX / px, worldY / px, px));
         Draw();
     }
 
     // --- the pointers ---
 
     /// <summary>The joystick springs up where the finger lands: it works in either hand and covers nothing one looks at.</summary>
-    private void OnPointerDown(Dom.PointerEvent e)
+    private void OnPointerDown(PointerEvent e)
     {
-        if (_build.Enabled && (_build.Tool == "Pan" || _build.PanKey || e.button == 1))
+        if (_build.Enabled && (_build.Tool == "Pan" || _build.PanKey || e.Button == 1))
         {
             _build.Pan = new Pan();
-            _build.Pan.PointerId = e.pointerId;
-            _build.Pan.X = e.clientX;
-            _build.Pan.Y = e.clientY;
+            _build.Pan.PointerId = e.PointerId;
+            _build.Pan.X = e.ClientX;
+            _build.Pan.Y = e.ClientY;
             _build.CameraOffset ??= Spot.Of(0, 0);
-            TryCapture(e.pointerId);
+            TryCapture(e.PointerId);
             return;
         }
 
@@ -229,14 +228,14 @@ public sealed partial class Engine
             return;
         }
 
-        if (Js.As<string>(e.pointerType) == "mouse")
+        if (e.PointerType == "mouse")
         {
             return;
         }
 
         _showTouchControls = true;
-        _pointers.Set(e.pointerId, Spot.Of(e.clientX, e.clientY));
-        TryCapture(e.pointerId);
+        _pointers.Set(e.PointerId, Spot.Of(e.ClientX, e.ClientY));
+        TryCapture(e.PointerId);
 
         // A second finger makes a pinch of it: one steers no more, and letting
         // go is not a tap
@@ -257,9 +256,9 @@ public sealed partial class Engine
         }
 
         _touch.Active = true;
-        _touch.PointerId = e.pointerId;
-        _touch.OriginX = e.clientX;
-        _touch.OriginY = e.clientY;
+        _touch.PointerId = e.PointerId;
+        _touch.OriginX = e.ClientX;
+        _touch.OriginY = e.ClientY;
         _touch.Dx = 0;
         _touch.Dy = 0;
         _touch.Moved = false;
@@ -271,24 +270,24 @@ public sealed partial class Engine
         Spot anchor = GetTouchStickAnchor();
         double anchorX = rect.Left + anchor.X;
         double anchorY = rect.Top + anchor.Y;
-        if (Js.Hypot(e.clientX - anchorX, e.clientY - anchorY) <= 58)
+        if (Js.Hypot(e.ClientX - anchorX, e.ClientY - anchorY) <= 58)
         {
             _touch.OriginX = anchorX;
             _touch.OriginY = anchorY;
         }
     }
 
-    private void BeginBuildPointer(Dom.PointerEvent e)
+    private void BeginBuildPointer(PointerEvent e)
     {
-        if (e.button != 0 || _build.Submitting || _build.PointerId != null)
+        if (e.Button != 0 || _build.Submitting || _build.PointerId != null)
         {
             return;
         }
 
         UpdateBuildHover(e);
-        _build.PointerId = e.pointerId;
+        _build.PointerId = e.PointerId;
         _build.LastDragTile = HoveredTile();
-        TryCapture(e.pointerId);
+        TryCapture(e.PointerId);
         Spot? first = _build.LastDragTile;
         if (!IsStrokeBuildTool(_build.Tool) || first == null)
         {
@@ -303,7 +302,7 @@ public sealed partial class Engine
 
         Stroke stroke = new Stroke();
         stroke.SelectionKey = _build.SelectionKey;
-        stroke.Area = e.shiftKey;
+        stroke.Area = e.ShiftKey;
         stroke.Origin = Spot.Of(first.X, first.Y);
         _build.Stroke = stroke;
         AddBuildStrokeCell(map, first.X, first.Y);
@@ -319,18 +318,18 @@ public sealed partial class Engine
         return _build.HoverX == null || _build.HoverY == null ? null : Spot.Of(_build.HoverX ?? 0, _build.HoverY ?? 0);
     }
 
-    private void OnPointerMove(Dom.PointerEvent e)
+    private void OnPointerMove(PointerEvent e)
     {
         Pan? pan = _build.Pan;
-        if (pan != null && pan.PointerId == e.pointerId)
+        if (pan != null && pan.PointerId == e.PointerId)
         {
-            e.preventDefault();
+            e.PreventDefault();
             double px = TilePixelSize();
             Spot offset = Js.As<Spot>(_build.CameraOffset);
-            offset.X += (pan.X - e.clientX) / px;
-            offset.Y += (pan.Y - e.clientY) / px;
-            pan.X = e.clientX;
-            pan.Y = e.clientY;
+            offset.X += (pan.X - e.ClientX) / px;
+            offset.Y += (pan.Y - e.ClientY) / px;
+            pan.X = e.ClientX;
+            pan.Y = e.ClientY;
             UpdateCamera();
             Draw();
             return;
@@ -339,20 +338,20 @@ public sealed partial class Engine
         if (_build.Enabled)
         {
             UpdateBuildHover(e);
-            if (e.pointerId == _build.PointerId && IsStrokeBuildTool(_build.Tool))
+            if (e.PointerId == _build.PointerId && IsStrokeBuildTool(_build.Tool))
             {
                 ContinueStroke();
             }
 
-            e.preventDefault();
+            e.PreventDefault();
             return;
         }
 
-        Spot? tracked = _pointers.Get(e.pointerId);
+        Spot? tracked = _pointers.Get(e.PointerId);
         if (tracked != null)
         {
-            tracked.X = e.clientX;
-            tracked.Y = e.clientY;
+            tracked.X = e.ClientX;
+            tracked.Y = e.ClientY;
         }
 
         // Two fingers set the target of the zoom by how far apart they are
@@ -363,19 +362,19 @@ public sealed partial class Engine
                 return;
             }
 
-            e.preventDefault();
+            e.PreventDefault();
             SetTargetZoom(_pinch.StartZoom * (PinchDistance() / _pinch.StartDistance));
             return;
         }
 
-        if (!_touch.Active || e.pointerId != _touch.PointerId)
+        if (!_touch.Active || e.PointerId != _touch.PointerId)
         {
             return;
         }
 
-        e.preventDefault();
-        _touch.Dx = e.clientX - _touch.OriginX;
-        _touch.Dy = e.clientY - _touch.OriginY;
+        e.PreventDefault();
+        _touch.Dx = e.ClientX - _touch.OriginX;
+        _touch.Dy = e.ClientY - _touch.OriginY;
         if (Js.Hypot(_touch.Dx, _touch.Dy) < TouchDeadzone)
         {
             _touch.Direction = null;
@@ -428,13 +427,13 @@ public sealed partial class Engine
         _build.LastDragTile = next;
     }
 
-    private void OnPointerUp(Dom.PointerEvent e)
+    private void OnPointerUp(PointerEvent e)
     {
-        if (_build.Pan != null && _build.Pan.PointerId == e.pointerId)
+        if (_build.Pan != null && _build.Pan.PointerId == e.PointerId)
         {
             _build.Pan = null;
             _build.HandledPointerUp = HandledAt(e);
-            TryRelease(e.pointerId);
+            TryRelease(e.PointerId);
             return;
         }
 
@@ -444,8 +443,8 @@ public sealed partial class Engine
             return;
         }
 
-        _pointers.Drop(e.pointerId);
-        TryRelease(e.pointerId);
+        _pointers.Drop(e.PointerId);
+        TryRelease(e.PointerId);
 
         if (_pinch.Active)
         {
@@ -459,7 +458,7 @@ public sealed partial class Engine
             return;
         }
 
-        if (!_touch.Active || e.pointerId != _touch.PointerId)
+        if (!_touch.Active || e.PointerId != _touch.PointerId)
         {
             return;
         }
@@ -476,9 +475,9 @@ public sealed partial class Engine
         }
     }
 
-    private void EndBuildPointer(Dom.PointerEvent e)
+    private void EndBuildPointer(PointerEvent e)
     {
-        if (e.pointerId != _build.PointerId)
+        if (e.PointerId != _build.PointerId)
         {
             return;
         }
@@ -487,10 +486,10 @@ public sealed partial class Engine
         _build.PointerId = null;
         _build.LastDragTile = null;
         _build.Stroke = null;
-        TryRelease(e.pointerId);
+        TryRelease(e.PointerId);
         if (stroke != null)
         {
-            if (e.type == "pointercancel")
+            if (e.Type == "pointercancel")
             {
                 RestoreOptimisticTerrain();
                 Draw();
@@ -500,13 +499,13 @@ public sealed partial class Engine
                 Loose(SubmitBuildStroke(stroke));
             }
         }
-        else if (e.type != "pointercancel" && !IsStrokeBuildTool(_build.Tool))
+        else if (e.Type != "pointercancel" && !IsStrokeBuildTool(_build.Tool))
         {
             OnClick(e);
             _build.HandledPointerUp = HandledAt(e);
         }
 
-        if (Js.As<string>(e.pointerType) == "touch")
+        if (e.PointerType == "touch")
         {
             _build.HoverX = null;
             _build.HoverY = null;
@@ -514,11 +513,11 @@ public sealed partial class Engine
         }
     }
 
-    private static HandledPointer HandledAt(Dom.PointerEvent e)
+    private static HandledPointer HandledAt(PointerEvent e)
     {
         HandledPointer handled = new HandledPointer();
-        handled.X = e.clientX;
-        handled.Y = e.clientY;
+        handled.X = e.ClientX;
+        handled.Y = e.ClientY;
         handled.At = Js.Now();
         return handled;
     }
@@ -555,13 +554,13 @@ public sealed partial class Engine
     }
 
     /// <summary>The tile under a pointer, the nearest one of the map when it is outside.</summary>
-    private Spot PointerTile(Dom.PointerEvent e, Map map)
+    private Spot PointerTile(PointerEvent e, Map map)
     {
         Bounds rect = EnginePage.BoundsOf(_canvas);
         double px = TilePixelSize();
         return Spot.Of(
-            Tiles.Clamp(Math.Floor((e.clientX - rect.Left + _renderCameraX) / px), 0, map.Width - 1),
-            Tiles.Clamp(Math.Floor((e.clientY - rect.Top + _renderCameraY) / px), 0, map.Height - 1));
+            Tiles.Clamp(Math.Floor((e.ClientX - rect.Left + _renderCameraX) / px), 0, map.Width - 1),
+            Tiles.Clamp(Math.Floor((e.ClientY - rect.Top + _renderCameraY) / px), 0, map.Height - 1));
     }
 
     // --- the resting joystick ---

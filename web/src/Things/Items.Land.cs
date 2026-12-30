@@ -352,8 +352,5 @@ public static partial class Items
         s_flights.Add(new Flight(said.Map, said.Id, said.Key, said.From, said.To, at, said.Ms, HighOf(said.High, Ball)));
     }
 
-    /// <summary>A default parameter of JavaScript: a null the server says is no missing one.</summary>
-    [Template("({high} === undefined ? {otherwise} : {high})")] private static extern double HighOf(double? high, double otherwise);
-
     private static bool ArePlaces(Rows<double>? at) => Js.IsArray(at) && at.All(value => Bases.IsPlace(value));
 }

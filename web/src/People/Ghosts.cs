@@ -331,9 +331,6 @@ public static partial class Ghosts
         return x >= area.Left - 0.01 && x <= area.Right + 0.01 && y >= area.Top - 0.01 && y <= area.Bottom + 0.01;
     }
 
-    /// <summary>A number known to be there: `.Value` would cost a call.</summary>
-    [Template("{x}")] private static extern double Sure(double? x);
-
     /// <summary>
     /// Where the ghost of someone is on a map, for the bubble the engine puts
     /// above a head: the tile its head is in, as for anyone. Null when they have

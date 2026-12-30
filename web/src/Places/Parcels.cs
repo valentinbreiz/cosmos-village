@@ -8,7 +8,7 @@ namespace Village;
 /// board in the artwork's own pixels with a name on it, and a shade over those
 /// one may not furnish. Whose they are is kept by ParcelKeeper.
 /// </summary>
-public static class Parcels
+public static partial class Parcels
 {
     /// <summary>What a sign says of a parcel nobody has, and of one whose member has no name here: a guest is told that it is taken, not by whom.</summary>
     private const string Free = "Free";
@@ -22,11 +22,6 @@ public static class Parcels
 
     /// <summary>The sign of each parcel as last drawn, in tiles, by the id of the parcel.</summary>
     private static readonly Table<string, Box> s_drawn = new Table<string, Box>();
-
-    private static class Own
-    {
-        [Template("{text}.trimEnd()")] public static extern string TrimEnd(string text);
-    }
 
     internal static bool Overlap(Box a, Box b)
     {

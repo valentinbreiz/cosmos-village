@@ -325,9 +325,9 @@ public sealed partial class Engine
             return;
         }
 
-        Transpose.Core.dom.DOMRect rect = Js.As<Transpose.Core.dom.DOMRect>(_element.getBoundingClientRect());
-        double originX = touch.OriginX - rect.left;
-        double originY = touch.OriginY - rect.top;
+        Bounds rect = EnginePage.BoundsOf(_canvas);
+        double originX = touch.OriginX - rect.Left;
+        double originY = touch.OriginY - rect.Top;
 
         double distance = Math.Min(StickRadius, Js.Hypot(touch.Dx, touch.Dy));
         double angle = Math.Atan2(touch.Dy, touch.Dx);

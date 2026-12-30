@@ -14,7 +14,7 @@ public sealed class WallKey
 /// walls too is a mask, of which 47 look different: the frames. A wall is a piece
 /// whose key is "wall:its style:its frame".
 /// </summary>
-public static class Walls
+public static partial class Walls
 {
     public const string DefinitionPrefix = "wall:";
     public const int FrameCount = 47;
@@ -35,16 +35,6 @@ public static class Walls
     /// <summary>The neighbours, in the order of their bits.</summary>
     private static readonly Rows<double> s_dx = Rows.Of(0.0, 1.0, 1.0, 1.0, 0.0, -1.0, -1.0, -1.0);
     private static readonly Rows<double> s_dy = Rows.Of(-1.0, -1.0, 0.0, 1.0, 1.0, 1.0, 0.0, -1.0);
-
-    private static class Own
-    {
-        [Template("/^[A-Za-z0-9._-]+$/.test({text})")] public static extern bool IsPlainWord(string text);
-        [Template("/^\\d+$/.test({text})")] public static extern bool IsDigits(string text);
-        /// <summary>As slice of JavaScript: nothing where `from` is past `to`.</summary>
-        [Template("{text}.slice({from}, {to})")] public static extern string Slice(string text, int from, int to);
-        [Template("{text}.slice({at} + 1)")] public static extern string After(string text, int at);
-        [Template("{text}.lastIndexOf(\":\")")] public static extern int LastColon(string text);
-    }
 
     private static Table<int, int?> Frames()
     {

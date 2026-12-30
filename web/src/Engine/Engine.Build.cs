@@ -1,7 +1,6 @@
 using System;
 using System.Threading.Tasks;
 using Transpose;
-using Dom = Transpose.Core.dom;
 
 namespace Village;
 
@@ -470,11 +469,11 @@ public sealed partial class Engine
 
     // --- the pointer ---
 
-    private void UpdateBuildHover(Dom.PointerEvent pointer)
+    private void UpdateBuildHover(PointerEvent pointer)
     {
-        Dom.DOMRect rect = Js.As<Dom.DOMRect>(_element.getBoundingClientRect());
+        Bounds rect = EnginePage.BoundsOf(_canvas);
         double px = TilePixelSize();
-        double x = (pointer.clientX - rect.left + _renderCameraX) / px, y = (pointer.clientY - rect.top + _renderCameraY) / px;
+        double x = (pointer.ClientX - rect.Left + _renderCameraX) / px, y = (pointer.ClientY - rect.Top + _renderCameraY) / px;
         Spot at = Bases.HeldAt(_build, IsStrokeBuildTool(_build.Tool), x, y)
             ?? Houses.HousePlace(Js.As<Map>(GetCurrentMap()), _build.Definition, Math.Floor(x), Math.Floor(y));
         _build.HoverX = at.X;

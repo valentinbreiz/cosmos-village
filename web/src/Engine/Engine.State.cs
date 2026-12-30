@@ -1,7 +1,6 @@
 using System;
 using System.Threading.Tasks;
 using Transpose;
-using Dom = Transpose.Core.dom;
 
 namespace Village;
 
@@ -118,8 +117,6 @@ public sealed class StaticLayer
 public sealed partial class Engine
 {
     private readonly Surface _canvas;
-    /// <summary>The same canvas, as an element of the page.</summary>
-    private readonly Dom.HTMLCanvasElement _element;
     private Canvas _ctx;
     private readonly IEngineHost _host;
     private readonly Scene _scene;

@@ -58,13 +58,6 @@ public static partial class Ghosts
         return colors;
     }
 
-    /// <summary>A canvas off the page, made where a browser has them.</summary>
-    private static class Offscreen
-    {
-        [Template("(typeof OffscreenCanvas !== \"undefined\")")] public static extern bool Is();
-        [Template("new OffscreenCanvas({width}, {height})")] public static extern Surface Make(double width, double height);
-    }
-
     /// <summary>Where the pixels of one ghost are on the canvas: whole pixels of the screen, with no gap between two whatever the zoom.</summary>
     private sealed class Pixel
     {

@@ -78,12 +78,6 @@ public static partial class Cinema
         s_live = title != null && isLive;
     }
 
-    [Template("String({title}).normalize(\"NFKD\").replace(/[\\u0300-\\u036f]/g, \"\").replace(/[\\u2018\\u2019]/g, \"'\").replace(/[\\u2013\\u2014|]/g, \"-\").toUpperCase()")]
-    private static extern string Capitals(object title);
-
-    [Template("{text}.replace(/ +/g, \" \").replace(/^[ -]+|[ -]+$/g, \"\").slice(0, 120)")]
-    private static extern string Tidy(string text);
-
     /// <summary>A title in the letters the canopy has. What it has no letter for is a space.</summary>
     public static string Letters(object title)
     {

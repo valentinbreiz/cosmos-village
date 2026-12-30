@@ -275,7 +275,6 @@ public static partial class Items
 }
 
 /// <summary>Plain objects that the files of this folder make.</summary>
-internal static class Plain
+internal static partial class Plain
 {
-    [Template("({})")] public static extern object Empty();
 }

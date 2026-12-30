@@ -69,8 +69,6 @@ public static partial class Weather
         return made.Canvas;
     }
 
-    [Template("(({x}) ** ({y}))")] private static extern double Power(double x, double y);
-
     /// <summary>An oval of whole pixels around a middle, by rows.</summary>
     private static void FillOval(Canvas ctx, double x, double y, double across, double down)
     {
@@ -104,11 +102,9 @@ public static partial class Weather
 
     /// <summary>Something that gives light: a piece of furniture as it is, or what one needs to know of a building or a tree.</summary>
     [ObjectLiteral]
-    private sealed class Lit : Box
+    private sealed partial class Lit : Box
     {
         [Name("definitionKey")] public string DefinitionKey = "";
-        [Template("({ definitionKey: {key}, x: {x}, y: {y}, width: {width}, height: {height} })")]
-        public static extern Lit Of(string key, double x, double y, double width, double height);
     }
 
     /// <summary>A forest -> what gives light in it, by the lamps there were when it was first asked.</summary>
@@ -125,7 +121,7 @@ public static partial class Weather
             {
                 if (Js.Field<Lamp>(lamps, pieces[i].DefinitionKey) != null)
                 {
-                    lit.Add(Js.As<Lit>(pieces[i]));
+                    lit.Add(Lit.On(pieces[i]));
                 }
             }
         }

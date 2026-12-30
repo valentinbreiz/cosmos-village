@@ -25,14 +25,6 @@ internal sealed class HudPiece
     [Name("getBoundingClientRect")] public extern Bounds GetBounds();
 }
 
-/// <summary>What `getBottomHudInset` found beside the canvas, for as long as it is there.</summary>
-internal sealed class BottomHud
-{
-    public readonly object Host;
-    public readonly Rows<HudPiece?> List;
-    public BottomHud(object host, Rows<HudPiece?> list) { Host = host; List = list; }
-}
-
 /// <summary>A ResizeObserver or an IntersectionObserver.</summary>
 [External, Name("Object")]
 internal sealed class Watcher
@@ -57,20 +49,6 @@ internal sealed class Reply
     private extern Reply();
     [Name("ok")] public extern bool Ok { get; }
     [Name("json")] public extern es5.Promise<TilesetFile> Json();
-}
-
-/// <summary>A file of tilesets/, as JSON.parse gives it.</summary>
-[ObjectLiteral]
-internal sealed class TilesetFile
-{
-    [Name("image")] public string? Image;
-    [Name("tileSize")] public double TileSize;
-    [Name("definitions")] public object? Definitions;
-    [Name("terrains")] public object? Terrains;
-    [Name("frames")] public object? Frames;
-    [Name("sway")] public object? Sway;
-    [Name("lamps")] public object? Lamps;
-    [Name("panes")] public object? Panes;
 }
 
 /// <summary>What the engine asks of the browser that Js.cs has no word for. Each is one JavaScript expression.</summary>
@@ -110,4 +88,43 @@ internal static class EnginePage
     [Template("{text}.toLowerCase()")] public static extern string Lower(string text);
     /// <summary>A number, or that one when it is 0 or none: Number(x) || otherwise.</summary>
     [Template("(Number({x}) || {otherwise})")] public static extern double NumberOr(double x, double otherwise);
+}
+
+/// <summary>A key, down or up: KeyboardEvent.</summary>
+[External, Name("KeyboardEvent")]
+public sealed class KeyEvent
+{
+    private extern KeyEvent();
+    [Name("key")] public extern string Key { get; }
+    [Name("code")] public extern string Code { get; }
+    [Name("shiftKey")] public extern bool ShiftKey { get; }
+    [Name("target")] public extern object? Target { get; }
+    [Name("preventDefault")] public extern void PreventDefault();
+}
+
+/// <summary>A mouse or a finger: PointerEvent, of which a click is one too.</summary>
+[External, Name("PointerEvent")]
+public sealed class PointerEvent
+{
+    private extern PointerEvent();
+    [Name("type")] public extern string Type { get; }
+    [Name("clientX")] public extern double ClientX { get; }
+    [Name("clientY")] public extern double ClientY { get; }
+    [Name("button")] public extern double Button { get; }
+    [Name("pointerId")] public extern double PointerId { get; }
+    /// <summary>"mouse", "pen" or "touch".</summary>
+    [Name("pointerType")] public extern string PointerType { get; }
+    [Name("shiftKey")] public extern bool ShiftKey { get; }
+    [Name("preventDefault")] public extern void PreventDefault();
+}
+
+/// <summary>The wheel of a mouse: WheelEvent.</summary>
+[External, Name("WheelEvent")]
+public sealed class WheelEvent
+{
+    private extern WheelEvent();
+    [Name("deltaY")] public extern double DeltaY { get; }
+    /// <summary>1 when it counts in lines.</summary>
+    [Name("deltaMode")] public extern double DeltaMode { get; }
+    [Name("preventDefault")] public extern void PreventDefault();
 }

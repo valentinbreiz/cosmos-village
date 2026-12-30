@@ -21,7 +21,7 @@ public sealed class Band
 /// for everyone. The gusts are of the page's clock and of the place of the
 /// plant: two members do not see the same one at the same instant.
 /// </summary>
-public static class Wind
+public static partial class Wind
 {
     /// <summary>The furthest a row goes, in pixels of the picture.</summary>
     public const double Furthest = 12;
@@ -35,8 +35,6 @@ public static class Wind
     private static readonly Table<string, Surface> s_leaning = new Table<string, Surface>();
     /// <summary>The atlas they were cut from.</summary>
     private static Picture? s_of;
-
-    [Template("Math.sign({x})")] private static extern double Sign(double x);
 
     /// <summary>
     /// How hard the wind pushes on a tile at a moment of the page's clock (ms),

@@ -10,7 +10,7 @@ namespace Village;
 /// the map for as far as one sees. So there is no edge to see, however far one
 /// zooms out. For a map without a forest, a room, nothing changes.
 /// </summary>
-public static class Woods
+public static partial class Woods
 {
     /// <summary>The artwork's own pixels to a tile.</summary>
     private const double Tile = 16;
@@ -29,12 +29,6 @@ public static class Woods
     }
 
     private static readonly Notes<Forest, Worked> s_known = new Notes<Forest, Worked>();
-
-    [Template("({ id: \"forest\", kind: {key}, definitionKey: {key}, x: {x}, y: {y}, width: {width}, height: {height}, zIndex: 1, rotation: 0, color: \"#2f6f45\", textureUrl: null, blocksMovement: false, ownerMemberId: null, isOwnedByLocalMember: false })")]
-    private static extern Piece Rooted(string key, double x, double y, double width, double height);
-
-    /// <summary>One letter of a row of the ground, as text.</summary>
-    [Template("{row}[{x}]")] private static extern string Mark(string row, int x);
 
     private static Piece StandingThere(string key, double x, double y, object sizes)
     {
