@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The village on a Switch: ../publish-switch.sh Switch -->
+  <Import Project="../common.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Village</AssemblyName>
+    <TargetFramework>net11.0-libnx</TargetFramework>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <LibnxTitle>Cosmos Village</LibnxTitle>
+    <LibnxAuthor>CosmosOS</LibnxAuthor>
+    <LibnxRomFs>$(MSBuildProjectDirectory)/../out/romfs</LibnxRomFs>
+    <Portlibs>$(MSBuildProjectDirectory)/../../../dotnet/libnx-toolchain/opt/devkitpro/portlibs/switch/lib</Portlibs>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Game/*.cs;../Artist/*.cs" />
+    <DirectPInvoke Include="SDL3" />
+    <!-- 32 MB before the garbage collector looks (in hexadecimal), or it does every other frame -->
+    <IlcArg Include="--runtimeopt:GCgen0size=2000000" />
+  </ItemGroup>
+
+  <!-- The SDK links one object. A linker script stands for it, which names that object and SDL's libraries. -->
+  <Target Name="LinkSdl" BeforeTargets="LinkNative">
+    <PropertyGroup>
+      <_SdlScript>$([System.IO.Path]::GetFullPath('$(NativeIntermediateOutputPath)village.ld'))</_SdlScript>
+      <_SdlInputs>INPUT("$([System.IO.Path]::GetFullPath('$(NativeObject)'))" "$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../../kit/sdl3-switch/lib/libSDL3.a'))" "$([System.IO.Path]::GetFullPath('$(Portlibs)/libGLESv2.a'))")</_SdlInputs>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_SdlScript)" Lines="$(_SdlInputs)" Overwrite="true" />
+    <PropertyGroup>
+      <NativeObject>$(_SdlScript)</NativeObject>
+    </PropertyGroup>
+  </Target>
+</Project>

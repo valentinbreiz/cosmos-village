@@ -11,6 +11,14 @@ if [[ "$1" == SwitchCheck ]]; then
     cp "$here/out/reel.json" "$here/out/reel.sums" "$site/scene.json" "$files/"
     cp "$site/media/library-atlas.vtex.bin" "$files/media/"
     cp "$site/tilesets/exterior-tileset-0.json" "$files/tilesets/"
+elif [[ "$1" == Switch ]]; then
+    files="$here/out/romfs" site="$here/../reference/dist"
+    rm -rf "$files"
+    mkdir -p "$files/media" "$files/tilesets" "$files/fonts"
+    cp "$site/scene.json" "$files/"
+    cp "$site/media/library-atlas.vtex.bin" "$files/media/"
+    cp "$site/tilesets/exterior-tileset-0.json" "$files/tilesets/"
+    cp "$here"/fonts/* "$files/fonts/"
 fi
 NET=1 BOX_PATH="$spike/dotnet" "$spike/scripts/box.sh" \
     env DOTNET_ROOT="$spike/dotnet" DOTNET_CLI_HOME="$spike/dotnet/.cli-home" \
