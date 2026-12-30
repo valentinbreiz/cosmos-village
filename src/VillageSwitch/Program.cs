@@ -1,0 +1,47 @@
+using System.Text;
+using Libnx;
+using Village;
+
+internal static unsafe class Program
+{
+    private const string StartPath = "/switch/village-start.txt";
+    private const string LogPath = "/switch/village-log.txt";
+
+    // A trial also keeps its log on the SD card. A game does not write while one plays
+    private static readonly bool s_isTrial = File.Exists(StartPath);
+
+    private static void Main()
+    {
+        try
+        {
+            uint mounted = Nx.romfsInit();
+            if (mounted != 0)
+            {
+                throw new IOException($"The files of the game: 0x{mounted:x}");
+            }
+
+            Game.Run(new Machine("/romfs/village.bin", StartPath, 1280, 720, 3, Sdl.WindowOpenGl,
+                "Stick: walk   B: sprint   Y: lantern   X: weather   L R: hour   -: real sky   +: quit", Log));
+            Log("DONE the player left");
+        }
+        catch (Exception error)
+        {
+            Log($"FAIL {error}");
+        }
+    }
+
+    /// <summary>Writes a line where the emulator, or a debugger, reads it.</summary>
+    private static void Log(string line)
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(line + "\n");
+        fixed (byte* pointer = bytes)
+        {
+            Nx.svcOutputDebugString(pointer, (ulong)bytes.Length);
+        }
+
+        if (s_isTrial)
+        {
+            File.AppendAllText(LogPath, line + "\n");
+        }
+    }
+}
