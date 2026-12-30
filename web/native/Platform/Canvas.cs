@@ -134,6 +134,9 @@ public abstract class Canvas
 
     protected abstract void Resized();
 
+    /// <summary>Whether a font is one it can write with.</summary>
+    protected virtual bool Takes(string font) => true;
+
     // What changed of how it is set, for who wants to know
     protected virtual void Changed(string name, string value) { }
     protected virtual void Changed(string name, double value) { }
@@ -165,7 +168,20 @@ public abstract class Canvas
     public double GlobalAlpha { get => Set.GlobalAlpha; set => Put(ref Set.GlobalAlpha, value, "globalAlpha"); }
     public string GlobalCompositeOperation { get => Set.GlobalCompositeOperation; set => Put(ref Set.GlobalCompositeOperation, value, "globalCompositeOperation"); }
     public string ImageSmoothingQuality { get => Set.ImageSmoothingQuality; set => Put(ref Set.ImageSmoothingQuality, value, "imageSmoothingQuality"); }
-    public string Font { get => Set.Font; set => Put(ref Set.Font, value, "font"); }
+
+    /// <summary>One that is not understood changes nothing, as in a browser.</summary>
+    public string Font
+    {
+        get => Set.Font;
+        set
+        {
+            if (Takes(value))
+            {
+                Put(ref Set.Font, value, "font");
+            }
+        }
+    }
+
     public string TextAlign { get => Set.TextAlign; set => Put(ref Set.TextAlign, value, "textAlign"); }
     public string TextBaseline { get => Set.TextBaseline; set => Put(ref Set.TextBaseline, value, "textBaseline"); }
 

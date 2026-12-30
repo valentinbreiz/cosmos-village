@@ -183,7 +183,7 @@ public static class Js
     public static T? Field<T>(object item, string key) => As<T>(Plains.Field(item, key));
     public static void SetField(object item, string key, object? value) => Plains.SetField(item, key, value);
     public static bool Has(object item, string key) => Plains.Has(item, key);
-    public static void Drop(object item, string key) => ((Plain)item).Drop(key);
+    public static void Drop(object item, string key) => ((PlainObject)item).Drop(key);
 
     // --- later ---
 

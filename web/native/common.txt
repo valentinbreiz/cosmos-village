@@ -1,0 +1,20 @@
+# The part of ../src every version of the game has. What is not here is of the web page alone, for now.
+Engine/*.cs
+Model/*.cs
+World/*.cs
+Things/Fauna/*.cs
+Things/A*.cs
+Things/Items*.cs
+People/Bubbles.cs
+People/Ghosts*.cs
+People/Seats.cs
+People/Stride.cs
+People/Voices.cs
+Places/Bases.cs
+Places/Cinema*.cs
+Places/Club*.cs
+Places/Furniture.cs
+Places/Houses.cs
+Places/Paint.cs
+Places/Parcels.cs
+Places/PieceMaker.cs

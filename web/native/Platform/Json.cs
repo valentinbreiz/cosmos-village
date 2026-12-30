@@ -6,7 +6,7 @@ using System.Text;
 namespace Village;
 
 /// <summary>An object of JSON, of which the code knows no type: its fields by their names.</summary>
-public sealed class Plain
+public sealed class PlainObject
 {
     internal readonly Table<string, object?> Fields = new Table<string, object?>();
     /// <summary>The same object once read as one of a type (Js.As), or null.</summary>
@@ -50,7 +50,7 @@ internal static class Maker<T>
 internal static partial class Plains
 {
     /// <summary>The fields a file had that its type has not.</summary>
-    private static readonly ConditionalWeakTable<object, Plain> s_rest = new ConditionalWeakTable<object, Plain>();
+    private static readonly ConditionalWeakTable<object, PlainObject> s_rest = new ConditionalWeakTable<object, PlainObject>();
     private static readonly System.Collections.Generic.Dictionary<Type, Shape> s_shapes = new System.Collections.Generic.Dictionary<Type, Shape>();
 
     static Plains()
@@ -64,7 +64,7 @@ internal static partial class Plains
     private static void Know<T>(Shape shape) where T : class
     {
         s_shapes[typeof(T)] = shape;
-        Maker<T>.Make = item => item is Plain plain ? (T)Read(shape, plain) : throw Unlike<T>(item);
+        Maker<T>.Make = item => item is PlainObject plain ? (T)Read(shape, plain) : throw Unlike<T>(item);
     }
 
     private static void KnowRows<T>()
@@ -83,7 +83,7 @@ internal static partial class Plains
         return new Rows<T>(items);
     }
 
-    private static object Read(Shape shape, Plain from)
+    private static object Read(Shape shape, PlainObject from)
     {
         object made = shape.New();
         from.Fields.Each((value, key) =>
@@ -105,16 +105,16 @@ internal static partial class Plains
             return default!;
         }
 
-        object? seen = item is Plain known ? known.Seen : item is Rows<object?> rows ? rows.Seen : null;
+        object? seen = item is PlainObject known ? known.Seen : item is Rows<object?> rows ? rows.Seen : null;
         if (seen is T there)
         {
             return there;
         }
 
-        if (Maker<T>.Make != null && (item is Plain || item is IRows))
+        if (Maker<T>.Make != null && (item is PlainObject || item is IRows))
         {
             T made = Maker<T>.Make(item);
-            if (item is Plain plain)
+            if (item is PlainObject plain)
             {
                 plain.Seen = made;
             }
@@ -153,7 +153,7 @@ internal static partial class Plains
 
     internal static object? Field(object item, string key)
     {
-        if (item is Plain plain)
+        if (item is PlainObject plain)
         {
             return plain.Fields.Get(key);
         }
@@ -163,12 +163,12 @@ internal static partial class Plains
             return int.TryParse(key, out int at) ? rows.ItemAt(at) : null;
         }
 
-        return ShapeOf(item).Get(item, key) ?? (s_rest.TryGetValue(item, out Plain? rest) ? rest[key] : null);
+        return ShapeOf(item).Get(item, key) ?? (s_rest.TryGetValue(item, out PlainObject? rest) ? rest[key] : null);
     }
 
     internal static void SetField(object item, string key, object? value)
     {
-        if (item is Plain plain)
+        if (item is PlainObject plain)
         {
             plain[key] = value;
         }
@@ -178,13 +178,13 @@ internal static partial class Plains
         }
     }
 
-    internal static bool Has(object item, string key) => item is Plain plain ? plain.Fields.Has(key) : Field(item, key) != null;
+    internal static bool Has(object item, string key) => item is PlainObject plain ? plain.Fields.Has(key) : Field(item, key) != null;
 
     /// <summary>The names of its fields. As in JavaScript, those that are whole numbers come first, the smallest first.</summary>
     internal static Rows<string> Keys(object item)
     {
         Rows<string> keys;
-        if (item is Plain plain)
+        if (item is PlainObject plain)
         {
             keys = plain.Fields.Keys();
         }
@@ -226,7 +226,7 @@ internal static partial class Plains
     }
 
     /// <summary>{ ...item }: another with the same fields.</summary>
-    internal static object Copy(object item) => item is Plain plain ? Both(plain, null) : ShapeOf(item).Copy(item);
+    internal static object Copy(object item) => item is PlainObject plain ? Both(plain, null) : ShapeOf(item).Copy(item);
 
     /// <summary>structuredClone: another, down to the last field.</summary>
     internal static object? Clone(object? item)
@@ -236,9 +236,9 @@ internal static partial class Plains
             return item;
         }
 
-        if (item is Plain plain)
+        if (item is PlainObject plain)
         {
-            Plain made = new Plain();
+            PlainObject made = new PlainObject();
             plain.Fields.Each((value, key) => made[key] = Clone(value));
             return made;
         }
@@ -271,9 +271,9 @@ internal static partial class Plains
     }
 
     /// <summary>{ ...a, ...b }.</summary>
-    internal static Plain Both(object? a, object? b)
+    internal static PlainObject Both(object? a, object? b)
     {
-        Plain both = new Plain();
+        PlainObject both = new PlainObject();
         foreach (object? one in new[] { a, b })
         {
             if (one == null)
@@ -292,7 +292,7 @@ internal static partial class Plains
     }
 }
 
-/// <summary>Reads JSON: into Plain, Rows of anything, text, double, bool and null.</summary>
+/// <summary>Reads JSON: into PlainObject, Rows of anything, text, double, bool and null.</summary>
 public static class Json
 {
     public static object? Read(ReadOnlySpan<byte> text)
@@ -386,9 +386,9 @@ public static class Json
             return value;
         }
 
-        private Plain Object(int deep)
+        private PlainObject Object(int deep)
         {
-            Plain made = new Plain();
+            PlainObject made = new PlainObject();
             _at++;
             if (Next() == (byte)'}')
             {
