@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The common code as the Switch compiles it plays the reel (tests/reel.sh), then the bench of Desk. No picture. -->
+  <Import Project="../common.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0-libnx</TargetFramework>
+    <LibnxTitle>Village check</LibnxTitle>
+    <LibnxAuthor>CosmosOS</LibnxAuthor>
+    <LibnxRomFs>$(MSBuildProjectDirectory)/../out/romfs-check</LibnxRomFs>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Desk/Writer.cs;../Desk/Reel.cs;../Desk/Bench.cs;../Desk/Leaks.cs" />
+    <!-- 32 MB before the garbage collector looks (in hexadecimal), or it does every other frame -->
+    <IlcArg Include="--runtimeopt:GCgen0size=2000000" />
+  </ItemGroup>
+</Project>

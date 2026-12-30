@@ -19,13 +19,81 @@ internal sealed class Reel : IEngineHost
 
     private Reel(string site) { _site = site; }
 
+    /// <summary>On this machine: writes the lines, and a number for each step (reel.sums).</summary>
     public static int Run(string site, string folder)
     {
-        Reel reel = new Reel(site);
         System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
-        int steps = reel.Play(folder);
-        Console.WriteLine($"{steps} steps in {watch.ElapsedMilliseconds} ms");
+        List<string> sums = new List<string>();
+        using (StreamWriter text = new StreamWriter(Path.Combine(folder, "reel.net.txt"), false, new UTF8Encoding(false)))
+        {
+            new Reel(site).Play(folder, (step, lines) =>
+            {
+                text.Write("## " + step + "\n");
+                foreach (string line in lines)
+                {
+                    text.Write(line + "\n");
+                }
+
+                sums.Add(Sum(lines).ToString("x"));
+            });
+        }
+
+        File.WriteAllText(Path.Combine(folder, "reel.sums"), string.Join("\n", sums));
+        Console.WriteLine($"{sums.Count} steps in {watch.ElapsedMilliseconds} ms");
         return 0;
+    }
+
+    /// <summary>On a console: plays the same and compares the number of each step with those of this machine.</summary>
+    public static void Check(string site, string folder, Action<string> log)
+    {
+        System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+        string[] sums = File.ReadAllText(Path.Combine(folder, "reel.sums")).Split('\n');
+        int steps = 0, wrong = 0;
+        long lines = 0;
+        new Reel(site).Play(folder, (step, said) =>
+        {
+            steps++;
+            lines += said.Count;
+            if (step >= sums.Length || Sum(said).ToString("x") != sums[step])
+            {
+                wrong++;
+                if (wrong <= 5)
+                {
+                    log($"step {step} differs, {said.Count} lines, the first: {(said.Count > 0 ? said[0] : "")}");
+                }
+            }
+
+            if (step % 400 == 0)
+            {
+                log($"step {step} of {sums.Length}");
+            }
+        });
+        log($"REEL {steps} steps of {sums.Length}, {lines} lines, {wrong} that differ, {watch.ElapsedMilliseconds} ms");
+    }
+
+    /// <summary>One number for those lines. The numbers in a colour count to ten digits: no two sines are the same to the last bit.</summary>
+    private static uint Sum(List<string> lines)
+    {
+        uint sum = 2166136261;
+        foreach (string line in lines)
+        {
+            bool isColour = line.StartsWith("fillStyle", StringComparison.Ordinal) || line.StartsWith("strokeStyle", StringComparison.Ordinal);
+            foreach (char letter in isColour ? Shorter(line) : line)
+            {
+                sum = unchecked((sum ^ letter) * 16777619);
+            }
+
+            sum = unchecked((sum ^ '\n') * 16777619);
+        }
+
+        return sum;
+    }
+
+    private static string Shorter(string line)
+    {
+        int from = line.LastIndexOf(' ') + 1, to = line.Length - 1;
+        return to - from > 12 && line[to] == ')' && double.TryParse(line.AsSpan(from, to - from), System.Globalization.CultureInfo.InvariantCulture, out double last)
+            ? line.Substring(0, from) + last.ToString("E9", System.Globalization.CultureInfo.InvariantCulture) : line;
     }
 
     private Task<byte[]?> Read(string name)
@@ -42,7 +110,7 @@ internal sealed class Reel : IEngineHost
         return Task.FromResult<byte[]?>(File.Exists(path) ? File.ReadAllBytes(path) : Array.Empty<byte>());
     }
 
-    private int Play(string folder)
+    private void Play(string folder, Action<int, List<string>> over)
     {
         Stage.Now = () => _now;
         Stage.Date = () => _date;
@@ -55,7 +123,6 @@ internal sealed class Reel : IEngineHost
         Know(out _scene);
 
         Rows<object> steps = Js.As<Rows<object>>(Json.Read(File.ReadAllBytes(Path.Combine(folder, "reel.json"))));
-        using StreamWriter text = new StreamWriter(Path.Combine(folder, "reel.net.txt"), false, new UTF8Encoding(false));
         WritingCanvas pen = (WritingCanvas)Stage.Screen.Pen();
         for (int i = 0; i < steps.Count; i++)
         {
@@ -68,22 +135,15 @@ internal sealed class Reel : IEngineHost
                 _said.Clear();
             }
 
-            text.Write("## " + i + "\n");
-            foreach (string line in pen.Lines)
-            {
-                text.Write(line + "\n");
-            }
-
             foreach (string line in _said)
             {
-                text.Write("> " + line + "\n");
+                pen.Lines.Add("> " + line);
             }
 
+            over(i, pen.Lines);
             pen.Lines.Clear();
             _said.Clear();
         }
-
-        return steps.Count;
     }
 
     private void Know(out Scene scene)

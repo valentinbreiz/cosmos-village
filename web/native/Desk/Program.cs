@@ -11,8 +11,9 @@ internal static class Program
         switch (args.Length > 0 ? args[0] : "")
         {
             case "reel": return Reel.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]));
+            case "bench": return Bench.Run(Path.GetFullPath(args[1]), Console.WriteLine);
             default:
-                Console.WriteLine("reel SITE FOLDER");
+                Console.WriteLine("reel SITE FOLDER | bench SITE");
                 return 2;
         }
     }
