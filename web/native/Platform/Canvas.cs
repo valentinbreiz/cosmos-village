@@ -16,7 +16,10 @@ public abstract class Picture
 /// <summary>A picture of a file.</summary>
 public sealed class Photo : Picture
 {
+    private static int s_many;
     internal Action? OnLoad, OnError;
+    /// <summary>The how manieth it is: they are asked for in that order.</summary>
+    public readonly int Turn = ++s_many;
     /// <summary>Where it is from.</summary>
     public string Source = "";
     public double NaturalWidth => WideOf;
@@ -125,7 +128,7 @@ public abstract class Canvas
     public Surface Surface { get; }
 
     /// <summary>The surface was given a size: it is empty, and the pen as new.</summary>
-    internal void Renew()
+    protected internal virtual void Renew()
     {
         _kept.Clear();
         Set = s_new;

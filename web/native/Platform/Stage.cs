@@ -41,7 +41,7 @@ public static class Stage
 
     private static readonly Queue s_queue = new Queue();
     private static readonly List<Timer> s_timers = new List<Timer>();
-    private static readonly List<(double Id, Action<double> Then)> s_frames = new List<(double, Action<double>)>();
+    private static List<(double Id, Action<double> Then)> s_frames = new List<(double, Action<double>)>(), s_now = new List<(double, Action<double>)>();
     private static readonly List<(object Target, string Type, Delegate Then)> s_listeners = new List<(object, string, Delegate)>();
     private static readonly long s_begun = System.Diagnostics.Stopwatch.GetTimestamp();
     private static readonly Random s_random = new Random();
@@ -160,10 +160,11 @@ public static class Stage
     /// <summary>One frame: whoever asked for it draws. `stamp` is its time, as Now() has it.</summary>
     public static void Frame(double stamp)
     {
-        int many = s_frames.Count;
-        for (int i = 0; i < many; i++)
+        // Whoever asks while they draw is for the next one
+        (s_frames, s_now) = (s_now, s_frames);
+        for (int i = 0; i < s_now.Count; i++)
         {
-            Action<double> then = s_frames[i].Then;
+            Action<double> then = s_now[i].Then;
             try
             {
                 then(stamp);
@@ -174,7 +175,7 @@ public static class Stage
             }
         }
 
-        s_frames.RemoveRange(0, many);
+        s_now.Clear();
         Run();
     }
 

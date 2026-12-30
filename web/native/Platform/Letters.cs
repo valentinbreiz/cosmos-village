@@ -1,0 +1,63 @@
+using System.Collections.Generic;
+
+namespace Village;
+
+/// <summary>
+/// The letter under an accent: what normalize("NFKD") without its marks gives in
+/// a browser, for Latin letters. .NET needs a database of all languages for
+/// that, which a console has not.
+/// </summary>
+internal static class Bare
+{
+    /// <summary>A letter, then the one under it, and so on.</summary>
+    private const string Pairs =
+        "\u00a0 \u00a8 \u00aaa\u00af \u00b22\u00b33\u00b4 \u00b8 \u00b91\u00bao\u00c0A\u00c1A\u00c2A\u00c3A\u00c4A\u00c5A" +
+        "\u00c7C\u00c8E\u00c9E\u00caE\u00cbE\u00ccI\u00cdI\u00ceI\u00cfI\u00d1N\u00d2O\u00d3O\u00d4O\u00d5O\u00d6O\u00d9U" +
+        "\u00daU\u00dbU\u00dcU\u00ddY\u00e0a\u00e1a\u00e2a\u00e3a\u00e4a\u00e5a\u00e7c\u00e8e\u00e9e\u00eae\u00ebe\u00eci" +
+        "\u00edi\u00eei\u00efi\u00f1n\u00f2o\u00f3o\u00f4o\u00f5o\u00f6o\u00f9u\u00fau\u00fbu\u00fcu\u00fdy\u00ffy\u0100A" +
+        "\u0101a\u0102A\u0103a\u0104A\u0105a\u0106C\u0107c\u0108C\u0109c\u010aC\u010bc\u010cC\u010dc\u010eD\u010fd\u0112E" +
+        "\u0113e\u0114E\u0115e\u0116E\u0117e\u0118E\u0119e\u011aE\u011be\u011cG\u011dg\u011eG\u011fg\u0120G\u0121g\u0122G" +
+        "\u0123g\u0124H\u0125h\u0128I\u0129i\u012aI\u012bi\u012cI\u012di\u012eI\u012fi\u0130I\u0134J\u0135j\u0136K\u0137k" +
+        "\u0139L\u013al\u013bL\u013cl\u013dL\u013el\u0143N\u0144n\u0145N\u0146n\u0147N\u0148n\u014cO\u014do\u014eO\u014fo" +
+        "\u0150O\u0151o\u0154R\u0155r\u0156R\u0157r\u0158R\u0159r\u015aS\u015bs\u015cS\u015ds\u015eS\u015fs\u0160S\u0161s" +
+        "\u0162T\u0163t\u0164T\u0165t\u0168U\u0169u\u016aU\u016bu\u016cU\u016du\u016eU\u016fu\u0170U\u0171u\u0172U\u0173u" +
+        "\u0174W\u0175w\u0176Y\u0177y\u0178Y\u0179Z\u017az\u017bZ\u017cz\u017dZ\u017ez\u017fs\u01a0O\u01a1o\u01afU\u01b0u" +
+        "\u01cdA\u01cea\u01cfI\u01d0i\u01d1O\u01d2o\u01d3U\u01d4u\u01d5U\u01d6u\u01d7U\u01d8u\u01d9U\u01dau\u01dbU\u01dcu" +
+        "\u01deA\u01dfa\u01e0A\u01e1a\u01e6G\u01e7g\u01e8K\u01e9k\u01eaO\u01ebo\u01ecO\u01edo\u01f0j\u01f4G\u01f5g\u01f8N" +
+        "\u01f9n\u01faA\u01fba\u0200A\u0201a\u0202A\u0203a\u0204E\u0205e\u0206E\u0207e\u0208I\u0209i\u020aI\u020bi\u020cO" +
+        "\u020do\u020eO\u020fo\u0210R\u0211r\u0212R\u0213r\u0214U\u0215u\u0216U\u0217u\u0218S\u0219s\u021aT\u021bt\u021eH" +
+        "\u021fh\u0226A\u0227a\u0228E\u0229e\u022aO\u022bo\u022cO\u022do\u022eO\u022fo\u0230O\u0231o\u0232Y\u0233y\u1e00A" +
+        "\u1e01a\u1e02B\u1e03b\u1e04B\u1e05b\u1e06B\u1e07b\u1e08C\u1e09c\u1e0aD\u1e0bd\u1e0cD\u1e0dd\u1e0eD\u1e0fd\u1e10D" +
+        "\u1e11d\u1e12D\u1e13d\u1e14E\u1e15e\u1e16E\u1e17e\u1e18E\u1e19e\u1e1aE\u1e1be\u1e1cE\u1e1de\u1e1eF\u1e1ff\u1e20G" +
+        "\u1e21g\u1e22H\u1e23h\u1e24H\u1e25h\u1e26H\u1e27h\u1e28H\u1e29h\u1e2aH\u1e2bh\u1e2cI\u1e2di\u1e2eI\u1e2fi\u1e30K" +
+        "\u1e31k\u1e32K\u1e33k\u1e34K\u1e35k\u1e36L\u1e37l\u1e38L\u1e39l\u1e3aL\u1e3bl\u1e3cL\u1e3dl\u1e3eM\u1e3fm\u1e40M" +
+        "\u1e41m\u1e42M\u1e43m\u1e44N\u1e45n\u1e46N\u1e47n\u1e48N\u1e49n\u1e4aN\u1e4bn\u1e4cO\u1e4do\u1e4eO\u1e4fo\u1e50O" +
+        "\u1e51o\u1e52O\u1e53o\u1e54P\u1e55p\u1e56P\u1e57p\u1e58R\u1e59r\u1e5aR\u1e5br\u1e5cR\u1e5dr\u1e5eR\u1e5fr\u1e60S" +
+        "\u1e61s\u1e62S\u1e63s\u1e64S\u1e65s\u1e66S\u1e67s\u1e68S\u1e69s\u1e6aT\u1e6bt\u1e6cT\u1e6dt\u1e6eT\u1e6ft\u1e70T" +
+        "\u1e71t\u1e72U\u1e73u\u1e74U\u1e75u\u1e76U\u1e77u\u1e78U\u1e79u\u1e7aU\u1e7bu\u1e7cV\u1e7dv\u1e7eV\u1e7fv\u1e80W" +
+        "\u1e81w\u1e82W\u1e83w\u1e84W\u1e85w\u1e86W\u1e87w\u1e88W\u1e89w\u1e8aX\u1e8bx\u1e8cX\u1e8dx\u1e8eY\u1e8fy\u1e90Z" +
+        "\u1e91z\u1e92Z\u1e93z\u1e94Z\u1e95z\u1e96h\u1e97t\u1e98w\u1e99y\u1e9bs\u1ea0A\u1ea1a\u1ea2A\u1ea3a\u1ea4A\u1ea5a" +
+        "\u1ea6A\u1ea7a\u1ea8A\u1ea9a\u1eaaA\u1eaba\u1eacA\u1eada\u1eaeA\u1eafa\u1eb0A\u1eb1a\u1eb2A\u1eb3a\u1eb4A\u1eb5a" +
+        "\u1eb6A\u1eb7a\u1eb8E\u1eb9e\u1ebaE\u1ebbe\u1ebcE\u1ebde\u1ebeE\u1ebfe\u1ec0E\u1ec1e\u1ec2E\u1ec3e\u1ec4E\u1ec5e" +
+        "\u1ec6E\u1ec7e\u1ec8I\u1ec9i\u1ecaI\u1ecbi\u1eccO\u1ecdo\u1eceO\u1ecfo\u1ed0O\u1ed1o\u1ed2O\u1ed3o\u1ed4O\u1ed5o" +
+        "\u1ed6O\u1ed7o\u1ed8O\u1ed9o\u1edaO\u1edbo\u1edcO\u1eddo\u1edeO\u1edfo\u1ee0O\u1ee1o\u1ee2O\u1ee3o\u1ee4U\u1ee5u" +
+        "\u1ee6U\u1ee7u\u1ee8U\u1ee9u\u1eeaU\u1eebu\u1eecU\u1eedu\u1eeeU\u1eefu\u1ef0U\u1ef1u\u1ef2Y\u1ef3y\u1ef4Y\u1ef5y" +
+        "\u1ef6Y\u1ef7y\u1ef8Y\u1ef9y";
+
+    private static readonly Dictionary<char, char> s_under = Read();
+
+    private static Dictionary<char, char> Read()
+    {
+        Dictionary<char, char> under = new Dictionary<char, char>(Pairs.Length / 2);
+        for (int i = 0; i < Pairs.Length; i += 2)
+        {
+            under.Add(Pairs[i], Pairs[i + 1]);
+        }
+
+        return under;
+    }
+
+    // The wide letters of Asia are the plain ones, each as far from its own
+    public static char Letter(char letter) =>
+        letter is >= '\uff01' and <= '\uff5e' ? (char)(letter - 0xfee0) : letter >= 128 && s_under.TryGetValue(letter, out char bare) ? bare : letter;
+}

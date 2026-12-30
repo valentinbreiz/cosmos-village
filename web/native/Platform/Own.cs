@@ -222,8 +222,9 @@ public static partial class Cinema
     private static string Capitals(object title)
     {
         StringBuilder text = new StringBuilder();
-        foreach (char letter in Js.TextOf(title).Normalize(NormalizationForm.FormKD))
+        foreach (char accented in Js.TextOf(title))
         {
+            char letter = Bare.Letter(accented);
             if (letter is >= '\u0300' and <= '\u036f')
             {
                 continue;
