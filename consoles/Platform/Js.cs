@@ -276,7 +276,8 @@ public static class Js
     /// <summary>The same thing seen as another type. What comes from JSON is read into that type, once.</summary>
     public static T As<T>(object? item) => item is T same ? same : Plains.To<T>(item);
     public static T As<T>(T? item) where T : struct => item.GetValueOrDefault();
-    public static T Copy<T>(T item) => (T)Plains.Copy(item!);
+    /// <summary>{ ...item }. Of nothing, one with nothing in it, as there.</summary>
+    public static T Copy<T>(T item) => item == null ? Nothing<T>() : (T)Plains.Copy(item);
     public static T Clone<T>(T item) => (T)Plains.Clone(item)!;
     public static T Parse<T>(string text) => As<T>(Village.Json.Read(System.Text.Encoding.UTF8.GetBytes(text)));
     public static string Json(object? item) => Village.Json.Text(item);

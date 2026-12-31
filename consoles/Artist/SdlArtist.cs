@@ -34,6 +34,12 @@ public sealed unsafe partial class SdlArtist : IArtist
     internal readonly Brush Brush;
     /// <summary>The indices of a call whose drawings came apart.</summary>
     internal int[] Gathered = new int[1024];
+    /// <summary>
+    /// What the largest plate that was given up waited in, for the next one: a panel that opens and closes would have
+    /// arrays too large to be moved made each time, and a 3DS gives the runtime more and more of its memory for them.
+    /// </summary>
+    internal Sdl.Vertex[] SpareVertices = Array.Empty<Sdl.Vertex>();
+    internal int[] SpareIndices = Array.Empty<int>();
 
     /// <summary>The artwork in use, and the grounds, where little is kept (Textures.KeepsLittle).</summary>
     private Patches? _artwork, _grounds;

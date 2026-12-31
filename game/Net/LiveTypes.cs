@@ -201,7 +201,8 @@ public sealed class LiveHandlers
 [ObjectLiteral]
 internal sealed class LiveSent
 {
-    [Name("t")] public string T = "";
+    /// <summary>Null in what only adds to another (Numbered): a "" would take the place of its own.</summary>
+    [Name("t")] public string? T;
     /// <summary>The OpenID token, which proves a name and opens nothing. In the hello alone.</summary>
     [Name("token")] public string? Token;
     [Name("map")] public string? Map;
