@@ -37,6 +37,19 @@ public sealed partial class Engine
         return Tiles.LoadTexture(_textureCache, url, onLoaded);
     }
 
+    /// <summary>That picture of the village once it is there: the very one the maps are drawn with, asked for once.</summary>
+    public void WhenPicture(string address, Action<Photo> then)
+    {
+        Texture? texture = null;
+        texture = LoadTexture(address, () =>
+        {
+            if (texture != null && texture.Loaded && texture.Image != null)
+            {
+                then(texture.Image);
+            }
+        });
+    }
+
     private void PrimeMapTextures()
     {
         for (int i = 0; i < _scene.Maps.Count; i++)

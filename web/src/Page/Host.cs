@@ -182,7 +182,6 @@ public sealed partial class Host
         }
 
         StartEngine();
-        NetPage.Loose(ShowAtlas(scene.BuildCatalogImageUrl));
         NetPage.Loose(_game.Near.TakeChanged(changed));
         Join();
         ListenPage(Js.Sure(_game.Engine));

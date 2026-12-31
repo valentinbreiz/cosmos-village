@@ -37,6 +37,8 @@ public sealed class Game : IEngineHost
     private string _map;
     private double _x, _y, _facing;
     private double? _zoom;
+    /// <summary>How many others were on the map when that was last said.</summary>
+    private int _others;
     /// <summary>How near they looked before they took the binoculars: the engine's own to begin with.</summary>
     private double _nearer = 0.65;
 
@@ -78,6 +80,7 @@ public sealed class Game : IEngineHost
     public Game(Scene scene, bool finger, GameViews views)
     {
         Scene = scene;
+        FindPictures(scene);
         _finger = finger;
         _views = views;
         Near = new Neighbours(scene) { Where = () => Here };
@@ -135,7 +138,36 @@ public sealed class Game : IEngineHost
             Meeting = MakeMeeting(_views.Animals);
         }
 
+        if (Js.Truthy(Scene.BuildCatalogImageUrl))
+        {
+            engine.WhenPicture(Js.Sure(Scene.BuildCatalogImageUrl), ShowAtlas);
+        }
+
         return engine;
+    }
+
+    /// <summary>
+    /// The scene names its pictures from its own directory. They are given their
+    /// full addresses, the same ones the engine works out for the picture of the
+    /// tileset (build.py, third rule), so the atlas is asked for once.
+    /// </summary>
+    private static void FindPictures(Scene scene)
+    {
+        Rows<WallSet> sets = scene.BuildWallSets ?? new Rows<WallSet>();
+        for (int i = 0; i < sets.Count; i++)
+        {
+            string? address = sets[i].ImageUrl;
+            if (address != null && address != "")
+            {
+                sets[i].ImageUrl = EnginePage.AddressOf(address);
+            }
+        }
+
+        string? catalog = scene.BuildCatalogImageUrl;
+        if (catalog != null && catalog != "")
+        {
+            scene.BuildCatalogImageUrl = EnginePage.AddressOf(catalog);
+        }
     }
 
     private Builder MakeBuilder(Engine engine, IBuildView view)
@@ -271,8 +303,8 @@ public sealed class Game : IEngineHost
 
     private void Walk(string map, Func<Box?> find, double reach, Action<Box> then) => Handling?.Walk(map, find, reach, then);
 
-    /// <summary>The picture of all things and animals. Without it each is a disc.</summary>
-    public void ShowAtlas(Picture image)
+    /// <summary>The picture of all things and animals. Without it each thing is a disc.</summary>
+    private void ShowAtlas(Picture image)
     {
         Items.ShowThings(image);
         Animals.ShowAnimals(image);
@@ -344,7 +376,12 @@ public sealed class Game : IEngineHost
     private void Meet(Rows<LivePerson> list, Rows<LiveIndoors> indoors)
     {
         Met?.Invoke(list, indoors);
-        Renamed?.Invoke();
+        // They walk all the time: what is said of them changes with their number alone
+        if (_others != Company.People)
+        {
+            _others = Company.People;
+            Renamed?.Invoke();
+        }
     }
 
     private void TakeConnection()
@@ -526,6 +563,7 @@ public sealed class Game : IEngineHost
         _x = x;
         _y = y;
         Company.Forget();
+        _others = 0;
         Builder?.Close();
         Handling?.Drop();
         Handling?.Moved();

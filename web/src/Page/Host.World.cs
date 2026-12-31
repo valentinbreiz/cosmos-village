@@ -29,27 +29,7 @@ public sealed partial class Host
             throw new Exception("The world did not load (" + Js.Text(response.Status) + ").");
         }
 
-        Scene scene = Js.As<Scene>(await response.Json());
-        // The scene names its pictures from this directory. The engine is given
-        // full addresses, the same ones it works out for the tileset's picture
-        // (build.py, third rule), so the atlas is asked for once
-        Rows<WallSet> sets = scene.BuildWallSets ?? new Rows<WallSet>();
-        for (int i = 0; i < sets.Count; i++)
-        {
-            string? address = sets[i].ImageUrl;
-            if (address != null && address != "")
-            {
-                sets[i].ImageUrl = EnginePage.AddressOf(address);
-            }
-        }
-
-        string? catalog = scene.BuildCatalogImageUrl;
-        if (catalog != null && catalog != "")
-        {
-            scene.BuildCatalogImageUrl = EnginePage.AddressOf(catalog);
-        }
-
-        return scene;
+        return Js.As<Scene>(await response.Json());
     }
 
     /// <summary>Whose artwork it is, when there is artwork.</summary>
@@ -77,16 +57,6 @@ public sealed partial class Host
             Dom.HTMLElement art = Find<Dom.HTMLElement>("village-art");
             Elements.Append(art, link);
             art.hidden = false;
-        }
-    }
-
-    /// <summary>The picture of all things and animals, once it is there. Without it each is a disc.</summary>
-    private async Task ShowAtlas(string? address)
-    {
-        Photo? image = Js.Truthy(address) ? await Media.Fetch(Js.Sure(address)) : null;
-        if (image != null)
-        {
-            _game.ShowAtlas(image);
         }
     }
 
