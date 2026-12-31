@@ -175,7 +175,7 @@ public sealed partial class Engine
             _tilesets.Set(key, tileset);
             // Whatever was worked out while the file was on its way did without it
             _collisionByMap.Clear();
-            _staticLayer = null;
+            DropGround();
             if (image != null)
             {
                 LoadTexture(image, () => Draw());

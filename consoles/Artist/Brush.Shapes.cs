@@ -236,6 +236,11 @@ internal sealed partial class Brush
             Blend way = _way;
             for (int i = 0; i < path.Contours; i++)
             {
+                if (!Sees(path, i, out0))
+                {
+                    continue;
+                }
+
                 _way = way;
                 if (cap == "butt" && IsUpright(path, i, half * scale, out double l, out double t, out double r, out double bt))
                 {
@@ -274,6 +279,29 @@ internal sealed partial class Brush
         {
             Rows(false);
         }
+    }
+
+    /// <summary>
+    /// Whether one of several contours could be seen. Of the dashes around a map, those of its corners are no strips: put
+    /// together, they had the whole screen looked at row by row for nothing.
+    /// </summary>
+    private bool Sees(Outline path, int contour, double reach)
+    {
+        if (path.Contours == 1)
+        {
+            return true;
+        }
+
+        double left = double.MaxValue, top = double.MaxValue, right = double.MinValue, bottom = double.MinValue;
+        for (int i = path.Starts[contour]; i < path.EndOf(contour); i++)
+        {
+            left = Math.Min(left, path.X[i]);
+            top = Math.Min(top, path.Y[i]);
+            right = Math.Max(right, path.X[i]);
+            bottom = Math.Max(bottom, path.Y[i]);
+        }
+
+        return Sees(left - reach, top - reach, right + reach, bottom + reach);
     }
 
     /// <summary>One straight line across or down, as dashes are: a rectangle.</summary>

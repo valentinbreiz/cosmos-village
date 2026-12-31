@@ -36,6 +36,9 @@
     draw("strokeRect, alpha, round corners", (x) => { ground(x); x.strokeStyle = "rgba(255, 255, 255, 0.5)"; x.lineWidth = 8; x.lineJoin = "round"; x.strokeRect(20, 20, 70, 50); }, rim(0.03, 24));
     draw("strokeRect, dashed", (x) => { x.strokeStyle = "#5d8f4c"; x.lineWidth = 1.5; x.setLineDash([8, 6]); x.strokeRect(10.8, 9.4, 80.4, 58.24); x.setLineDash([]); x.strokeRect(2, 2, 110, 80); }, { most: 60, over8: 0.001, why: "where a dash turns a corner" });
     draw("strokeRect, dashed, thick", (x) => { x.strokeStyle = "rgba(255, 200, 90, 0.6)"; x.lineWidth = 4; x.setLineDash([7, 5]); x.strokeRect(20, 20, 70, 50); }, { most: 3, over8: 0, why: "two roundings" });
+    // Larger than what one sees, as the line around a map: the dashes one does see are where they would be
+    draw("strokeRect, dashed, most of it out of sight", (x) => { x.strokeStyle = "rgba(119, 239, 187, 0.8)"; x.lineWidth = 2; x.setLineDash([7, 5]); x.strokeRect(-1003, 11, 3520, 60); x.strokeRect(17, -640, 61, 1312); }, { most: 3, over8: 0, why: "two roundings" });
+    draw("lines, dashed, most of them out of sight", (x) => { x.strokeStyle = "#fff"; x.lineWidth = 3; x.setLineDash([9, 4, 6]); x.beginPath(); x.moveTo(-900, -500); x.lineTo(700, 420); x.lineTo(-1500, 60); x.stroke(); }, rim(0.04, 90));
 
     // --- blends, a rectangle and a picture each, on a ground that is opaque on the left only ---
     for (const way of ["source-over", "lighter", "multiply", "screen", "lighten", "source-in", "source-out", "source-atop", "destination-over", "destination-in", "destination-out", "destination-atop", "xor", "copy"]) {

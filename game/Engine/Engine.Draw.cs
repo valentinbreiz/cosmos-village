@@ -127,6 +127,16 @@ public sealed partial class Engine
 
     // --- the ground, kept on one picture ---
 
+    /// <summary>The ground changed: it is composed anew when it is drawn next. Its picture is as large as the map, and a console has no room for two.</summary>
+    private void DropGround()
+    {
+        if (_staticLayer != null)
+        {
+            _staticLayer.Canvas.Width = 0;
+            _staticLayer = null;
+        }
+    }
+
     /// <summary>
     /// The offscreen composite of everything on this map that never moves: the
     /// base tile fill and the ground layer. Rebuilt when the map or scale
@@ -154,9 +164,9 @@ public sealed partial class Engine
 
         double width = map.Width * px;
         double height = map.Height * px;
+        DropGround();
         if (width < 1 || height < 1 || width * height > MaxStaticLayerPixels)
         {
-            _staticLayer = null;
             return null;
         }
 
@@ -172,7 +182,7 @@ public sealed partial class Engine
         {
             if (_staticLayer != null && _staticLayer.Canvas == canvas)
             {
-                _staticLayer = null;
+                DropGround();
                 Draw();
             }
         };

@@ -280,8 +280,11 @@ internal sealed class Nib
 
     // --- dashes ---
 
-    /// <summary>A path cut into its dashes, each a contour of its own. Their lengths are in the units of the canvas.</summary>
-    public void Dash(Outline from, Outline to, Rows<double> dash, double a, double b, double c, double d)
+    /// <summary>
+    /// A path cut into its dashes, each a contour of its own. Their lengths are in the units of the canvas. Those out of sight
+    /// are passed over, all at once: build mode has a line around a whole map, 800 dashes at each picture for the ten one sees.
+    /// </summary>
+    public void Dash(Outline from, Outline to, Rows<double> dash, double a, double b, double c, double d, Brush brush, double reach)
     {
         to.Clear();
         double total = 0, whole = Math.Abs((a * d) - (b * c));
@@ -300,6 +303,8 @@ internal sealed class Nib
             return;
         }
 
+        // After that much, all is as it was: a dash begins
+        double round = dash.Count % 2 == 0 ? total : 2 * total;
         for (int contour = 0; contour < from.Contours; contour++)
         {
             int start = from.Starts[contour], count = from.EndOf(contour) - start, lines = from.Closed[contour] ? count : count - 1, turn = 0;
@@ -311,9 +316,16 @@ internal sealed class Nib
                 int next = i + 1 == count ? start : start + i + 1;
                 double x = from.X[start + i], y = from.Y[start + i], dx = from.X[next] - x, dy = from.Y[next] - y;
                 double length = Far(((d * dx) - (c * dy)) / whole, ((a * dy) - (b * dx)) / whole), gone = 0;
+                bool isSeen = brush.Sees(x, y, dx, dy, reach, out double enters, out double leaves);
                 while (length - gone > left && to.Contours < MostDashes)
                 {
                     gone += left;
+                    if (!isOn && turn % dash.Count == dash.Count - 1)
+                    {
+                        double until = !isSeen || gone > leaves * length ? length : enters * length;
+                        gone += Math.Max(0, Math.Floor((until - gone) / round)) * round;
+                    }
+
                     double part = gone / length;
                     if (isOn)
                     {

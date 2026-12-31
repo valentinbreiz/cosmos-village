@@ -70,11 +70,19 @@ internal sealed unsafe class Plate
         Height = height;
         _across = (float)Cells / width;
         _down = (float)Cells / height;
-        Texture = Sdl.SDL_CreateTexture(artist.Renderer, Sdl.Rgba, isTarget ? Sdl.AccessTarget : Sdl.AccessStatic, width, height);
+        Texture = Made(isTarget);
+        if (Texture == 0)
+        {
+            artist.MakeRoom();
+            Texture = Made(isTarget);
+        }
+
         Sdl.Check(Texture != 0, "a texture");
         artist.TexturesMade++;
         artist.TextureBytes += (long)width * height * 4;
     }
+
+    private nint Made(bool isTarget) => Sdl.SDL_CreateTexture(_artist.Renderer, Sdl.Rgba, isTarget ? Sdl.AccessTarget : Sdl.AccessStatic, Width, Height);
 
     public void Destroy()
     {

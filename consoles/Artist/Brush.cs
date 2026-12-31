@@ -58,6 +58,26 @@ internal sealed partial class Brush
     /// <summary>Whether a drawing within these places could be seen.</summary>
     public bool Sees(double left, double top, double right, double bottom) => left < _right && top < _bottom && right > _left && bottom > _top;
 
+    /// <summary>Which part of a line could be seen, from 0 to 1, when it reaches that far from itself. False when none.</summary>
+    public bool Sees(double x, double y, double dx, double dy, double reach, out double from, out double to)
+    {
+        (from, to) = (0, 1);
+        return Within(x, dx, _left - reach, _right + reach, ref from, ref to) && Within(y, dy, _top - reach, _bottom + reach, ref from, ref to);
+    }
+
+    private static bool Within(double at, double far, double least, double most, ref double from, ref double to)
+    {
+        if (far == 0)
+        {
+            return at >= least && at <= most;
+        }
+
+        double one = (least - at) / far, other = (most - at) / far;
+        from = Math.Max(from, Math.Min(one, other));
+        to = Math.Min(to, Math.Max(one, other));
+        return from < to;
+    }
+
     /// <summary>A colour. False when it would change nothing.</summary>
     public bool Dip(uint colour, double alpha)
     {
