@@ -20,11 +20,11 @@ site since is not here.
 
 ## Online
 
-https://chat.gocosmos.org/village/v2/ since 2026-12-31, beside the JavaScript at `/village/`. The site's repository (`CosmosVps`) serves it
-from `caddy/village-v2`: only what `site.sh` writes there is ours, the pictures, the scene and the live server are those of `/village/`.
+https://chat.gocosmos.org/village/ since 2027-01-01, in place of the JavaScript (`/village/v2/`, where it was for a day, leads there). The site's
+repository (`CosmosVps`) serves it from `caddy/village`: only what `site.sh` writes there is ours, the pictures, the scene and the live server are its own.
 A new version, from a worktree of its `origin/main`, once `src` and `../game` are committed and the tests pass (a push deploys):
 
-    ./build.sh src out.js && ./site.sh out.js WORKTREE/caddy/village-v2
+    ./build.sh src out.js && ./site.sh out.js WORKTREE/caddy/village
 
 Tried in the lab of the site (real Synapse, `live.py` and Caddy), a member on each page: they meet, talk, claim, build, paint, furnish, pick up.
 The bag and build mode are the game's own since: on a canvas, and compared with the site's by what they say and do (`tests/shown.mjs`), not by how they look.
