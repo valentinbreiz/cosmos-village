@@ -44,7 +44,8 @@ internal sealed class Reel : IEngineHost
     }
 
     /// <summary>On a console: plays the same and compares the number of each step with those of this machine.</summary>
-    public static void Check(string site, string folder, Action<string> log)
+    /// <param name="keep">Where the lines of the first steps that differ go, to be laid beside reel.net.txt; or null.</param>
+    public static void Check(string site, string folder, Action<string> log, string? keep = null)
     {
         System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
         string[] sums = File.ReadAllText(Path.Combine(folder, "reel.sums")).Split('\n');
@@ -60,12 +61,16 @@ internal sealed class Reel : IEngineHost
                 if (wrong <= 5)
                 {
                     log($"step {step} differs, {said.Count} lines, the first: {(said.Count > 0 ? said[0] : "")}");
+                    if (keep != null)
+                    {
+                        File.WriteAllText($"{keep}/reel-{step}.txt", string.Join("\n", said) + "\n");
+                    }
                 }
             }
 
             if (step % 400 == 0)
             {
-                log($"step {step} of {sums.Length}");
+                log($"step {step} of {sums.Length}, {GC.GetTotalMemory(false) / 1024} KB");
             }
         });
         log($"REEL {steps} steps of {sums.Length}, {lines} lines, {wrong} that differ, {watch.ElapsedMilliseconds} ms");

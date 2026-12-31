@@ -18,6 +18,12 @@ internal sealed class Ink
     private readonly int[] _tops = new int[256], _highs = new int[256], _fulls = new int[256];
     private int _shelves, _used;
     private int _newLeft, _newTop, _newRight, _newBottom;
+    /// <summary>The new shapes one by one, up to so many: they lie far apart, on shelves of their height.</summary>
+    private const int MostApart = 48;
+    private readonly Sdl.Rect[] _new = new Sdl.Rect[MostApart];
+    private int _newCount, _newArea;
+    /// <summary>It was emptied since: what waits at the GPU may still read what was there.</summary>
+    private bool _isEmptied;
 
     public readonly Plate Plate;
     /// <summary>Another number once the sheet was emptied: whoever knew a place on it has to ask again.</summary>
@@ -45,6 +51,7 @@ internal sealed class Ink
 
         // All of it: a texture is made with whatever was in the memory
         (_newLeft, _newTop, _newRight, _newBottom) = (0, 0, Plate.Width, Plate.Height);
+        _isEmptied = true;
     }
 
     /// <summary>A place for a shape. The sheet is emptied when it is full: what waits is drawn out first.</summary>
@@ -52,6 +59,7 @@ internal sealed class Ink
     {
         if (Take(width, height, out x, out y))
         {
+            Remember(x, y, width, height);
             return;
         }
 
@@ -61,6 +69,17 @@ internal sealed class Ink
         {
             throw new ArgumentOutOfRangeException(nameof(width));
         }
+    }
+
+    private void Remember(int x, int y, int width, int height)
+    {
+        if (_newCount < MostApart)
+        {
+            _new[_newCount] = new Sdl.Rect { X = x, Y = y, Width = width, Height = height };
+        }
+
+        _newCount++;
+        _newArea += width * height;
     }
 
     public bool Fits(int width, int height) => width + 1 < Plate.Width / 2 && height + 4 < Plate.Height / 2;
@@ -110,15 +129,33 @@ internal sealed class Ink
             return;
         }
 
+        if (!_isEmptied && _newCount <= MostApart && _newArea * 2 < wide * high)
+        {
+            for (int i = 0; i < _newCount; i++)
+            {
+                Send(_new[i].X, _new[i].Y, _new[i].Width, _new[i].Height);
+            }
+        }
+        else
+        {
+            Send(_newLeft, _newTop, wide, high);
+        }
+
+        (_newLeft, _newTop, _newRight, _newBottom) = (int.MaxValue, int.MaxValue, 0, 0);
+        (_newCount, _newArea, _isEmptied) = (0, 0, false);
+    }
+
+    private void Send(int left, int top, int wide, int high)
+    {
         if (_sent.Length < wide * high * 4)
         {
             _sent = new byte[wide * high * 4];
         }
 
         int to = 0;
-        for (int y = _newTop; y < _newBottom; y++)
+        for (int y = top; y < top + high; y++)
         {
-            ReadOnlySpan<byte> row = _sheet.AsSpan((y * Plate.Width) + _newLeft, wide);
+            ReadOnlySpan<byte> row = _sheet.AsSpan((y * Plate.Width) + left, wide);
             for (int x = 0; x < wide; x++)
             {
                 byte much = row[x];
@@ -130,8 +167,8 @@ internal sealed class Ink
             }
         }
 
-        Plate.Upload(_newLeft, _newTop, wide, high, _sent);
-        (_newLeft, _newTop, _newRight, _newBottom) = (int.MaxValue, int.MaxValue, 0, 0);
+        // Else what others read in that rectangle is sent as it was
+        Plate.Upload(left, top, wide, high, _sent, !_isEmptied);
     }
 }
 
@@ -157,11 +194,20 @@ internal sealed class Ramps
 
     private readonly Ink _ink;
     private readonly Ramp[] _all = new Ramp[Places];
+    /// <summary>What was found last: a rain asks for one size hundreds of times.</summary>
+    private double _lastWide, _lastHigh;
+    private Ramp _last;
 
     public Ramps(Ink ink) { _ink = ink; }
 
     public bool Find(double width, double height, out Ramp ramp)
     {
+        if (width == _lastWide && height == _lastHigh && _last.Turn == _ink.Turn)
+        {
+            ramp = _last;
+            return true;
+        }
+
         ramp = default;
         if (width < 1 || height < 1 || width > 64 || height > 64)
         {
@@ -194,6 +240,11 @@ internal sealed class Ramps
         }
 
         ramp = place;
+        if (!place.IsNone)
+        {
+            (_lastWide, _lastHigh, _last) = (width, height, place);
+        }
+
         return !place.IsNone;
     }
 

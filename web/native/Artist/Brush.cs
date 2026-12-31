@@ -98,6 +98,19 @@ internal sealed partial class Brush
         (_leastU, _leastV, _mostU, _mostV) = (-Far, -Far, Far, Far);
     }
 
+    /// <summary>The whole number below, or above: without a call, which the processors of these consoles need for Math.Floor. For what fits in an int.</summary>
+    private static int Down(double x)
+    {
+        int cut = (int)x;
+        return x < cut ? cut - 1 : cut;
+    }
+
+    private static int Up(double x)
+    {
+        int cut = (int)x;
+        return x > cut ? cut + 1 : cut;
+    }
+
     /// <summary>Goes to a part of the print, if a drawing within these places is seen there.</summary>
     private bool Aim(int part, double left, double top, double right, double bottom)
     {
@@ -111,10 +124,10 @@ internal sealed partial class Brush
             return false;
         }
 
-        _opLeft = Math.Max(_partLeft, (int)Math.Floor(Math.Max(left, _partLeft)));
-        _opTop = Math.Max(_partTop, (int)Math.Floor(Math.Max(top, _partTop)));
-        _opRight = Math.Min(_partRight, (int)Math.Ceiling(Math.Min(right, _partRight)));
-        _opBottom = Math.Min(_partBottom, (int)Math.Ceiling(Math.Min(bottom, _partBottom)));
+        _opLeft = Math.Max(_partLeft, Down(Math.Max(left, _partLeft)));
+        _opTop = Math.Max(_partTop, Down(Math.Max(top, _partTop)));
+        _opRight = Math.Min(_partRight, Up(Math.Min(right, _partRight)));
+        _opBottom = Math.Min(_partBottom, Up(Math.Min(bottom, _partBottom)));
         if (_opRight <= _opLeft || _opBottom <= _opTop)
         {
             return false;

@@ -11,6 +11,13 @@ public static class Textures
     public static int Most = 2048;
     /// <summary>Whether each side has to be a power of two, as on a 3DS.</summary>
     public static bool OnlyPowersOfTwo;
+    /// <summary>
+    /// A 3DS has 64 MB for all, 6 of them that the GPU can draw on: the artwork is then kept folded (Stock), the large
+    /// surfaces as what they were painted with (Recipe), and only the parts in use as pixels (Patches).
+    /// </summary>
+    public static bool KeepsLittle;
+    /// <summary>Then: how many pages of 1024 by 1024 the artwork in use may take, and of 1024 by 512 the grounds.</summary>
+    public static int ArtworkPages = 2, GroundPages = 1;
 
     internal static int Side(int size) => OnlyPowersOfTwo ? Math.Max(8, (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)size)) : size;
 }
@@ -50,6 +57,8 @@ internal sealed class Print
     /// <summary>Counts what changes it, for the smaller ones made of it.</summary>
     public int Version;
     public SharedPage? Page;
+    /// <summary>In the place of its parts: what makes them, for a picture too large for the machine.</summary>
+    public Store? Store;
     /// <summary>The picture it is of: once nobody has it any more, the print goes too.</summary>
     public GCHandle Owner;
 

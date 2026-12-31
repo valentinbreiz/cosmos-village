@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The common code as the 3DS compiles it plays the reel (tests/reel.sh). No picture. -->
+  <Import Project="../common.props" />
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);CTR</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Desk/Writer.cs;../Desk/Reel.cs" />
+  </ItemGroup>
+</Project>

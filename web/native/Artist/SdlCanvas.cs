@@ -155,7 +155,34 @@ internal sealed partial class SdlCanvas : Canvas
             _artist.Prepare(_print, width, height, Surface == Stage.Screen);
         }
 
+        if (_print.Store != null)
+        {
+            _artist.Paint(_print);
+        }
+
         return true;
+    }
+
+    /// <summary>What a large surface is told as, where little is kept, as long as this can be told: no turn, no clip, no blend.</summary>
+    private Recipe? Told()
+    {
+        if (!Textures.KeepsLittle || (_print.Store == null && !_print.IsBlank) || !IsUpright || Set.Clip != null || _blend != Blend.Over)
+        {
+            return null;
+        }
+
+        if (_print.IsBlank)
+        {
+            int width = WideOf(Surface), height = HighOf(Surface);
+            if (width == 0 || height == 0)
+            {
+                return null;
+            }
+
+            _artist.Prepare(_print, width, height, Surface == Stage.Screen);
+        }
+
+        return _print.Store as Recipe;
     }
 
     private bool Dip(uint colour) => Ready() && _brush.On(_print, _blend, Set.Clip as ClipShape) && _brush.Dip(colour, Set.GlobalAlpha);
@@ -171,7 +198,7 @@ internal sealed partial class SdlCanvas : Canvas
 
     public override void ClearRect(double x, double y, double width, double height)
     {
-        if (!IsNumber(x, y, width, height) || _print.IsBlank || !_brush.On(_print, Blend.KeepOut, Set.Clip as ClipShape))
+        if (!IsNumber(x, y, width, height) || _print.IsBlank || !Ready() || !_brush.On(_print, Blend.KeepOut, Set.Clip as ClipShape))
         {
             return;
         }
@@ -193,6 +220,25 @@ internal sealed partial class SdlCanvas : Canvas
         if (!IsNumber(x, y, width, height))
         {
             return;
+        }
+
+        // Rain is hundreds of them a frame: small, and on top of what is there
+        if (_blend == Blend.Over && IsUpright && Set.Clip == null && !_print.IsBlank && _print.Store == null)
+        {
+            double left = (Set.A * x) + Set.E, right = left + (Set.A * width), top = (Set.D * y) + Set.F, bottom = top + (Set.D * height);
+            if (Math.Max(left, right) < -1 || Math.Max(top, bottom) < -1 || Math.Min(left, right) > _print.Width + 1 || Math.Min(top, bottom) > _print.Height + 1)
+            {
+                return;
+            }
+        }
+
+        if (Told() is Recipe recipe)
+        {
+            double x0 = AtX(x, y), y0 = AtY(x, y), x1 = AtX(x + width, y + height), y1 = AtY(x + width, y + height);
+            if (recipe.Rectangle(Math.Min(x0, x1), Math.Min(y0, y1), Math.Abs(x1 - x0), Math.Abs(y1 - y0), _fill, Set.GlobalAlpha))
+            {
+                return;
+            }
         }
 
         if (_blend is Blend.Colour or Blend.SoftLight)
@@ -275,7 +321,21 @@ internal sealed partial class SdlCanvas : Canvas
         (x, width) = width < 0 ? (x + width, -width) : (x, width);
         (y, height) = height < 0 ? (y + height, -height) : (y, height);
         double across = width / sw, down = height / sh, left = Math.Max(0, sx), top = Math.Max(0, sy), right = Math.Min(from.Width, sx + sw), bottom = Math.Min(from.Height, sy + sh);
-        if (left >= right || top >= bottom || across == 0 || down == 0 || !Ready())
+        if (left >= right || top >= bottom || across == 0 || down == 0)
+        {
+            return;
+        }
+
+        if (from.Store != null && Set.A > 0 && Set.D > 0 && Told() is Recipe recipe)
+        {
+            double wide = Set.A * across, high = Set.D * down, toX = AtX(x + ((left - sx) * across), 0), toY = AtY(0, y + ((top - sy) * down));
+            if (recipe.Takes(from, left, top, toX, toY, wide, high, Set.GlobalAlpha) && recipe.Picture(from, left, top, right - left, bottom - top, toX, toY, wide, high, Set.ImageSmoothingEnabled, Set.GlobalAlpha))
+            {
+                return;
+            }
+        }
+
+        if (!Ready())
         {
             return;
         }

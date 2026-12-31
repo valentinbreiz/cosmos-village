@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The artist against Chromium: check.sh [record] drawings|tapes|png|text|habits [RENDERER] [WHICH]
-# What is seen, theirs and the difference are in out/seen. MOST=1024: textures as small as a 3DS's.
+# What is seen, theirs and the difference are in out/seen. MOST=1024: small textures only. MOST=512: all as on a 3DS.
 # `record` plays the drawings and the scenes in the browser again first. Never opens a window.
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

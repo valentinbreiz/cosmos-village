@@ -13,10 +13,19 @@ internal static class Program
     private static int Main(string[] args)
     {
         string what = args.Length > 0 ? args[0] : "drawings", renderer = args.Length > 1 ? args[1] : "opengles2", which = args.Length > 2 ? args[2] : "";
+        if (what == "fold")
+        {
+            // For publish-3ds.sh: the artwork out of its package, folded
+            Atlas.Octets package = new Atlas.Octets(File.ReadAllBytes(args[1]));
+            File.WriteAllBytes(args[2], Stock.Write(Atlas.DecodeVillageAtlas(package).Data));
+            return 0;
+        }
+
         if (Environment.GetEnvironmentVariable("MOST") is string most)
         {
             Textures.Most = int.Parse(most);
             Textures.OnlyPowersOfTwo = Textures.Most <= 1024;
+            Textures.KeepsLittle = Textures.Most <= 512;
         }
 
         s_artist = new SdlArtist(Window.Open(renderer, 1280, 720), Path.Combine(Window.Root, "fonts"));

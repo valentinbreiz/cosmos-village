@@ -59,6 +59,11 @@ internal sealed partial class SdlCanvas
     /// <summary>What is on the print there, colours multiplied by their alpha. Nothing outside of it.</summary>
     private void Read(byte[] pixels, int width, int height, int left, int top)
     {
+        if (!_print.IsBlank)
+        {
+            _artist.Paint(_print);
+        }
+
         for (int i = 0; i < _print.Parts.Length && !_print.IsBlank; i++)
         {
             ref Print.Part part = ref _print.Parts[i];

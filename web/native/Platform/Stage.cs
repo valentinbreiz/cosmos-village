@@ -55,7 +55,15 @@ public static class Stage
     /// <summary>Milliseconds since 1970.</summary>
     public static Func<double> Date = () => (DateTime.UtcNow - DateTime.UnixEpoch).TotalMilliseconds;
     public static Func<double> Random = () => s_random.NextDouble();
+    /// <summary>The artwork was taken out of its package, and folded (Artist/Stock.cs), when the program was built.</summary>
+    public static bool IsFolded;
+
+#if CTR
+    // The .NET of a 3DS has no console
+    public static Action<string> Say = _ => { };
+#else
     public static Action<string> Say = Console.WriteLine;
+#endif
     public static IArtist Artist = null!;
     /// <summary>A file of the game by its name ("scene.json", "media/x"), or null.</summary>
     public static Func<string, Task<byte[]?>> Files = _ => Task.FromResult<byte[]?>(null);

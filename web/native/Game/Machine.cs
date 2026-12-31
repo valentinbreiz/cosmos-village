@@ -13,6 +13,11 @@ public sealed class Machine
     public ulong WindowFlags;
     /// <summary>What the buttons do, for whoever starts.</summary>
     public string Hints = "";
+    /// <summary>How close one sees, on a screen where another way than the page's looks better; or 0.</summary>
+    public double Zoom;
+    /// <summary>A second screen, that shows where one is and what the buttons do: takes its pixels, red, green, blue and alpha.</summary>
+    public Action<byte[]>? ShowPanel;
+    public int PanelWidth, PanelHeight;
     public Action<string> Log = _ => { };
     /// <summary>For Cost: called when a frame begins, when the game has drawn it, when SDL has it all.</summary>
     public Action? Mark;

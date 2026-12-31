@@ -40,6 +40,27 @@ internal static unsafe class Sdl
     [DllImport(Library)] public static extern void SDL_DestroySurface(Image* surface);
     [DllImport(Library)] public static extern byte SDL_FlushRenderer(nint renderer);
 
+#if CTR
+    // What the SDL of a 3DS (Ctr/sdl.c) does better when it is told more
+    [DllImport(Library)] private static extern byte village_update_unseen(nint texture, Rect* rect, void* pixels, int pitch);
+    [DllImport(Library)] private static extern byte village_load(Vertex* vertices, int count);
+    [DllImport(Library)] private static extern byte village_draw(nint texture, int* indices, int count);
+
+    /// <summary>Pixels for a place no drawing reads: nothing to wait for.</summary>
+    public static byte UpdateUnseen(nint texture, Rect* rect, void* pixels, int pitch) => village_update_unseen(texture, rect, pixels, pitch);
+
+    /// <summary>The vertices of the drawings to come: sent once, not with each.</summary>
+    public static void Load(Vertex* vertices, int count) => Check(village_load(vertices, count) != 0, "the corners");
+
+    public static byte Draw(nint renderer, nint texture, Vertex* vertices, int vertexCount, int* indices, int indexCount) => village_draw(texture, indices, indexCount);
+#else
+    public static byte UpdateUnseen(nint texture, Rect* rect, void* pixels, int pitch) => SDL_UpdateTexture(texture, rect, pixels, pitch);
+
+    public static void Load(Vertex* vertices, int count) { }
+
+    public static byte Draw(nint renderer, nint texture, Vertex* vertices, int vertexCount, int* indices, int indexCount) => SDL_RenderGeometry(renderer, texture, vertices, vertexCount, indices, indexCount);
+#endif
+
     /// <summary>Stops there with SDL's reason when a call failed.</summary>
     public static void Check(bool worked, string what)
     {

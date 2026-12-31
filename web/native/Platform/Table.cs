@@ -41,7 +41,9 @@ public sealed class Table<K, V>
         public V Value;
     }
 
+    /// <summary>As many as a power of two, of which _shift says the number: a 3DS and a Vita have no division of whole numbers.</summary>
     private int[] _first = Array.Empty<int>();
+    private int _shift;
     private Entry[] _entries = Array.Empty<Entry>();
     private int _used, _count;
     /// <summary>What was asked for last, and where it is: the same picture is asked for hundreds of times in a row, by the same text.</summary>
@@ -68,6 +70,9 @@ public sealed class Table<K, V>
     private static bool IsSame(K one, K other) =>
         one is string text ? other is string its && ((object)text == its || string.Equals(text, its)) : EqualityComparer<K>.Default.Equals(one, other);
 
+    /// <summary>The upper bits of that product depend on all of the hash: of a double, .NET's has its lower ones empty.</summary>
+    private int SlotOf(int hash) => (int)(((uint)hash * 0x9E3779B1) >> _shift);
+
     private int Find(K key)
     {
         if (_first.Length == 0)
@@ -81,7 +86,7 @@ public sealed class Table<K, V>
         }
 
         int hash = HashOf(key);
-        for (int i = _first[hash % _first.Length] - 1; i >= 0; i = _entries[i].Next)
+        for (int i = _first[SlotOf(hash)] - 1; i >= 0; i = _entries[i].Next)
         {
             if (_entries[i].Hash == hash && IsSame(_entries[i].Key, key))
             {
@@ -117,10 +122,10 @@ public sealed class Table<K, V>
 
         if (_used == _entries.Length)
         {
-            Settle(Math.Max(8, _count * 2));
+            Settle(Math.Max(4, _count * 2));
         }
 
-        int hash = HashOf(key), slot = hash % _first.Length;
+        int hash = HashOf(key), slot = SlotOf(hash);
         ref Entry entry = ref _entries[_used];
         entry.Hash = hash;
         entry.Key = key;
@@ -138,7 +143,8 @@ public sealed class Table<K, V>
         int used = _used;
         _asked = null;
         _entries = new Entry[size];
-        _first = new int[size + (size >> 1) | 1];
+        _first = new int[(int)BitOperations.RoundUpToPowerOf2((uint)size + 1)];
+        _shift = 32 - BitOperations.Log2((uint)_first.Length);
         _used = 0;
         for (int i = 0; i < used; i++)
         {
@@ -147,7 +153,7 @@ public sealed class Table<K, V>
                 continue;
             }
 
-            int slot = old[i].Hash % _first.Length;
+            int slot = SlotOf(old[i].Hash);
             _entries[_used] = old[i];
             _entries[_used].Next = _first[slot] - 1;
             _first[slot] = ++_used;
@@ -161,7 +167,7 @@ public sealed class Table<K, V>
             return false;
         }
 
-        int hash = HashOf(key), slot = hash % _first.Length, before = -1;
+        int hash = HashOf(key), slot = SlotOf(hash), before = -1;
         for (int i = _first[slot] - 1; i >= 0; before = i, i = _entries[i].Next)
         {
             if (_entries[i].Hash != hash || !IsSame(_entries[i].Key, key))

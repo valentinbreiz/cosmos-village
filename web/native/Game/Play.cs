@@ -15,7 +15,7 @@ public sealed unsafe class Play : IEngineHost
     private readonly Scene _scene;
     private readonly Engine _engine;
     private readonly Controls _controls = new Controls();
-    private string _said = "";
+    private string _said = "", _placed = "", _shown = "";
     private double _saidUntil, _hintsUntil;
     /// <summary>What the player made of the sky, or null for the real one.</summary>
     private double? _hour;
@@ -24,7 +24,13 @@ public sealed unsafe class Play : IEngineHost
     private Play(Machine machine)
     {
         _machine = machine;
-        _scene = Js.As<Scene>(Json.Read(File.ReadAllBytes(Path.Combine(machine.Root, "scene.json"))));
+        double began = Stage.Now();
+        byte[] text = File.ReadAllBytes(Path.Combine(machine.Root, "scene.json"));
+        double read = Stage.Now();
+        object? scene = Json.Read(text);
+        double known = Stage.Now();
+        _scene = Js.As<Scene>(scene);
+        machine.Log($"scene: file {read - began:F0}, JSON {known - read:F0}, objects {Stage.Now() - known:F0} ms, begun at {began:F0}");
         Bases.Know(_scene.BuildCatalog);
         Items.Know(_scene.Items);
         Animals.KnowAnimals(_scene.Animals);
@@ -71,9 +77,11 @@ public sealed unsafe class Play : IEngineHost
             Stage.Turn();
         }
 
+        play.Zoom();
+        play._placed = play.PlaceName(play._scene.StartingMapId);
+        play.Say(play._placed);
         play.ReadTrial();
-        play.Say(play.PlaceName(play._scene.StartingMapId));
-        play._hintsUntil = Stage.Now() + HintsMs;
+        play._hintsUntil = machine.ShowPanel == null ? Stage.Now() + HintsMs : 0;
         GC.Collect();
         machine.Log($"READY in {Stage.Now():F0} ms, {GC.GetTotalMemory(false) / 1048576} MB, {artist.TextureBytes / 1048576} MB of textures");
         play.Loop(renderer, artist);
@@ -104,6 +112,7 @@ public sealed unsafe class Play : IEngineHost
             artist.Begin();
             Stage.Frame(began);
             Overlay(Stage.Screen.Pen(), began);
+            Panel();
             _machine.Mark?.Invoke();
             double drawn = Stage.Now();
             artist.Show();
@@ -172,13 +181,15 @@ public sealed unsafe class Play : IEngineHost
             return;
         }
 
+        // Of the size they have on a Vita, or as small as can be read
+        double size = Math.Clamp(Stage.Box.Height / 544, 0.6, 1);
         pen.Save();
         pen.TextAlign = "center";
         pen.TextBaseline = "middle";
         pen.LineJoin = "round";
         if (now < _saidUntil)
         {
-            Write(pen, _said, "600 30px sans-serif", 64, (_saidUntil - now) / FadeMs);
+            Write(pen, _said, "600 " + Js.Text(Math.Round(30 * size)) + "px sans-serif", 64 * size, (_saidUntil - now) / FadeMs);
         }
 
         if (now < _hintsUntil)
@@ -187,6 +198,57 @@ public sealed unsafe class Play : IEngineHost
         }
 
         pen.Restore();
+    }
+
+    /// <summary>The second screen, drawn again when something on it changed.</summary>
+    private void Panel()
+    {
+        if (_machine.ShowPanel == null)
+        {
+            return;
+        }
+
+        SkyState sky = Sky.Now();
+        string weather = sky.Storm > 0.3 ? "Storm" : sky.Rain > 0.3 ? "Rain" : "Fair";
+        string line = weather + ", " + Js.Text(Math.Floor(sky.Hour)) + " h" + (_hour == null && _weather == null ? "" : "  (not the real sky)");
+        if (_placed + line == _shown)
+        {
+            return;
+        }
+
+        _shown = _placed + line;
+        Surface panel = new Surface(_machine.PanelWidth, _machine.PanelHeight);
+        Canvas pen = panel.Pen();
+        pen.FillStyle = "#1b1e2b";
+        pen.FillRect(0, 0, panel.Width, panel.Height);
+        pen.TextBaseline = "middle";
+        pen.FillStyle = "#ffffff";
+        pen.Font = "600 20px sans-serif";
+        pen.FillText(_placed, 18, 28);
+        pen.FillStyle = "#aab2d0";
+        pen.Font = "14px sans-serif";
+        pen.FillText(line, 18, 54);
+        string[] hints = _machine.Hints.Split('\n');
+        for (int i = 0; i < hints.Length; i++)
+        {
+            string[] halves = hints[i].Split(": ");
+            double y = 92 + (i * 20);
+            pen.FillStyle = "#ffd58a";
+            pen.FillText(halves[0], 18, y);
+            pen.FillStyle = "#dfe3f3";
+            pen.FillText(halves[^1], 160, y);
+        }
+
+        _machine.ShowPanel(pen.GetImageData(0, 0, panel.Width, panel.Height).Data.Data);
+        panel.Width = 0;
+    }
+
+    private void Zoom()
+    {
+        if (_machine.Zoom > 0)
+        {
+            _engine.ZoomTo(_machine.Zoom);
+        }
     }
 
     private static void Write(Canvas pen, string text, string font, double y, double alpha)
@@ -233,7 +295,9 @@ public sealed unsafe class Play : IEngineHost
 
     public bool OnMapChanged(string mapId, double x, double y)
     {
-        Say(PlaceName(mapId));
+        _placed = PlaceName(mapId);
+        Say(_placed);
+        Zoom();
         _controls.PressAgain();
         return true;
     }

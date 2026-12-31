@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using System.Text.Json;
 
 namespace Village;
@@ -37,13 +36,7 @@ internal sealed class Tape
     public double Over8Allowed;
     public string Why = "";
 
-    private static byte[] Unpack(string text)
-    {
-        using ZLibStream from = new ZLibStream(new MemoryStream(Convert.FromBase64String(text)), CompressionMode.Decompress);
-        using MemoryStream to = new MemoryStream();
-        from.CopyTo(to);
-        return to.ToArray();
-    }
+    private static byte[] Unpack(string text) => Zip.Unpack(Convert.FromBase64String(text));
 
     public static Tape Load(JsonElement all, string name, IArtist artist)
     {
@@ -72,10 +65,7 @@ internal sealed class Tape
             }
             else
             {
-                string file = Path.GetTempFileName();
-                Look.SavePng(file, Unpack(image.GetProperty("pixels").GetString()!), image.GetProperty("width").GetInt32(), image.GetProperty("height").GetInt32());
-                artist.Develop(photo, File.ReadAllBytes(file));
-                File.Delete(file);
+                artist.Develop(photo, Look.Png(Unpack(image.GetProperty("pixels").GetString()!), image.GetProperty("width").GetInt32(), image.GetProperty("height").GetInt32()));
             }
 
             if (photo.Width != image.GetProperty("width").GetInt32())

@@ -111,17 +111,20 @@ public static partial class Weather
     private static readonly Notes<Forest, Rows<Lit>> s_rooted = new Notes<Forest, Rows<Lit>>();
 
     /// <summary>What gives light on a map, of the furniture, of the buildings and of the forest.</summary>
-    private static Rows<Lit> LampsOf(Map map, object lamps)
+    private static Rows<Lit> LampsOf(Map map, View window, object lamps)
     {
         Rows<Lit> lit = new Rows<Lit>();
+        double far = FarthestOf(lamps);
         Rows<Piece>? pieces = map.Decorations;
         if (pieces != null)
         {
             for (int i = 0; i < pieces.Count; i++)
             {
-                if (Js.Field<Lamp>(lamps, pieces[i].DefinitionKey) != null)
+                // Those too far to light anything here are most of them, and looking for a lamp by its name takes longer
+                Piece piece = pieces[i];
+                if (IsNear(window, piece.X, piece.Y, piece.Width, piece.Height, far) && Js.Field<Lamp>(lamps, piece.DefinitionKey) != null)
                 {
-                    lit.Add(Lit.On(pieces[i]));
+                    lit.Add(Lit.On(piece));
                 }
             }
         }
@@ -145,6 +148,41 @@ public static partial class Weather
         }
 
         return lit;
+    }
+
+    /// <summary>By the lamps of a tileset -> how far from its piece one of them may light, in pixels of the artwork.</summary>
+    private static readonly Notes<object, Rows<double>> s_farthest = new Notes<object, Rows<double>>();
+
+    private static double FarthestOf(object lamps)
+    {
+        Rows<double>? known = s_farthest.Get(lamps);
+        if (known != null)
+        {
+            return known[0];
+        }
+
+        double far = 0;
+        Rows<string> keys = Js.Keys(lamps);
+        for (int i = 0; i < keys.Count; i++)
+        {
+            Lamp lamp = WorldPage.Field<Lamp>(lamps, keys[i]);
+            for (int n = 0; n < lamp.At.Count; n++)
+            {
+                Rows<object> one = lamp.At[n];
+                double aside = Math.Max(Math.Abs(Js.As<double>(one[0])), Math.Abs(Js.As<double>(one[1])));
+                // A fire breathes by four pixels at most
+                far = Math.Max(far, aside + Js.As<double>(one[2]) + 4 + (Math.Max(lamp.Size[0], lamp.Size[1]) * Grid));
+            }
+        }
+
+        s_farthest.Set(lamps, Rows.Of(far));
+        return far;
+    }
+
+    private static bool IsNear(View window, double x, double y, double width, double height, double far)
+    {
+        double left = (x * Grid) - window.Left, top = (y * Grid) - window.Top;
+        return left + (width * Grid) + far >= 0 && top + (height * Grid) + far >= 0 && left - far <= window.Wide && top - far <= window.High;
     }
 
     private static Rows<Lit> RootedOf(Forest forest, object lamps)
@@ -360,7 +398,7 @@ public static partial class Weather
 
     private static void ShineLamps(Canvas paint, Map map, View window, double lit, object lamps, double now)
     {
-        Rows<Lit> all = LampsOf(map, lamps);
+        Rows<Lit> all = LampsOf(map, window, lamps);
         for (int i = 0; i < all.Count; i++)
         {
             Lit item = all[i];

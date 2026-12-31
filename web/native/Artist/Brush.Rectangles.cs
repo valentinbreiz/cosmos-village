@@ -34,7 +34,7 @@ internal sealed partial class Brush
 
     private Ramps.Ramp _ramp;
 
-    private static bool IsWhole(double x) => (int)Math.Floor(Math.Clamp(x, -1e6, 1e6) * 256) % 256 == 0;
+    private static bool IsWhole(double x) => (Down(Math.Clamp(x, -1e6, 1e6) * 256) & 255) == 0;
 
     private void RectHere(double left, double top, double right, double bottom, bool isSloped)
     {
@@ -77,7 +77,7 @@ internal sealed partial class Brush
     private static int Split(Strip[] into, double from, double to, int least, int most)
     {
         // Far outside is as good as just outside, and fits in a whole number
-        int a = (int)Math.Floor(Math.Max(from, least - 1.0) * 256), b = (int)Math.Floor(Math.Min(to, most + 1.0) * 256), count = 0;
+        int a = Down(Math.Max(from, least - 1.0) * 256), b = Down(Math.Min(to, most + 1.0) * 256), count = 0;
         if (a >= b)
         {
             return 0;

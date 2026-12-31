@@ -1,7 +1,6 @@
 using System;
 using System.Buffers.Binary;
 using System.IO;
-using System.IO.Compression;
 
 namespace Village;
 
@@ -87,27 +86,27 @@ internal sealed class Look
         SavePng(file, all, width * 3, height);
     }
 
-    public static void SavePng(string file, byte[] rgba, int width, int height)
+    public static void SavePng(string file, byte[] rgba, int width, int height) => File.WriteAllBytes(file, Png(rgba, width, height));
+
+    public static byte[] Png(byte[] rgba, int width, int height)
     {
-        using MemoryStream packed = new MemoryStream();
-        using (ZLibStream zip = new ZLibStream(packed, CompressionLevel.Fastest, true))
+        // Each row after how it is written: as it is
+        byte[] rows = new byte[((width * 4) + 1) * height];
+        for (int y = 0; y < height; y++)
         {
-            for (int y = 0; y < height; y++)
-            {
-                zip.WriteByte(0);
-                zip.Write(rgba, y * width * 4, width * 4);
-            }
+            rgba.AsSpan(y * width * 4, width * 4).CopyTo(rows.AsSpan((y * ((width * 4) + 1)) + 1));
         }
 
-        using FileStream to = File.Create(file);
+        MemoryStream to = new MemoryStream();
         to.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
         byte[] head = new byte[13];
         BinaryPrimitives.WriteInt32BigEndian(head, width);
         BinaryPrimitives.WriteInt32BigEndian(head.AsSpan(4), height);
         (head[8], head[9]) = (8, 6);
         Chunk(to, "IHDR"u8, head);
-        Chunk(to, "IDAT"u8, packed.ToArray());
+        Chunk(to, "IDAT"u8, Zip.Pack(rows));
         Chunk(to, "IEND"u8, Array.Empty<byte>());
+        return to.ToArray();
     }
 
     private static void Chunk(Stream to, ReadOnlySpan<byte> name, byte[] body)

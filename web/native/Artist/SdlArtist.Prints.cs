@@ -28,6 +28,21 @@ public sealed unsafe partial class SdlArtist
 
         print.IsBlank = false;
         print.IsOpaque = false;
+        if (Textures.KeepsLittle && !isScreen && Math.Max(width, height) > Textures.Most)
+        {
+            if (print.Store is Recipe old)
+            {
+                old.Clear();
+                return;
+            }
+
+            if (print.Parts.Length == 0)
+            {
+                print.Store = new Recipe(this, width, height);
+                return;
+            }
+        }
+
         if (print.Parts.Length == 0)
         {
             if (!isScreen && SharedPage.Suits(width, height))
@@ -41,6 +56,34 @@ public sealed unsafe partial class SdlArtist
         }
 
         Wipe(print);
+    }
+
+    // --- where little is kept ---
+
+    /// <summary>The page a part of that picture is on, and where: made now if it was not there.</summary>
+    internal Print Need(Store store, int part, out int x, out int y)
+    {
+        Patches patches = store is Stock ? _artwork ??= new Patches(this, 1024, 1024, Textures.ArtworkPages, false) : _grounds ??= new Patches(this, 1024, 512, Textures.GroundPages, true);
+        return patches.Need(store, part, out x, out y);
+    }
+
+    /// <summary>No part of that picture is as it was.</summary>
+    internal void Forget(Store store) => (store is Stock ? _artwork : _grounds)?.Forget(store);
+
+    /// <summary>A surface told as a recipe, and asked for something no recipe tells: from now on it has pixels.</summary>
+    internal void Paint(Print print)
+    {
+        if (print.Store is not Recipe recipe)
+        {
+            return;
+        }
+
+        DrawOutReaders(print);
+        Forget(recipe);
+        print.Store = null;
+        print.Cut(this, true);
+        Wipe(print);
+        recipe.Paint(print);
     }
 
     private void Settle(Print print)
@@ -69,7 +112,7 @@ public sealed unsafe partial class SdlArtist
         print.Settle(page, left, top);
     }
 
-    private void Wipe(Print print)
+    internal void Wipe(Print print)
     {
         DrawOutReaders(print);
         print.Version++;
@@ -114,6 +157,12 @@ public sealed unsafe partial class SdlArtist
     internal void Empty(Print print)
     {
         DrawOutReaders(print);
+        if (print.Store != null)
+        {
+            Forget(print.Store);
+            print.Store = null;
+        }
+
         if (print.Page != null)
         {
             ref Print.Part part = ref print.Parts[0];
@@ -194,10 +243,25 @@ public sealed unsafe partial class SdlArtist
     /// <summary>Reads a PNG into that photo. One that cannot be read is lost, as in a browser.</summary>
     public void Develop(Photo photo, byte[] png)
     {
-        Png.Picture picture;
+        Png.Picture picture = default;
+        Stock? stock = null;
+        bool isOpaque = false;
         try
         {
-            picture = Png.Read(png);
+            if (Stock.Is(png))
+            {
+                stock = Stock.Read(this, png, out isOpaque);
+            }
+            else if (Textures.KeepsLittle && Png.SizeOf(png, out int width, out int height) && Math.Max(width, height) > Textures.Most)
+            {
+                Stock.Folder folder = new Stock.Folder(this);
+                Png.Read(png, folder);
+                (stock, isOpaque) = (folder.Stock, folder.IsOpaque);
+            }
+            else
+            {
+                picture = Png.Read(png);
+            }
         }
         catch (InvalidDataException)
         {
@@ -209,6 +273,14 @@ public sealed unsafe partial class SdlArtist
         {
             Empty(old);
             old.Owner.Target = null;
+        }
+
+        if (stock != null)
+        {
+            Print kept = PrintOf(photo, stock.Width, stock.Height);
+            (kept.IsBlank, kept.IsOpaque, kept.Store) = (false, isOpaque, stock);
+            photo.Came(kept.Width, kept.Height);
+            return;
         }
 
         Print print = PrintOf(photo, picture.Width, picture.Height);
@@ -236,7 +308,7 @@ public sealed unsafe partial class SdlArtist
                 picture.Rgba.AsSpan((((y + i) * picture.Width) + part.FromX) * 4, wide * 4).CopyTo(rows.AsSpan(i * wide * 4));
             }
 
-            part.Plate.Upload(0, y - part.FromY, wide, high, rows);
+            part.Plate.Upload(0, y - part.FromY, wide, high, rows, true);
         }
     }
 }

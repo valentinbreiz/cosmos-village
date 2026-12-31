@@ -383,11 +383,13 @@ public sealed partial class Engine
         string mapId = Js.As<string>(_currentMapId);
         Rows<Drawable> drawables = new Rows<Drawable>();
 
+        double reach = LargestSpriteOf(map);
         Rows<Piece> standing = Woods.Standing(map, cameraX / px, cameraY / px, (cameraX + width) / px, (cameraY + height) / px);
         for (int i = 0; i < standing.Count; i++)
         {
             Piece item = standing[i];
-            if (IsDecorationVisible(map, item, px))
+            // Most are far away: that is seen before their picture is looked for, by its name
+            if ((item.ZIndex == 5 || IsVisible(px, item.X - reach, item.Y - reach, item.Width + (2 * reach), item.Height + (2 * reach))) && IsDecorationVisible(map, item, px))
             {
                 drawables.Add(new Drawable(GetDecorationDepth(item, map), () => DrawDecoration(ctx, item, map, px)));
             }

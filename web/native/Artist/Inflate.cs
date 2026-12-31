@@ -3,9 +3,17 @@ using System.IO;
 
 namespace Village;
 
-/// <summary>Unpacks a zlib stream (RFC 1950 and 1951) into a room of the very size it has to fill.</summary>
+/// <summary>Unpacks a zlib stream (RFC 1950 and 1951), and hands it over as it comes: it keeps no more than what may still be repeated.</summary>
 internal ref struct Inflate
 {
+    public abstract class Taker
+    {
+        public abstract void Take(ReadOnlySpan<byte> bytes);
+    }
+
+    /// <summary>How far back a stream may repeat itself, and the room in use.</summary>
+    private const int Farthest = 32768, Room = 4 * Farthest;
+
     /// <summary>Codes up to that long are found in one look, the rare longer ones bit after bit.</summary>
     private const int Quick = 10, Longest = 15;
 
@@ -81,26 +89,36 @@ internal ref struct Inflate
 
     private readonly ReadOnlySpan<byte> _from;
     private readonly Span<byte> _to;
-    private int _at, _made, _bitCount;
+    private readonly Taker _taker;
+    private int _at, _made, _taken, _bitCount;
     private ulong _bits;
 
-    private Inflate(ReadOnlySpan<byte> from, Span<byte> to)
+    private Inflate(ReadOnlySpan<byte> from, Taker taker)
     {
         _from = from;
-        _to = to;
+        _to = new byte[Room];
+        _taker = taker;
+    }
+
+    /// <summary>Hands over what is new, and makes room behind what may still be repeated.</summary>
+    private void Hand()
+    {
+        _taker.Take(_to.Slice(_taken, _made - _taken));
+        int kept = Math.Min(Farthest, _made);
+        _to.Slice(_made - kept, kept).CopyTo(_to);
+        _made = _taken = kept;
     }
 
     private static InvalidDataException Wrong() => new InvalidDataException("PNG: its pixels cannot be unpacked");
 
-    /// <summary>All of `to` is filled, neither more nor less.</summary>
-    public static void Read(ReadOnlySpan<byte> from, Span<byte> to)
+    public static void Read(ReadOnlySpan<byte> from, Taker taker)
     {
         if (from.Length < 2 || (from[0] & 15) != 8 || (from[1] & 32) != 0 || ((from[0] << 8) | from[1]) % 31 != 0)
         {
             throw Wrong();
         }
 
-        Inflate one = new Inflate(from.Slice(2), to);
+        Inflate one = new Inflate(from.Slice(2), taker);
         one.All();
     }
 
@@ -129,10 +147,7 @@ internal ref struct Inflate
             }
         }
         while (!isLast);
-        if (_made != _to.Length)
-        {
-            throw Wrong();
-        }
+        Hand();
     }
 
     private void Fill()
@@ -203,9 +218,15 @@ internal ref struct Inflate
     {
         Bits(_bitCount & 7);
         int length = Bits(16), check = Bits(16);
-        if (length != (~check & 0xffff) || length > _to.Length - _made)
+        if (length != (~check & 0xffff))
         {
             throw Wrong();
+        }
+
+        // Past what is kept there is always room for the longest of these
+        if (length > _to.Length - _made)
+        {
+            Hand();
         }
 
         while (length > 0 && _bitCount > 0)
@@ -298,7 +319,7 @@ internal ref struct Inflate
             {
                 if (_made == _to.Length)
                 {
-                    throw Wrong();
+                    Hand();
                 }
 
                 _to[_made++] = (byte)symbol;
@@ -323,9 +344,14 @@ internal ref struct Inflate
             }
 
             int distance = Distances[far] + Bits(DistanceBits[far]);
-            if (distance > _made || length > _to.Length - _made)
+            if (distance > _made)
             {
                 throw Wrong();
+            }
+
+            if (length > _to.Length - _made)
+            {
+                Hand();
             }
 
             // What is copied may go over what it is copied from: then it repeats itself

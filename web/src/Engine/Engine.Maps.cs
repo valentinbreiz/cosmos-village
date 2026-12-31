@@ -240,7 +240,7 @@ public sealed partial class Engine
     private bool IsWalkableTile(Map map, double tileX, double tileY)
     {
         Box feet = Bases.FeetAt(tileX, tileY);
-        Group<double> blocked = GetCollisionSet(map);
+        Marks blocked = GetCollisionSet(map);
         if (feet.X < 0 || feet.Y < 0 || feet.X + feet.Width > map.Width || feet.Y + feet.Height > map.Height)
         {
             return false;
@@ -266,15 +266,15 @@ public sealed partial class Engine
     /// what stands there (furniture, buildings, what the map declares), not of
     /// a list somebody would have to keep right by hand.
     /// </summary>
-    private Group<double> GetCollisionSet(Map map)
+    private Marks GetCollisionSet(Map map)
     {
-        Group<double>? cached = _collisionByMap.Get(map.Id);
+        Marks? cached = _collisionByMap.Get(map.Id);
         if (cached != null)
         {
             return cached;
         }
 
-        Group<double> blocked = new Group<double>();
+        Marks blocked = new Marks();
         AddRects(blocked, map.BlockedTiles);
 
         Rows<Piece> decorations = map.Decorations ?? new Rows<Piece>();
@@ -308,7 +308,7 @@ public sealed partial class Engine
         return blocked;
     }
 
-    private void AddDecoration(Group<double> blocked, Map map, Piece decoration)
+    private void AddDecoration(Marks blocked, Map map, Piece decoration)
     {
         TileDefinition? definition = ResolveDefinition(map, decoration.DefinitionKey);
         if (decoration.DefinitionKey != null && Js.Starts(EnginePage.Lower(decoration.DefinitionKey), "buildings."))
@@ -350,7 +350,7 @@ public sealed partial class Engine
         }
     }
 
-    private static void AddRects(Group<double> blocked, Rows<Box>? rects)
+    private static void AddRects(Marks blocked, Rows<Box>? rects)
     {
         if (rects == null)
         {
@@ -363,7 +363,7 @@ public sealed partial class Engine
         }
     }
 
-    private static void AddRect(Group<double> blocked, Box? rect)
+    private static void AddRect(Marks blocked, Box? rect)
     {
         if (rect == null)
         {
@@ -381,7 +381,7 @@ public sealed partial class Engine
     }
 
     /// <summary>Clears the sixteen quarters of a tile.</summary>
-    private static void Free(Group<double> blocked, Spot tile)
+    private static void Free(Marks blocked, Spot tile)
     {
         for (int n = 0; n < 16; n++)
         {

@@ -309,16 +309,17 @@ public static class Json
 
     private ref struct Reader
     {
-        private const int Deepest = 200;
+        private const int Deepest = 200, Places = 4096, LongestKnown = 80;
         private readonly ReadOnlySpan<byte> _text;
         private int _at;
-        private readonly System.Collections.Generic.Dictionary<int, string> _names;
+        /// <summary>The short texts there were, by their hash: the last of each place.</summary>
+        private readonly string?[] _known;
 
         public Reader(ReadOnlySpan<byte> text)
         {
             _text = text;
             _at = 0;
-            _names = new System.Collections.Generic.Dictionary<int, string>();
+            _known = new string?[Places];
         }
 
         public readonly FormatException Wrong() => new FormatException("No JSON at " + _at + ".");
@@ -357,7 +358,7 @@ public static class Json
                 case (byte)'[':
                     return Array(deep);
                 case (byte)'"':
-                    return Text(false);
+                    return Text();
                 case (byte)'t':
                     return Word("true"u8, true);
                 case (byte)'f':
@@ -365,6 +366,11 @@ public static class Json
                 case (byte)'n':
                     return Word("null"u8, null);
                 default:
+                    if (Short(out object? simple))
+                    {
+                        return simple;
+                    }
+
                     if (!Utf8Parser.TryParse(_text.Slice(_at), out double number, out int length))
                     {
                         throw Wrong();
@@ -403,7 +409,7 @@ public static class Json
                     throw Wrong();
                 }
 
-                string key = Text(true);
+                string key = Text();
                 if (Next() != (byte)':')
                 {
                     throw Wrong();
@@ -452,36 +458,96 @@ public static class Json
             }
         }
 
-        /// <summary>`isName`: that of a field, of which there are few: one text for all that are the same.</summary>
-        private string Text(bool isName)
+        /// <summary>
+        /// A number of few digits: a whole one divided by a power of ten, that a double both has exactly, is
+        /// the nearest there is. False, and one is where one was, for any other.
+        /// </summary>
+        private bool Short(out object? number)
         {
-            int from = ++_at, end = _text.Slice(from).IndexOfAny((byte)'"', (byte)'\\');
-            if (end < 0)
+            int at = _at, digits = 0, after = -1;
+            bool isLess = _text[at] == (byte)'-';
+            at += isLess ? 1 : 0;
+            int first = at;
+            long whole = 0;
+            for (; at < _text.Length; at++)
+            {
+                int digit = _text[at] - '0';
+                if ((uint)digit <= 9)
+                {
+                    whole = (whole * 10) + digit;
+                    digits++;
+                }
+                else if (digit == '.' - '0' && after < 0 && digits > 0)
+                {
+                    after = digits;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            number = null;
+            bool isLonger = at < _text.Length && (_text[at] | 32) == (byte)'e';
+            if (digits == 0 || digits > 15 || isLonger || after == digits || (_text[first] == (byte)'0' && digits > 1 && after != 1) || (isLess && whole == 0))
+            {
+                return false;
+            }
+
+            _at = at;
+            if (after < 0 && whole < Boxes)
+            {
+                number = isLess ? -(double)whole : s_boxes[(int)whole] ??= (double)whole;
+                return true;
+            }
+
+            double made = after < 0 ? whole : whole / s_tens[digits - after];
+            number = isLess ? -made : made;
+            return true;
+        }
+
+        private const int Boxes = 1024;
+        private static readonly object?[] s_boxes = new object?[Boxes];
+        private static readonly double[] s_tens = { 1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15 };
+
+        /// <summary>One text for all that are the same, when they are short: names of fields, of pictures, of places.</summary>
+        private string Text()
+        {
+            int from = ++_at, end = from;
+            uint hash = 0, all = 0;
+            for (; end < _text.Length; end++)
+            {
+                uint letter = _text[end];
+                if (letter is '"' or '\\')
+                {
+                    break;
+                }
+
+                all |= letter;
+                hash = (hash * 31) + letter;
+            }
+
+            if (end == _text.Length)
             {
                 throw Wrong();
             }
 
-            if (_text[from + end] == (byte)'"')
+            if (_text[end] == (byte)'"')
             {
-                ReadOnlySpan<byte> plain = _text.Slice(from, end);
-                _at = from + end + 1;
-                if (!isName)
+                ReadOnlySpan<byte> plain = _text.Slice(from, end - from);
+                _at = end + 1;
+                if (all > 127)
                 {
                     return Encoding.UTF8.GetString(plain);
                 }
 
-                int hash = end;
-                foreach (byte one in plain)
+                if (plain.Length > LongestKnown)
                 {
-                    hash = unchecked((hash * 31) + one);
+                    return Of(plain);
                 }
 
-                if (_names.TryGetValue(hash, out string? known) && Encoding.UTF8.GetByteCount(known) == end && Encoding.UTF8.GetString(plain) == known)
-                {
-                    return known;
-                }
-
-                return _names[hash] = Encoding.UTF8.GetString(plain);
+                ref string? known = ref _known[(hash ^ (hash >> 12)) & (Places - 1)];
+                return known != null && IsSame(known, plain) ? known : known = Of(plain);
             }
 
             StringBuilder made = new StringBuilder();
@@ -514,6 +580,45 @@ public static class Json
 
                 made.Append((char)code);
                 _at += 4;
+            }
+        }
+
+        private static bool IsSame(string known, ReadOnlySpan<byte> plain)
+        {
+            if (known.Length != plain.Length)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < plain.Length; i++)
+            {
+                if (known[i] != plain[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>The text these letters make, all of them below 128.</summary>
+        private static unsafe string Of(ReadOnlySpan<byte> plain)
+        {
+            if (plain.Length == 0)
+            {
+                return "";
+            }
+
+            fixed (byte* first = plain)
+            {
+                return string.Create(plain.Length, (nint)first, static (letters, at) =>
+                {
+                    byte* from = (byte*)at;
+                    for (int i = 0; i < letters.Length; i++)
+                    {
+                        letters[i] = (char)from[i];
+                    }
+                });
             }
         }
     }

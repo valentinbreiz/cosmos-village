@@ -21,6 +21,24 @@ public static class Png
         public byte[] Rgba;
     }
 
+    /// <summary>Who takes a picture a row at a time, from the top: all of it need not be in the memory at once.</summary>
+    public abstract class Rows
+    {
+        public abstract void Begin(int width, int height);
+
+        /// <summary>Red, green, blue and alpha, not multiplied. It may be written on.</summary>
+        public abstract void Row(int y, Span<byte> pixels);
+    }
+
+    private sealed class Whole : Rows
+    {
+        public Picture Picture;
+
+        public override void Begin(int width, int height) => Picture = new Picture { Width = width, Height = height, Rgba = new byte[width * height * 4] };
+
+        public override void Row(int y, Span<byte> pixels) => pixels.CopyTo(Picture.Rgba.AsSpan(y * Picture.Width * 4));
+    }
+
     private const uint Header = 0x49484452, Palette = 0x504c5445, Holes = 0x74524e53, Data = 0x49444154, End = 0x49454e44;
     private static readonly uint[] s_sums = MakeSums();
 
@@ -55,6 +73,26 @@ public static class Png
     private static InvalidDataException Wrong(string why) => new InvalidDataException("PNG: " + why);
 
     public static Picture Read(ReadOnlySpan<byte> file)
+    {
+        Whole whole = new Whole();
+        Read(file, whole);
+        return whole.Picture;
+    }
+
+    /// <summary>How large it says it is, before all of it is read. False when it says nothing.</summary>
+    public static bool SizeOf(ReadOnlySpan<byte> file, out int width, out int height)
+    {
+        (width, height) = (0, 0);
+        if (file.Length < 24 || BinaryPrimitives.ReadUInt32BigEndian(file.Slice(12)) != Header)
+        {
+            return false;
+        }
+
+        (width, height) = (BinaryPrimitives.ReadInt32BigEndian(file.Slice(16)), BinaryPrimitives.ReadInt32BigEndian(file.Slice(20)));
+        return true;
+    }
+
+    public static void Read(ReadOnlySpan<byte> file, Rows into)
     {
         if (file.Length < 8 || BinaryPrimitives.ReadUInt64BigEndian(file) != 0x89504e470d0a1a0a)
         {
@@ -122,7 +160,15 @@ public static class Png
             }
         }
 
-        return Unpack(packed.AsSpan(0, packedLength), width, height, kind, palette, holes);
+        if (kind == 3 && (palette.Length == 0 || palette.Length % 3 != 0 || palette.Length > 768))
+        {
+            throw Wrong("no palette");
+        }
+
+        into.Begin(width, height);
+        Unpacker unpacker = new Unpacker(into, width, height, kind, palette.ToArray(), holes.ToArray());
+        Inflate.Read(packed.AsSpan(0, packedLength), unpacker);
+        unpacker.End();
     }
 
     private static int ReadHeader(ReadOnlySpan<byte> body, int kind, out int width, out int height)
@@ -147,41 +193,73 @@ public static class Png
         return body[9];
     }
 
-    private static Picture Unpack(ReadOnlySpan<byte> packed, int width, int height, int kind, ReadOnlySpan<byte> palette, ReadOnlySpan<byte> holes)
+    /// <summary>Makes rows of pixels of the bytes, as they are unpacked.</summary>
+    private sealed class Unpacker : Inflate.Taker
     {
-        int samples = kind switch { 0 or 3 => 1, 4 => 2, 2 => 3, _ => 4 }, wide = width * samples;
-        if (kind == 3 && (palette.Length == 0 || palette.Length % 3 != 0 || palette.Length > 768))
+        private readonly Rows _into;
+        private readonly int _height, _kind, _samples;
+        private readonly byte[] _palette, _holes, _pixels;
+        private byte[] _row, _above;
+        /// <summary>How the row is written comes before it.</summary>
+        private byte _how;
+        private int _at = -1, _y;
+
+        public Unpacker(Rows into, int width, int height, int kind, byte[] palette, byte[] holes)
         {
-            throw Wrong("no palette");
+            (_into, _height, _kind, _palette, _holes) = (into, height, kind, palette, holes);
+            _samples = kind switch { 0 or 3 => 1, 4 => 2, 2 => 3, _ => 4 };
+            (_row, _above) = (new byte[width * _samples], new byte[width * _samples]);
+            _pixels = new byte[width * 4];
         }
 
-        byte[] rows = new byte[(wide + 1) * height];
-        Inflate.Read(packed, rows);
-        byte[] pixels = kind == 6 ? rows : new byte[width * height * 4];
-        ReadOnlySpan<byte> above = new byte[wide];
-        for (int y = 0; y < height; y++)
+        public override void Take(ReadOnlySpan<byte> bytes)
         {
-            Span<byte> row = rows.AsSpan((y * (wide + 1)) + 1, wide);
-            Restore(rows[y * (wide + 1)], row, above, samples);
-            above = row;
-        }
-
-        // Red, green, blue and alpha already: each row only moves up over what told how it was written
-        for (int y = 0; y < height; y++)
-        {
-            ReadOnlySpan<byte> row = rows.AsSpan((y * (wide + 1)) + 1, wide);
-            Span<byte> to = pixels.AsSpan(y * width * 4, width * 4);
-            if (kind == 6)
+            while (bytes.Length > 0)
             {
-                row.CopyTo(to);
-            }
-            else
-            {
-                Widen(kind, row, to, palette, holes);
+                if (_y == _height)
+                {
+                    throw Wrong("more than it said");
+                }
+
+                if (_at < 0)
+                {
+                    _how = bytes[0];
+                    bytes = bytes.Slice(1);
+                    _at = 0;
+                    continue;
+                }
+
+                int many = Math.Min(bytes.Length, _row.Length - _at);
+                bytes.Slice(0, many).CopyTo(_row.AsSpan(_at));
+                bytes = bytes.Slice(many);
+                _at += many;
+                if (_at < _row.Length)
+                {
+                    return;
+                }
+
+                Restore(_how, _row, _above, _samples);
+                if (_kind == 6)
+                {
+                    _row.CopyTo(_pixels.AsSpan());
+                }
+                else
+                {
+                    Widen(_kind, _row, _pixels, _palette, _holes);
+                }
+
+                _into.Row(_y++, _pixels);
+                (_row, _above, _at) = (_above, _row, -1);
             }
         }
 
-        return new Picture { Width = width, Height = height, Rgba = pixels };
+        public void End()
+        {
+            if (_y != _height || _at >= 0)
+            {
+                throw Wrong("less than it said");
+            }
+        }
     }
 
     private static void Widen(int kind, ReadOnlySpan<byte> row, Span<byte> to, ReadOnlySpan<byte> palette, ReadOnlySpan<byte> holes)

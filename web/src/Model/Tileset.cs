@@ -70,6 +70,8 @@ public sealed class Tileset
     public string? ImageUrl;
     public object? Frames, Sway, Lamps, Panes;
     public double TileSize = 16;
+    /// <summary>How large its largest picture is, in tiles, once it was asked: 0 before.</summary>
+    public double Largest;
 }
 
 /// <summary>An image being fetched, or there (loadTexture).</summary>

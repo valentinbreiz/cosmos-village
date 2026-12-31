@@ -75,6 +75,40 @@ public sealed partial class Engine
         return depth + 0.01;
     }
 
+    /// <summary>
+    /// How far a picture of that map may go past the ground of its piece, in tiles. Endless
+    /// as long as its artwork is not there: whoever looks for a picture then asks for it.
+    /// </summary>
+    private double LargestSpriteOf(Map map)
+    {
+        Tileset? tileset = _tilesets.Get(map.TilesetKey);
+        if (tileset == null || !Js.Truthy(tileset.ImageUrl))
+        {
+            return 1e6;
+        }
+
+        Texture? texture = LoadTexture(tileset.ImageUrl);
+        if (texture == null || !texture.Loaded)
+        {
+            return 1e6;
+        }
+
+        if (tileset.Largest == 0)
+        {
+            // A wall is drawn two tiles above its own
+            double largest = 3;
+            Rows<TileDefinition> all = tileset.Definitions.Values();
+            for (int i = 0; i < all.Count; i++)
+            {
+                largest = Math.Max(largest, Math.Max(all[i].Width, all[i].Height));
+            }
+
+            tileset.Largest = largest;
+        }
+
+        return tileset.Largest;
+    }
+
     private bool IsDecorationVisible(Map map, Piece item, double px)
     {
         if (Walls.ParseKey(item.DefinitionKey) != null)

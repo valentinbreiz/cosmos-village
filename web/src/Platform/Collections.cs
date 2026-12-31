@@ -78,6 +78,16 @@ public sealed class Group<T>
     [Template("Array.from({this})")] public extern Rows<T> Items();
 }
 
+/// <summary>A JavaScript Set too, of whole numbers in long runs, whose order nobody asks: elsewhere, a bit each.</summary>
+[External, Name("Set")]
+public sealed class Marks
+{
+    [Template("new Set()")] public extern Marks();
+    [Name("add")] public extern void Add(double item);
+    [Name("has")] public extern bool Has(double item);
+    [Name("delete")] public extern bool Drop(double item);
+}
+
 /// <summary>A JavaScript WeakMap: what was worked out of an object, for as long as the object is there.</summary>
 [External, Name("WeakMap")]
 public sealed class Notes<K, V> where K : class

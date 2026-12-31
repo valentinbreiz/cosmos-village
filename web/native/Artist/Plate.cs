@@ -83,7 +83,8 @@ internal sealed unsafe class Plate
         _artist.TextureBytes -= (long)Width * Height * 4;
     }
 
-    public void Upload(int x, int y, int width, int height, ReadOnlySpan<byte> pixels)
+    /// <summary>`isUnseen`: no drawing that waits or that the GPU has reads that place, there is nothing to wait for.</summary>
+    public void Upload(int x, int y, int width, int height, ReadOnlySpan<byte> pixels, bool isUnseen = false)
     {
         if (width <= 0 || height <= 0)
         {
@@ -99,7 +100,7 @@ internal sealed unsafe class Plate
         Sdl.Rect to = new Sdl.Rect { X = x, Y = y, Width = width, Height = height };
         fixed (byte* from = pixels)
         {
-            Sdl.Check(Sdl.SDL_UpdateTexture(Texture, &to, from, width * 4) != 0, "the pixels of a texture");
+            Sdl.Check((isUnseen ? Sdl.UpdateUnseen(Texture, &to, from, width * 4) : Sdl.SDL_UpdateTexture(Texture, &to, from, width * 4)) != 0, "the pixels of a texture");
         }
 
         _artist.BytesUploaded += width * height * 4;
@@ -146,13 +147,12 @@ internal sealed unsafe class Plate
         int found = -1;
         for (int i = _batchCount - 1, least = Math.Max(0, _batchCount - LookBack); i >= least && found < 0; i--)
         {
-            bool touches = Touches(i, columns, row, lastRow);
             // Lighten in part looks at the target once for the whole call: nothing in it may lie over another
-            if (Suits(ref _batches[i], source, scale, way, isClipped, clip, left, top, right, bottom) && !(touches && way == Blend.LightenPart))
+            if (Suits(ref _batches[i], source, scale, way, isClipped, clip, left, top, right, bottom) && !(way == Blend.LightenPart && Touches(i, columns, row, lastRow)))
             {
                 found = i;
             }
-            else if (touches)
+            else if (Touches(i, columns, row, lastRow))
             {
                 break;
             }
@@ -291,6 +291,11 @@ internal sealed unsafe class Plate
             Sdl.SDL_RenderClear(renderer);
         }
 
+        fixed (Sdl.Vertex* vertices = Vertices)
+        {
+            Sdl.Load(vertices, _vertexCount);
+        }
+
         bool wasClipped = false;
         for (int i = 0; i < _batchCount; i++)
         {
@@ -381,7 +386,7 @@ internal sealed unsafe class Plate
         fixed (Sdl.Vertex* vertices = Vertices)
         fixed (int* first = indices)
         {
-            Sdl.Check(Sdl.SDL_RenderGeometry(_artist.Renderer, batch.Source.Texture, vertices, _vertexCount, first + from, count) != 0, "a drawing");
+            Sdl.Check(Sdl.Draw(_artist.Renderer, batch.Source.Texture, vertices, _vertexCount, first + from, count) != 0, "a drawing");
         }
 
         _artist.DrawCalls++;

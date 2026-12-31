@@ -30,10 +30,15 @@ internal sealed partial class Brush
             return;
         }
 
+        if (from.Store != null)
+        {
+            Kept(from.Store, sx, sy, sw, sh, a, b, c, d, e, f, isSmooth, isFine, alpha);
+            return;
+        }
+
         if (isSmooth && isFine)
         {
-            double scale = Math.Max(Math.Sqrt((a * a) + (b * b)), Math.Sqrt((c * c) + (d * d)));
-            int level = (int)Math.Floor(-Math.Log2(scale) + 1e-6);
+            int level = LevelOf(a, b, c, d);
             if (level > 0)
             {
                 Smaller(from, sx, sy, sw, sh, a, b, c, d, e, f, level, alpha);
@@ -56,6 +61,48 @@ internal sealed partial class Brush
         _way = way;
         _from = null;
         _source = null;
+    }
+
+    /// <summary>How many times such a picture is halved first.</summary>
+    private static int LevelOf(double a, double b, double c, double d) => (int)Math.Floor(-Math.Log2(Math.Max(Math.Sqrt((a * a) + (b * b)), Math.Sqrt((c * c) + (d * d)))) + 1e-6);
+
+    /// <summary>From a picture that is not there as such: from the page each of its parts is on, made if it must.</summary>
+    private void Kept(Store store, double sx, double sy, double sw, double sh, double a, double b, double c, double d, double e, double f, bool isSmooth, bool isFine, double alpha)
+    {
+        // Making a part takes this very brush: what it was for is kept aside
+        (Print to, Blend way, ClipShape? clip) = (_to, _way, _clip);
+        int first = Math.Max(0, (int)(sx / Store.Step)), last = Math.Min(store.Columns - 1, (int)Math.Ceiling((sx + sw) / Store.Step) - 1);
+        int low = Math.Max(0, (int)(sy / Store.Step)), high = Math.Min(store.Rows - 1, (int)Math.Ceiling((sy + sh) / Store.Step) - 1);
+        if ((Blends.IsWhole(way) && (first < last || low < high)) || (isSmooth && isFine && LevelOf(a, b, c, d) > 0))
+        {
+            // The first empty all that is around what is drawn, the last are made of a smaller one: it has to be one picture first
+            Print one = new Print(Math.Max(1, (int)Math.Ceiling(sw)), Math.Max(1, (int)Math.Ceiling(sh)));
+            one.Cut(_artist, true);
+            _artist.Wipe(one);
+            On(one, Blend.Over, null);
+            Kept(store, sx, sy, sw, sh, 1, 0, 0, 1, -sx, -sy, false, false, 1);
+            On(to, way, clip);
+            Picture(one, 0, 0, sw, sh, a, b, c, d, e + (a * sx) + (c * sy), f + (b * sx) + (d * sy), isSmooth, isFine, alpha);
+            _artist.Empty(one);
+            return;
+        }
+
+        for (int row = low; row <= high; row++)
+        {
+            for (int column = first; column <= last; column++)
+            {
+                double left = Math.Max(sx, column * Store.Step), top = Math.Max(sy, row * Store.Step), right = Math.Min(sx + sw, (column + 1) * Store.Step), bottom = Math.Min(sy + sh, (row + 1) * Store.Step);
+                if (left >= right || top >= bottom)
+                {
+                    continue;
+                }
+
+                Print page = _artist.Need(store, (row * store.Columns) + column, out int x, out int y);
+                double onX = x + Store.Border - (column * Store.Step), onY = y + Store.Border - (row * Store.Step);
+                On(to, way, clip);
+                Picture(page, left + onX, top + onY, right - left, bottom - top, a, b, c, d, e - (a * onX) - (c * onY), f - (b * onX) - (d * onY), isSmooth, false, alpha);
+            }
+        }
     }
 
     /// <summary>From the picture at a half, a quarter... of its size, the last one still larger than what is asked: Skia's choice.</summary>

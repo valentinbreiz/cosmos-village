@@ -290,9 +290,9 @@ public static partial class Animals
     }
 
     /// <summary>The place that far along them, from 0 to 1, and the leg one is on.</summary>
-    private static AnimalState Along(Rows<Rows<double>> points, double k, string doing, double n)
+    private static AnimalState Along(Rows<Rows<double>> points, double k, string doing, double n, double? whole = null)
     {
-        double left = k * Long(points);
+        double left = k * (whole ?? Long(points));
         Rows<double> from = points[0], to = from;
         for (int i = 1; i < points.Count; i++)
         {
@@ -353,21 +353,46 @@ public static partial class Animals
         return way;
     }
 
+    /// <summary>What an animal does in a slot: the same at every frame of it, for minutes.</summary>
+    private sealed class Settled
+    {
+        public readonly double N, Whole;
+        public readonly string? Need;
+        public readonly Rows<double> From, To;
+        public readonly Rows<Rows<double>> Points;
+
+        public Settled(Animal one, AnimalKind kind, double n)
+        {
+            N = n;
+            Need = NeedIn(one, kind, n);
+            From = PlaceIn(one, kind, n - 1, NeedIn(one, kind, n - 1));
+            To = PlaceIn(one, kind, n, Need);
+            Points = WayFrom(one, From, To);
+            Whole = Long(Points);
+        }
+    }
+
+    private static readonly Notes<Animal, Settled> s_settled = new Notes<Animal, Settled>();
+
     /// <summary>Where it is when nobody troubles it, at a moment in seconds.</summary>
     public static AnimalState LifeAt(Animal one, double at)
     {
         AnimalKind kind = KindOf(one);
         double slot = kind.Slot, since = at + (one.Seed % slot), n = Math.Floor(since / slot);
-        string? need = NeedIn(one, kind, n);
-        Rows<double> from = PlaceIn(one, kind, n - 1, NeedIn(one, kind, n - 1)), to = PlaceIn(one, kind, n, need);
-        Rows<Rows<double>> points = WayFrom(one, from, to);
-        double takes = Math.Min(Long(points) / kind.Speed, slot * 0.8), into = since - (n * slot);
-        if (into < takes)
+        Settled? settled = s_settled.Get(one);
+        if (settled == null || settled.N != n)
         {
-            return Along(points, into / takes, "go", n);
+            settled = new Settled(one, kind, n);
+            s_settled.Set(one, settled);
         }
 
-        return new AnimalState(to, need ?? "rest", from, to, 1, n);
+        double takes = Math.Min(settled.Whole / kind.Speed, slot * 0.8), into = since - (n * slot);
+        if (into < takes)
+        {
+            return Along(settled.Points, into / takes, "go", n, settled.Whole);
+        }
+
+        return new AnimalState(settled.To, settled.Need ?? "rest", settled.From, settled.To, 1, n);
     }
 
     /// <summary>Where it is, whatever members did.</summary>

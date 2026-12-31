@@ -144,17 +144,56 @@ public static partial class Weather
         ctx.Restore();
     }
 
+    /// <summary>What was drawn once for a leaf: how swift it is, how it turns, where it starts, its colour.</summary>
+    private sealed class Leaf
+    {
+        public readonly double Swift, Turn, X, Y;
+        public readonly int Colour;
+
+        public Leaf(double n, double salt)
+        {
+            Swift = 0.7 + (0.6 * Sky.Chance(n, salt));
+            Turn = Sky.Chance(n, salt + 1) * 6.28;
+            X = Sky.Chance(n, salt + 2) * FieldWidth;
+            Y = Sky.Chance(n, salt + 3) * FieldHeight;
+            Colour = Js.Int(Sky.Chance(n, salt + 4) * Twig);
+        }
+    }
+
+    /// <summary>All leaves there may be, by the salt they were drawn with.</summary>
+    private static readonly Table<double, Rows<Leaf>> s_carried = new Table<double, Rows<Leaf>>();
+
+    private static Rows<Leaf> LeavesOf(double salt, double many)
+    {
+        Rows<Leaf>? kept = s_carried.Get(salt);
+        if (kept == null)
+        {
+            kept = new Rows<Leaf>();
+            for (int n = 0; n < many; n++)
+            {
+                kept.Add(new Leaf(n, salt));
+            }
+
+            s_carried.Set(salt, kept);
+        }
+
+        return kept;
+    }
+
     private static void Carry(Canvas ctx, View window, SkyState sky, Rows<string> shaded, double salt, double many, double pace, double much, double seconds)
     {
         double way = sky.Side < 0 ? -1.0 : 1.0, count = Js.Round(many * much * Math.Abs(sky.Side));
-        for (int n = 0; n < count; n++)
+        // The wind is never stronger than 1 on a side
+        Rows<Leaf> leaves = LeavesOf(salt, many + 1);
+        for (int n = 0; n < count && n < leaves.Count; n++)
         {
-            double swift = 0.7 + (0.6 * Sky.Chance(n, salt)), turn = Sky.Chance(n, salt + 1) * 6.28;
-            double x = (Sky.Chance(n, salt + 2) * FieldWidth) + (way * pace * swift * seconds);
-            double y = (Sky.Chance(n, salt + 3) * FieldHeight) + (pace * 0.16 * swift * seconds) + (Math.Sin((seconds * (1.4 + (pace / 90)) * swift) + turn) * (5 + (pace / 40)));
+            Leaf leaf = leaves[n];
+            double swift = leaf.Swift, turn = leaf.Turn;
+            double x = leaf.X + (way * pace * swift * seconds);
+            double y = leaf.Y + (pace * 0.16 * swift * seconds) + (Math.Sin((seconds * (1.4 + (pace / 90)) * swift) + turn) * (5 + (pace / 40)));
             int turned = Js.Int(Math.Floor((seconds * (2 + (pace / 28)) * swift) + turn)) & 3;
             bool twig = salt == 70 && n % 9 == 0;
-            ctx.FillStyle = shaded[twig ? Twig : Js.Int(Sky.Chance(n, salt + 4) * Twig)];
+            ctx.FillStyle = shaded[twig ? Twig : leaf.Colour];
             Everywhere(window, x, y, (cx, cy) => DrawLeaf(ctx, window, twig, turned, cx, cy));
         }
     }

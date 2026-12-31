@@ -19,9 +19,16 @@ internal static class Program
         string trial = Path.GetTempFileName();
         File.WriteAllText(trial, arguments[1]);
         double now = 0, date = 1798652760000;
+        // SCREEN=400x240 MOST=512: as on a 3DS
+        string[] screen = (Environment.GetEnvironmentVariable("SCREEN") ?? "960x544").Split('x');
+        if (int.TryParse(Environment.GetEnvironmentVariable("MOST"), out int most))
+        {
+            (Textures.Most, Textures.OnlyPowersOfTwo, Textures.KeepsLittle) = (most, true, most <= 512);
+        }
+
         Play.Run(new Machine
         {
-            Root = arguments[0], TrialPath = trial, Width = 960, Height = 544, WindowFlags = SdlWindow.OpenGl, Log = Console.Error.WriteLine,
+            Root = arguments[0], TrialPath = trial, Width = int.Parse(screen[0]), Height = int.Parse(screen[1]), WindowFlags = SdlWindow.OpenGl, Log = Console.Error.WriteLine,
             Mark = () =>
             {
                 int frame = marks / MarksEachFrame, part = marks++ % MarksEachFrame;

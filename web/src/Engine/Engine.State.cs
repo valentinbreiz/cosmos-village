@@ -136,7 +136,7 @@ public sealed partial class Engine
     private double _cameraX, _cameraY, _renderCameraX, _renderCameraY;
     private double _viewportWidth, _viewportHeight, _devicePixelRatio = 1;
     private Table<string, Person> _localPlayerByMap = new Table<string, Person>();
-    private readonly Table<string, Group<double>> _collisionByMap = new Table<string, Group<double>>();
+    private readonly Table<string, Marks> _collisionByMap = new Table<string, Marks>();
     private Table<string, Person> _remotes = new Table<string, Person>();
     private readonly Table<string, Rows<ChatBubble>> _bubbles = new Table<string, Rows<ChatBubble>>();
     private readonly Table<string, Tileset> _tilesets = new Table<string, Tileset>();

@@ -35,8 +35,13 @@ public sealed unsafe partial class SdlArtist : IArtist
     /// <summary>The indices of a call whose drawings came apart.</summary>
     internal int[] Gathered = new int[1024];
 
+    /// <summary>The artwork in use, and the grounds, where little is kept (Textures.KeepsLittle).</summary>
+    private Patches? _artwork, _grounds;
+    /// <summary>Which frame it is.</summary>
+    internal int Turn { get; private set; }
+
     // Since the last frame was shown
-    internal int DrawCalls, Triangles, TargetChanges, TexturesMade, BytesUploaded;
+    internal int DrawCalls, Triangles, TargetChanges, TexturesMade, BytesUploaded, PartsMade;
 
     /// <summary>Counters of the last frame, and of what was prepared before it.</summary>
     public int LastDrawCalls { get; private set; }
@@ -44,6 +49,7 @@ public sealed unsafe partial class SdlArtist : IArtist
     public int LastTargetChanges { get; private set; }
     public int LastTexturesMade { get; private set; }
     public int LastBytesUploaded { get; private set; }
+    public int LastPartsMade { get; private set; }
     /// <summary>The memory of all textures there are now.</summary>
     public long TextureBytes { get; internal set; }
 
@@ -61,13 +67,14 @@ public sealed unsafe partial class SdlArtist : IArtist
     }
 
     public override string ToString() =>
-        LastDrawCalls + " calls, " + LastTriangles + " triangles, " + LastTargetChanges + " targets, " + LastTexturesMade + " textures made, " + LastBytesUploaded + " bytes sent";
+        LastDrawCalls + " calls, " + LastTriangles + " triangles, " + LastTargetChanges + " targets, " + LastTexturesMade + " textures made, " + LastBytesUploaded + " bytes sent" + (Textures.KeepsLittle ? ", " + LastPartsMade + " parts made" : "");
 
     // --- the frame ---
 
     /// <summary>Before the game draws a frame.</summary>
     public void Begin()
     {
+        Turn++;
         for (int i = 0; i < LookedAtEachFrame && _prints.Count > 0; i++)
         {
             _looked = _looked + 1 < _prints.Count ? _looked + 1 : 0;
@@ -106,8 +113,8 @@ public sealed unsafe partial class SdlArtist : IArtist
         }
 
         Sdl.SDL_FlushRenderer(Renderer);
-        (LastDrawCalls, LastTriangles, LastTargetChanges, LastTexturesMade, LastBytesUploaded) = (DrawCalls, Triangles, TargetChanges, TexturesMade, BytesUploaded);
-        (DrawCalls, Triangles, TargetChanges, TexturesMade, BytesUploaded) = (0, 0, 0, 0, 0);
+        (LastDrawCalls, LastTriangles, LastTargetChanges, LastTexturesMade, LastBytesUploaded, LastPartsMade) = (DrawCalls, Triangles, TargetChanges, TexturesMade, BytesUploaded, PartsMade);
+        (DrawCalls, Triangles, TargetChanges, TexturesMade, BytesUploaded, PartsMade) = (0, 0, 0, 0, 0, 0);
     }
 
     private static bool IsOf(Print print, Plate plate)

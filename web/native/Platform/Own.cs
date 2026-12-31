@@ -31,7 +31,7 @@ public static partial class Atlas
 
     private static class Own
     {
-        public static bool IsPacked(string? url) => url != null && url.Split('?', '#')[0].EndsWith(".vtex.bin", StringComparison.Ordinal);
+        public static bool IsPacked(string? url) => !Stage.IsFolded && url != null && url.Split('?', '#')[0].EndsWith(".vtex.bin", StringComparison.Ordinal);
         public static double Unsigned(Octets bytes, int at) => BitConverter.ToUInt32(bytes.Data, at);
         public static async Task<object> Fetch(string url) => await Stage.Files(url) ?? (object)false;
         public static bool IsOk(object answer) => answer is byte[];
