@@ -116,7 +116,7 @@ public sealed partial class Neighbours
         FlightSaid said = Js.As<FlightSaid>(flight);
         Items.Fly(said);
         string? by = Js.As<ToldBy>(flight).By;
-        if (by != null && by != "")
+        if (by != null && by != "" && said.To != null)
         {
             ShowDeed(new ToldDeed { Id = by, Do = "throw", Key = said.Key, To = Rows.Of(said.To) });
         }

@@ -95,14 +95,11 @@ public sealed class Walker
         Rows<Building>? buildings = map.Buildings;
         for (int i = 0; buildings != null && i < buildings.Count; i++)
         {
-            Rows<Spot?> tiles = buildings[i].EntranceTiles ?? Rows.Of(buildings[i].EntranceTile);
+            Spot? door = buildings[i].EntranceTile;
+            Rows<Spot> tiles = buildings[i].EntranceTiles ?? (door == null ? new Rows<Spot>() : Rows.Of(door));
             for (int n = 0; n < tiles.Count; n++)
             {
-                Spot? tile = tiles[n];
-                if (tile != null)
-                {
-                    away.Add(KeyOf(tile.X, tile.Y));
-                }
+                away.Add(KeyOf(tiles[n].X, tiles[n].Y));
             }
         }
 
