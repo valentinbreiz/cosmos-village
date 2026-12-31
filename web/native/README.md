@@ -21,6 +21,8 @@ people, the things. `Platform/` stands for the browser, `Artist/` draws with SDL
     Cost/scenes.sh 20                               # instructions a frame, by method, in five scenes (6 minutes)
     ArtistCheck/check.sh drawings|tapes|text|png|habits      # the artist against Chromium; MOST=512: as the 3DS keeps pictures
 
+In Azahar the steps are the keys of its own map: `s` is B (sprint), `z` X (weather), `x` Y, `q` and `w` L and R, `t` and `g` the cross, `n` Select, `m` Start.
+
 START is MAP X Y HOUR WEATHER ZOOM (0 fair, 1 rain, 2 storm). With it the game keeps its log, a METER line every 300 frames.
 
 The .nro, the .vpk and the .3dsx hold the pictures of LimeZu: not to be published.
@@ -42,7 +44,7 @@ Checked in Azahar on 2026-12-31, as an old 3DS with 64 MB:
 
 - The reel: 2427 steps, 0 that differ. The drawings: 128, 0 wrong, with Azahar's Vulkan. Its OpenGL gets three wrong (lighten): where
   the driver has no `blend_minmax_factor` it imitates GPU_BLEND_MAX, and a square of light is around the player at night.
-- Played for 40 seconds, walking, zooming, through rain, storm and the hours: 53 to 60 frames a second. 16 MB of the system's memory free.
+- Played for 40 seconds, walking, sprinting, zooming, through rain, storm and the hours: 54 to 60 frames a second. 16 MB of the system's memory free.
 - What still shows: a collection of all the memory, 0.17 s, about once in that time (`CollectsAtDoors` does one where a place opens
   anyway); 45 to 90 ms when a building or its lit windows come for the first time; 0.2 to 0.35 s at a door.
 - Azahar counts the cycles of the processor and leaves out the misses of its cache and the time of the GPU: 7 to 14 ms a frame for the
