@@ -1,8 +1,31 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace Village;
+
+/// <summary>Texts as keys. That of .NET is made to resist who would choose keys that fall together, and costs five times this one.</summary>
+internal static class Texts
+{
+    public static int Hash(string text)
+    {
+        ReadOnlySpan<char> letters = text;
+        uint hash = (uint)letters.Length;
+        int at = 0;
+        for (; at + 1 < letters.Length; at += 2)
+        {
+            hash = (BitOperations.RotateLeft(hash, 5) + hash) ^ (letters[at] | ((uint)letters[at + 1] << 16));
+        }
+
+        if (at < letters.Length)
+        {
+            hash = (BitOperations.RotateLeft(hash, 5) + hash) ^ letters[at];
+        }
+
+        return (int)((hash * 0x9E3779B1) >> 1);
+    }
+}
 
 /// <summary>
 /// The Map of JavaScript: its keys stay in the order they came, null is a key
@@ -21,6 +44,9 @@ public sealed class Table<K, V>
     private int[] _first = Array.Empty<int>();
     private Entry[] _entries = Array.Empty<Entry>();
     private int _used, _count;
+    /// <summary>What was asked for last, and where it is: the same picture is asked for hundreds of times in a row, by the same text.</summary>
+    private object? _asked;
+    private int _last;
 
     public Table() { }
 
@@ -37,7 +63,10 @@ public sealed class Table<K, V>
 
     public int Count => _count;
 
-    private static int HashOf(K key) => key == null ? 0 : EqualityComparer<K>.Default.GetHashCode(key) & int.MaxValue;
+    private static int HashOf(K key) => key == null ? 0 : (key is string text ? Texts.Hash(text) : EqualityComparer<K>.Default.GetHashCode(key)) & int.MaxValue;
+
+    private static bool IsSame(K one, K other) =>
+        one is string text ? other is string its && ((object)text == its || string.Equals(text, its)) : EqualityComparer<K>.Default.Equals(one, other);
 
     private int Find(K key)
     {
@@ -46,11 +75,22 @@ public sealed class Table<K, V>
             return -1;
         }
 
+        if (!typeof(K).IsValueType && _asked != null && _asked == (object?)key)
+        {
+            return _last;
+        }
+
         int hash = HashOf(key);
         for (int i = _first[hash % _first.Length] - 1; i >= 0; i = _entries[i].Next)
         {
-            if (_entries[i].Hash == hash && EqualityComparer<K>.Default.Equals(_entries[i].Key, key))
+            if (_entries[i].Hash == hash && IsSame(_entries[i].Key, key))
             {
+                if (!typeof(K).IsValueType)
+                {
+                    _asked = key;
+                    _last = i;
+                }
+
                 return i;
             }
         }
@@ -96,6 +136,7 @@ public sealed class Table<K, V>
     {
         Entry[] old = _entries;
         int used = _used;
+        _asked = null;
         _entries = new Entry[size];
         _first = new int[size + (size >> 1) | 1];
         _used = 0;
@@ -123,7 +164,7 @@ public sealed class Table<K, V>
         int hash = HashOf(key), slot = hash % _first.Length, before = -1;
         for (int i = _first[slot] - 1; i >= 0; before = i, i = _entries[i].Next)
         {
-            if (_entries[i].Hash != hash || !EqualityComparer<K>.Default.Equals(_entries[i].Key, key))
+            if (_entries[i].Hash != hash || !IsSame(_entries[i].Key, key))
             {
                 continue;
             }
@@ -138,6 +179,7 @@ public sealed class Table<K, V>
             }
 
             _entries[i] = default;
+            _asked = null;
             if (--_count == 0)
             {
                 _used = 0;
@@ -153,6 +195,7 @@ public sealed class Table<K, V>
     {
         Array.Clear(_first);
         Array.Clear(_entries, 0, _used);
+        _asked = null;
         _used = _count = 0;
     }
 

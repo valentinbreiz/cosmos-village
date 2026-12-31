@@ -19,7 +19,7 @@ internal static class Player
             }
 
             Surface surface = tape.Surfaces[deed.Canvas];
-            if (ReferenceEquals(deed.What, "canvas"))
+            if (deed.What == "canvas")
             {
                 if (isFirst)
                 {
@@ -29,11 +29,11 @@ internal static class Player
                 continue;
             }
 
-            if (ReferenceEquals(deed.What, "=width"))
+            if (deed.What == "=width")
             {
                 surface.Width = deed.Numbers[0];
             }
-            else if (ReferenceEquals(deed.What, "=height"))
+            else if (deed.What == "=height")
             {
                 surface.Height = deed.Numbers[0];
             }

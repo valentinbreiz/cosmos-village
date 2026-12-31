@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The village on a Vita: ../publish-vita.sh Vita -->
+  <Import Project="../common.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Village</AssemblyName>
+    <TargetFramework>net11.0</TargetFramework>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Game/*.cs;../Artist/*.cs" />
+  </ItemGroup>
+</Project>

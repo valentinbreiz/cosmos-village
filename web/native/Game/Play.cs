@@ -36,6 +36,12 @@ public sealed unsafe class Play : IEngineHost
     public static void Run(Machine machine)
     {
         SdlWindow.SDL_SetMainReady();
+        // The back of a Vita feels the fingers that hold it
+        fixed (byte* name = "SDL_VITA_ENABLE_BACK_TOUCH"u8, off = "0"u8)
+        {
+            SdlWindow.SDL_SetHint(name, off);
+        }
+
         SdlWindow.Check(SdlWindow.SDL_Init(SdlWindow.InitVideo | SdlWindow.InitGamepad) != 0, "SDL");
         nint window, renderer;
         fixed (byte* title = "Cosmos Village"u8)
@@ -69,7 +75,7 @@ public sealed unsafe class Play : IEngineHost
         play.Say(play.PlaceName(play._scene.StartingMapId));
         play._hintsUntil = Stage.Now() + HintsMs;
         GC.Collect();
-        machine.Log($"READY in {Stage.Now():F0} ms, {GC.GetTotalMemory(false) / 1048576} MB");
+        machine.Log($"READY in {Stage.Now():F0} ms, {GC.GetTotalMemory(false) / 1048576} MB, {artist.TextureBytes / 1048576} MB of textures");
         play.Loop(renderer, artist);
         SdlWindow.SDL_Quit();
     }
@@ -81,6 +87,7 @@ public sealed unsafe class Play : IEngineHost
         Meter meter = new Meter(_machine.Log);
         while (true)
         {
+            _machine.Mark?.Invoke();
             double began = Stage.Now();
             Controls.Pressed pressed = _controls.Read();
             if ((pressed & Controls.Pressed.Leave) != 0)
@@ -97,9 +104,11 @@ public sealed unsafe class Play : IEngineHost
             artist.Begin();
             Stage.Frame(began);
             Overlay(Stage.Screen.Pen(), began);
+            _machine.Mark?.Invoke();
             double drawn = Stage.Now();
             artist.Show();
             double sent = Stage.Now();
+            _machine.Mark?.Invoke();
             SdlWindow.SDL_RenderPresent(renderer);
             meter.Frame(began, drawn, sent, Stage.Now(), artist);
         }

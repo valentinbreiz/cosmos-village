@@ -1,0 +1,747 @@
+--- a/src/render/vitagxm/SDL_render_vita_gxm.c
++++ b/src/render/vitagxm/SDL_render_vita_gxm.c
+@@ -142,6 +142,9 @@
+     data->drawstate.fragment_program = NULL;
+     data->drawstate.last_command = -1;
+     data->drawstate.viewport_dirty = true;
++    // the stencil starts anew with each scene
++    data->drawstate.cliprect_dirty = true;
++    data->drawstate.cliprect_enabled_dirty = true;
+ 
+     // reset blend mode
+     //    data->currentBlendMode = SDL_BLENDMODE_BLEND;
+@@ -264,8 +267,8 @@
+ 
+ static bool VITA_GXM_SupportsBlendMode(SDL_Renderer *renderer, SDL_BlendMode blendMode)
+ {
+-    // only for custom modes. we build all modes on init, so no custom modes, sorry
+-    return false;
++    // only for custom modes
++    return custom_fragment_programs((VITA_GXM_RenderData *)renderer->internal, blendMode) != NULL;
+ }
+ 
+ static bool VITA_GXM_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture, SDL_PropertiesID create_props)
+@@ -608,6 +611,14 @@
+         case SDL_BLENDMODE_MUL:
+             in = &data->blendFragmentPrograms.blend_mode_mul;
+             break;
++        default:
++        {
++            fragment_programs *custom = custom_fragment_programs(data, blendMode);
++            if (custom) {
++                in = custom;
++            }
++            break;
++        }
+         }
+         data->colorFragmentProgram = in->color;
+         data->textureFragmentProgram = in->texture;
+@@ -679,100 +690,91 @@
+     return true;
+ }
+ 
++static int IndexAt(const void *indices, int size_indices, int i)
++{
++    switch (size_indices) {
++    case 4:
++        return ((const Uint32 *)indices)[i];
++    case 2:
++        return ((const Uint16 *)indices)[i];
++    case 1:
++        return ((const Uint8 *)indices)[i];
++    default:
++        return i;
++    }
++}
++
+ static bool VITA_GXM_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL_Texture *texture,
+                                   const float *xy, int xy_stride, const SDL_FColor *color, int color_stride, const float *uv, int uv_stride,
+                                   int num_vertices, const void *indices, int num_indices, int size_indices,
+                                   float scale_x, float scale_y)
+ {
+     VITA_GXM_RenderData *data = (VITA_GXM_RenderData *)renderer->internal;
+-    int i;
+-    int count = indices ? num_indices : num_vertices;
++    const int count = indices ? num_indices : num_vertices;
+     const float color_scale = cmd->data.draw.color_scale;
++    const float wscale = texture ? ((VITA_GXM_TextureData *)texture->internal)->wscale : 1.0f;
++    geometry_batch *batch;
++    float *out;
++    bool indexed = false;
++    int first = 0;
++    int copied = count;
+ 
+-    cmd->data.draw.count = count;
+     size_indices = indices ? size_indices : 0;
+ 
+-    if (texture) {
+-        VITA_GXM_TextureData *vita_texture = (VITA_GXM_TextureData *)texture->internal;
+-        texture_vertex *vertices;
+-
+-        vertices = (texture_vertex *)pool_malloc(
+-            data,
+-            count * sizeof(texture_vertex));
+-
+-        if (!vertices) {
+-            return false;
++    if (indices && count > 0) {
++        // Several draws may share an array of vertices: copy only those between the first and the last used here
++        int last = 0;
++        first = num_vertices;
++        for (int i = 0; i < count; i++) {
++            const int j = IndexAt(indices, size_indices, i);
++            first = SDL_min(first, j);
++            last = SDL_max(last, j);
++        }
++        // When too many of those are not used, a vertex for each index costs less
++        indexed = (last - first < count) && (last - first <= SDL_MAX_UINT16);
++        if (indexed) {
++            copied = last - first + 1;
+         }
++    }
+ 
+-        for (i = 0; i < count; i++) {
+-            int j;
+-            float *xy_;
+-            float *uv_;
+-            SDL_FColor col_;
+-            if (size_indices == 4) {
+-                j = ((const Uint32 *)indices)[i];
+-            } else if (size_indices == 2) {
+-                j = ((const Uint16 *)indices)[i];
+-            } else if (size_indices == 1) {
+-                j = ((const Uint8 *)indices)[i];
+-            } else {
+-                j = i;
+-            }
+-
+-            xy_ = (float *)((char *)xy + j * xy_stride);
+-            col_ = *(SDL_FColor *)((char *)color + j * color_stride);
+-            uv_ = (float *)((char *)uv + j * uv_stride);
+-
+-            col_.r *= color_scale;
+-            col_.g *= color_scale;
+-            col_.b *= color_scale;
+-
+-            vertices[i].x = xy_[0] * scale_x;
+-            vertices[i].y = xy_[1] * scale_y;
+-            vertices[i].u = uv_[0] * vita_texture->wscale;
+-            vertices[i].v = uv_[1];
+-            vertices[i].color = col_;
+-        }
++    batch = (geometry_batch *)pool_malloc(data, sizeof(*batch));
++    out = (float *)pool_malloc(data, copied * (texture ? sizeof(texture_vertex) : sizeof(color_vertex)));
++    if (!batch || !out) {
++        return false;
++    }
+ 
+-        cmd->data.draw.first = (size_t)vertices;
++    batch->vertices = out;
++    batch->indices = NULL;
++    cmd->data.draw.first = (size_t)batch;
++    cmd->data.draw.count = count;
+ 
+-    } else {
+-        color_vertex *vertices;
++    for (int i = 0; i < copied; i++) {
++        const int j = indexed ? first + i : IndexAt(indices, size_indices, i);
++        const float *xy_ = (const float *)((const char *)xy + j * xy_stride);
++        const SDL_FColor *col_ = (const SDL_FColor *)((const char *)color + j * color_stride);
+ 
+-        vertices = (color_vertex *)pool_malloc(
+-            data,
+-            count * sizeof(color_vertex));
++        *out++ = xy_[0] * scale_x;
++        *out++ = xy_[1] * scale_y;
++        if (texture) {
++            const float *uv_ = (const float *)((const char *)uv + j * uv_stride);
++            *out++ = uv_[0] * wscale;
++            *out++ = uv_[1];
++        }
++        *out++ = col_->r * color_scale;
++        *out++ = col_->g * color_scale;
++        *out++ = col_->b * color_scale;
++        *out++ = col_->a;
++    }
+ 
+-        if (!vertices) {
++    if (indexed) {
++        Uint16 *to = (Uint16 *)pool_malloc(data, count * sizeof(Uint16));
++        if (!to) {
+             return false;
+         }
+-
+-        for (i = 0; i < count; i++) {
+-            int j;
+-            float *xy_;
+-            SDL_FColor col_;
+-            if (size_indices == 4) {
+-                j = ((const Uint32 *)indices)[i];
+-            } else if (size_indices == 2) {
+-                j = ((const Uint16 *)indices)[i];
+-            } else if (size_indices == 1) {
+-                j = ((const Uint8 *)indices)[i];
+-            } else {
+-                j = i;
+-            }
+-
+-            xy_ = (float *)((char *)xy + j * xy_stride);
+-            col_ = *(SDL_FColor *)((char *)color + j * color_stride);
+-
+-            col_.r *= color_scale;
+-            col_.g *= color_scale;
+-            col_.b *= color_scale;
+-
+-            vertices[i].x = xy_[0] * scale_x;
+-            vertices[i].y = xy_[1] * scale_y;
+-            vertices[i].color = col_;
++        batch->indices = to;
++        for (int i = 0; i < count; i++) {
++            to[i] = (Uint16)(IndexAt(indices, size_indices, i) - first);
+         }
+-        cmd->data.draw.first = (size_t)vertices;
+     }
+ 
+     return true;
+@@ -850,7 +852,7 @@
+     }
+ }
+ 
+-static bool SetDrawState(VITA_GXM_RenderData *data, const SDL_RenderCommand *cmd)
++static bool SetDrawState(VITA_GXM_RenderData *data, const SDL_RenderCommand *cmd, const void *vertices)
+ {
+     SDL_Texture *texture = cmd->data.draw.texture;
+     const SDL_BlendMode blend = cmd->data.draw.blend;
+@@ -973,7 +975,7 @@
+     }
+ 
+     // all drawing commands use this
+-    sceGxmSetVertexStream(data->gxm_context, 0, (const void *)cmd->data.draw.first);
++    sceGxmSetVertexStream(data->gxm_context, 0, vertices);
+ 
+     return true;
+ }
+@@ -1076,9 +1078,33 @@
+         case SDL_RENDERCMD_COPY_EX: // unused
+             break;
+ 
++        case SDL_RENDERCMD_GEOMETRY:
++        {
++            const geometry_batch *batch = (const geometry_batch *)cmd->data.draw.first;
++            const int count = (int)cmd->data.draw.count;
++
++            if (count == 0 || !SetDrawState(data, cmd, batch->vertices)) {
++                break;
++            }
++
++            if (batch->indices) {
++                sceGxmDraw(data->gxm_context, SCE_GXM_PRIMITIVE_TRIANGLES, SCE_GXM_INDEX_FORMAT_U16, batch->indices, count);
++            } else {
++                // As many whole triangles as there are linear indices
++                const int most = UINT16_MAX - UINT16_MAX % 3;
++                const size_t stride = cmd->data.draw.texture ? sizeof(texture_vertex) : sizeof(color_vertex);
++                for (int start = 0; start < count; start += most) {
++                    if (start > 0) {
++                        sceGxmSetVertexStream(data->gxm_context, 0, (const Uint8 *)batch->vertices + start * stride);
++                    }
++                    sceGxmDraw(data->gxm_context, SCE_GXM_PRIMITIVE_TRIANGLES, SCE_GXM_INDEX_FORMAT_U16, data->linearIndices, SDL_min(count - start, most));
++                }
++            }
++            break;
++        }
++
+         case SDL_RENDERCMD_DRAW_POINTS:
+         case SDL_RENDERCMD_DRAW_LINES:
+-        case SDL_RENDERCMD_GEOMETRY:
+         {
+             SDL_Texture *thistexture = cmd->data.draw.texture;
+             SDL_BlendMode thisblend = cmd->data.draw.blend;
+@@ -1100,7 +1126,7 @@
+                 nextcmd = nextcmd->next;
+             }
+ 
+-            ret = SetDrawState(data, cmd);
++            ret = SetDrawState(data, cmd, (const void *)cmd->data.draw.first);
+ 
+             if (ret) {
+                 int op = SCE_GXM_PRIMITIVE_TRIANGLES;
+@@ -1166,17 +1192,23 @@
+     Uint32 format = renderer->target ? renderer->target->format : SDL_PIXELFORMAT_ABGR8888;
+     SDL_Surface *surface;
+ 
+-    // TODO: read from texture rendertarget.
+-    if (renderer->target) {
+-        SDL_Unsupported();
+-        return NULL;
+-    }
+-
+     surface = SDL_CreateSurface(rect->w, rect->h, format);
+     if (!surface) {
+         return NULL;
+     }
+ 
++    if (renderer->target) {
++        const Uint8 *from;
++        int pitch;
++
++        // waits until the texture is drawn
++        VITA_GXM_LockTexture(renderer, renderer->target, rect, (void **)&from, &pitch);
++        for (int row = 0; row < rect->h; row++) {
++            SDL_memcpy((Uint8 *)surface->pixels + row * surface->pitch, from + row * pitch, rect->w * SDL_BYTESPERPIXEL(format));
++        }
++        return surface;
++    }
++
+     int y = rect->y;
+     if (!renderer->target) {
+         int w, h;
+@@ -1229,9 +1261,7 @@
+     // update buffer indices
+     data->frontBufferIndex = data->backBufferIndex;
+     data->backBufferIndex = (data->backBufferIndex + 1) % VITA_GXM_BUFFERS;
+-    data->pool_index = 0;
+-
+-    data->current_pool = (data->current_pool + 1) % 2;
++    pool_next(data);
+     return true;
+ }
+ 
+--- a/src/render/vitagxm/SDL_render_vita_gxm_tools.c
++++ b/src/render/vitagxm/SDL_render_vita_gxm_tools.c
+@@ -79,28 +79,72 @@
+     SDL_free(mem);
+ }
+ 
+-void *pool_malloc(VITA_GXM_RenderData *data, unsigned int size)
++// The pool of this picture is full: some more memory, until the GPU is done with it
++static bool pool_grow(VITA_GXM_RenderData *data, unsigned int size)
+ {
++    const unsigned int pool = data->current_pool;
++    void *mem;
++
++    if (data->pool_extras[pool] == VITA_GXM_POOL_EXTRAS) {
++        SDL_LogError(SDL_LOG_CATEGORY_RENDER, "POOL OVERFLOW");
++        return false;
++    }
+ 
+-    if ((data->pool_index + size) < VITA_GXM_POOL_SIZE) {
+-        void *addr = (void *)((unsigned int)data->pool_addr[data->current_pool] + data->pool_index);
+-        data->pool_index += size;
+-        return addr;
++    size = SDL_max(size, VITA_GXM_POOL_SIZE);
++    mem = vita_mem_alloc(
++        SCE_KERNEL_MEMBLOCK_TYPE_USER_RW,
++        size,
++        sizeof(void *),
++        SCE_GXM_MEMORY_ATTRIB_READ,
++        &data->pool_extraUid[pool][data->pool_extras[pool]]);
++    if (!mem) {
++        SDL_LogError(SDL_LOG_CATEGORY_RENDER, "POOL OVERFLOW");
++        return false;
+     }
+-    SDL_LogError(SDL_LOG_CATEGORY_RENDER, "POOL OVERFLOW");
+-    return NULL;
++
++    data->pool_extras[pool]++;
++    data->pool_base = mem;
++    data->pool_size = size;
++    data->pool_index = 0;
++    return true;
++}
++
++static void pool_free_extras(VITA_GXM_RenderData *data, unsigned int pool)
++{
++    if (data->pool_extras[pool] > 0) {
++        sceGxmFinish(data->gxm_context);
++        while (data->pool_extras[pool] > 0) {
++            vita_mem_free(data->pool_extraUid[pool][--data->pool_extras[pool]]);
++        }
++    }
++}
++
++// The pool of the next picture
++void pool_next(VITA_GXM_RenderData *data)
++{
++    data->current_pool = (data->current_pool + 1) % VITA_GXM_POOLS;
++    pool_free_extras(data, data->current_pool);
++    data->pool_base = data->pool_addr[data->current_pool];
++    data->pool_size = VITA_GXM_POOL_SIZE;
++    data->pool_index = 0;
++}
++
++void *pool_malloc(VITA_GXM_RenderData *data, unsigned int size)
++{
++    return pool_memalign(data, size, sizeof(void *));
+ }
+ 
+ void *pool_memalign(VITA_GXM_RenderData *data, unsigned int size, unsigned int alignment)
+ {
+     unsigned int new_index = (data->pool_index + alignment - 1) & ~(alignment - 1);
+-    if ((new_index + size) < VITA_GXM_POOL_SIZE) {
+-        void *addr = (void *)((unsigned int)data->pool_addr[data->current_pool] + new_index);
+-        data->pool_index = new_index + size;
+-        return addr;
++    if (new_index + size > data->pool_size) {
++        if (!pool_grow(data, size)) {
++            return NULL;
++        }
++        new_index = 0;
+     }
+-    SDL_LogError(SDL_LOG_CATEGORY_RENDER, "POOL OVERFLOW");
+-    return NULL;
++    data->pool_index = new_index + size;
++    return (Uint8 *)data->pool_base + new_index;
+ }
+ 
+ static int tex_format_to_bytespp(SceGxmTextureFormat format)
+@@ -158,7 +202,7 @@
+     sceGxmShaderPatcherReleaseFragmentProgram(data->shaderPatcher, out->texture);
+ }
+ 
+-static void make_fragment_programs(VITA_GXM_RenderData *data, fragment_programs *out,
++static bool make_fragment_programs(VITA_GXM_RenderData *data, fragment_programs *out,
+                                    const SceGxmBlendInfo *blend_info)
+ {
+     int err;
+@@ -174,7 +218,7 @@
+ 
+     if (err != 0) {
+         SDL_LogError(SDL_LOG_CATEGORY_RENDER, "Patcher create fragment failed: %d", err);
+-        return;
++        return false;
+     }
+ 
+     err = sceGxmShaderPatcherCreateFragmentProgram(
+@@ -188,8 +232,114 @@
+ 
+     if (err != 0) {
+         SDL_LogError(SDL_LOG_CATEGORY_RENDER, "Patcher create fragment failed: %d", err);
+-        return;
++        sceGxmShaderPatcherReleaseFragmentProgram(data->shaderPatcher, out->color);
++        return false;
++    }
++
++    return true;
++}
++
++static bool translate_blend_factor(SDL_BlendFactor factor, unsigned int *out)
++{
++    switch (factor) {
++    case SDL_BLENDFACTOR_ZERO:
++        *out = SCE_GXM_BLEND_FACTOR_ZERO;
++        return true;
++    case SDL_BLENDFACTOR_ONE:
++        *out = SCE_GXM_BLEND_FACTOR_ONE;
++        return true;
++    case SDL_BLENDFACTOR_SRC_COLOR:
++        *out = SCE_GXM_BLEND_FACTOR_SRC_COLOR;
++        return true;
++    case SDL_BLENDFACTOR_ONE_MINUS_SRC_COLOR:
++        *out = SCE_GXM_BLEND_FACTOR_ONE_MINUS_SRC_COLOR;
++        return true;
++    case SDL_BLENDFACTOR_SRC_ALPHA:
++        *out = SCE_GXM_BLEND_FACTOR_SRC_ALPHA;
++        return true;
++    case SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA:
++        *out = SCE_GXM_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
++        return true;
++    case SDL_BLENDFACTOR_DST_COLOR:
++        *out = SCE_GXM_BLEND_FACTOR_DST_COLOR;
++        return true;
++    case SDL_BLENDFACTOR_ONE_MINUS_DST_COLOR:
++        *out = SCE_GXM_BLEND_FACTOR_ONE_MINUS_DST_COLOR;
++        return true;
++    case SDL_BLENDFACTOR_DST_ALPHA:
++        *out = SCE_GXM_BLEND_FACTOR_DST_ALPHA;
++        return true;
++    case SDL_BLENDFACTOR_ONE_MINUS_DST_ALPHA:
++        *out = SCE_GXM_BLEND_FACTOR_ONE_MINUS_DST_ALPHA;
++        return true;
++    default:
++        return false;
++    }
++}
++
++static bool translate_blend_operation(SDL_BlendOperation operation, unsigned int *out)
++{
++    switch (operation) {
++    case SDL_BLENDOPERATION_ADD:
++        *out = SCE_GXM_BLEND_FUNC_ADD;
++        return true;
++    case SDL_BLENDOPERATION_SUBTRACT:
++        *out = SCE_GXM_BLEND_FUNC_SUBTRACT;
++        return true;
++    case SDL_BLENDOPERATION_REV_SUBTRACT:
++        *out = SCE_GXM_BLEND_FUNC_REVERSE_SUBTRACT;
++        return true;
++    case SDL_BLENDOPERATION_MINIMUM:
++        *out = SCE_GXM_BLEND_FUNC_MIN;
++        return true;
++    case SDL_BLENDOPERATION_MAXIMUM:
++        *out = SCE_GXM_BLEND_FUNC_MAX;
++        return true;
++    default:
++        return false;
++    }
++}
++
++// The programs of a blend that is not one of SDL's own, made the first time it is asked for. NULL when it can not be
++fragment_programs *custom_fragment_programs(VITA_GXM_RenderData *data, SDL_BlendMode mode)
++{
++    unsigned int colorFunc, alphaFunc, colorSrc, colorDst, alphaSrc, alphaDst;
++    SceGxmBlendInfo info;
++    custom_blend *blend;
++
++    for (int i = 0; i < data->customBlendCount; i++) {
++        if (data->customBlends[i].mode == mode) {
++            return &data->customBlends[i].programs;
++        }
++    }
++
++    if (data->customBlendCount == VITA_GXM_CUSTOM_BLENDS ||
++        !translate_blend_operation(SDL_GetBlendModeColorOperation(mode), &colorFunc) ||
++        !translate_blend_operation(SDL_GetBlendModeAlphaOperation(mode), &alphaFunc) ||
++        !translate_blend_factor(SDL_GetBlendModeSrcColorFactor(mode), &colorSrc) ||
++        !translate_blend_factor(SDL_GetBlendModeDstColorFactor(mode), &colorDst) ||
++        !translate_blend_factor(SDL_GetBlendModeSrcAlphaFactor(mode), &alphaSrc) ||
++        !translate_blend_factor(SDL_GetBlendModeDstAlphaFactor(mode), &alphaDst)) {
++        return NULL;
++    }
++
++    SDL_zero(info);
++    info.colorMask = SCE_GXM_COLOR_MASK_ALL;
++    info.colorFunc = colorFunc;
++    info.alphaFunc = alphaFunc;
++    info.colorSrc = colorSrc;
++    info.colorDst = colorDst;
++    info.alphaSrc = alphaSrc;
++    info.alphaDst = alphaDst;
++
++    blend = &data->customBlends[data->customBlendCount];
++    if (!make_fragment_programs(data, &blend->programs, &info)) {
++        return NULL;
+     }
++
++    blend->mode = mode;
++    data->customBlendCount++;
++    return &blend->programs;
+ }
+ 
+ static void set_stencil_mask(VITA_GXM_RenderData *data, float x, float y, float w, float h)
+@@ -253,7 +403,8 @@
+             0xFF,
+             0xFF);
+ 
+-        set_stencil_mask(data, 0, 0, VITA_GXM_SCREEN_WIDTH, VITA_GXM_SCREEN_HEIGHT);
++        // all of it: a texture may be larger than the screen
++        set_stencil_mask(data, 0, 0, data->drawstate.viewport.w, data->drawstate.viewport.h);
+ 
+         // set the stencil to 1 in the desired region
+         sceGxmSetFrontStencilFunc(
+@@ -830,20 +981,19 @@
+     data->colorWvpParam = (SceGxmProgramParameter *)sceGxmProgramFindParameterByName(colorVertexProgramGxp, "wvp");
+     data->textureWvpParam = (SceGxmProgramParameter *)sceGxmProgramFindParameterByName(textureVertexProgramGxp, "wvp");
+ 
+-    // Allocate memory for the memory pool
+-    data->pool_addr[0] = vita_mem_alloc(
+-        SCE_KERNEL_MEMBLOCK_TYPE_USER_RW,
+-        VITA_GXM_POOL_SIZE,
+-        sizeof(void *),
+-        SCE_GXM_MEMORY_ATTRIB_READ,
+-        &data->poolUid[0]);
+-
+-    data->pool_addr[1] = vita_mem_alloc(
+-        SCE_KERNEL_MEMBLOCK_TYPE_USER_RW,
+-        VITA_GXM_POOL_SIZE,
+-        sizeof(void *),
+-        SCE_GXM_MEMORY_ATTRIB_READ,
+-        &data->poolUid[1]);
++    // Allocate memory for the memory pools
++    for (i = 0; i < VITA_GXM_POOLS; i++) {
++        data->pool_addr[i] = vita_mem_alloc(
++            SCE_KERNEL_MEMBLOCK_TYPE_USER_RW,
++            VITA_GXM_POOL_SIZE,
++            sizeof(void *),
++            SCE_GXM_MEMORY_ATTRIB_READ,
++            &data->poolUid[i]);
++        if (!data->pool_addr[i]) {
++            SDL_LogError(SDL_LOG_CATEGORY_RENDER, "memory pool allocation failed");
++            return -1;
++        }
++    }
+ 
+     init_orthographic_matrix(data->ortho_matrix, 0.0f, VITA_GXM_SCREEN_WIDTH, VITA_GXM_SCREEN_HEIGHT, 0.0f, 0.0f, 1.0f);
+ 
+@@ -851,6 +1001,8 @@
+     data->frontBufferIndex = 0;
+     data->pool_index = 0;
+     data->current_pool = 0;
++    data->pool_base = data->pool_addr[0];
++    data->pool_size = VITA_GXM_POOL_SIZE;
+     data->currentBlendMode = SDL_BLENDMODE_BLEND;
+ 
+     return 0;
+@@ -874,6 +1026,9 @@
+     free_fragment_programs(data, &data->blendFragmentPrograms.blend_mode_add);
+     free_fragment_programs(data, &data->blendFragmentPrograms.blend_mode_mod);
+     free_fragment_programs(data, &data->blendFragmentPrograms.blend_mode_mul);
++    for (int i = 0; i < data->customBlendCount; i++) {
++        free_fragment_programs(data, &data->customBlends[i].programs);
++    }
+ 
+     vita_mem_free(data->linearIndicesUid);
+     vita_mem_free(data->clearVerticesUid);
+@@ -921,8 +1076,15 @@
+     vita_mem_free(data->vdmRingBufferUid);
+     SDL_free(data->contextParams.hostMem);
+ 
+-    vita_mem_free(data->poolUid[0]);
+-    vita_mem_free(data->poolUid[1]);
++    for (int i = 0; i < VITA_GXM_POOLS; i++) {
++        while (data->pool_extras[i] > 0) {
++            vita_mem_free(data->pool_extraUid[i][--data->pool_extras[i]]);
++        }
++        vita_mem_free(data->poolUid[i]);
++    }
++    for (int i = 0; i < data->targetDepths; i++) {
++        vita_mem_free(data->targetDepthUid[i]);
++    }
+     vita_gpu_mem_destroy(data);
+ 
+     // terminate libgxm
+@@ -980,6 +1142,32 @@
+     }
+ }
+ 
++// Memory for the depth of a target. No scene reads what another left there, and one comes after the other: all targets share it.
++// When they can not, "own" is for the caller to free
++static void *target_depth(VITA_GXM_RenderData *data, unsigned int size, SceUID *own)
++{
++    void *mem;
++
++    if (size <= data->targetDepthSize) {
++        return data->targetDepthData;
++    }
++
++    mem = vita_mem_alloc(
++        SCE_KERNEL_MEMBLOCK_TYPE_USER_RW_UNCACHE,
++        size,
++        SCE_GXM_DEPTHSTENCIL_SURFACE_ALIGNMENT,
++        SCE_GXM_MEMORY_ATTRIB_READ | SCE_GXM_MEMORY_ATTRIB_WRITE,
++        own);
++    if (mem && data->targetDepths < VITA_GXM_TARGET_DEPTHS) {
++        // the smaller one stays, for the targets that have it
++        data->targetDepthUid[data->targetDepths++] = *own;
++        data->targetDepthData = mem;
++        data->targetDepthSize = size;
++        *own = 0;
++    }
++    return mem;
++}
++
+ gxm_texture *create_gxm_texture(VITA_GXM_RenderData *data, unsigned int w, unsigned int h, SceGxmTextureFormat format, unsigned int isRenderTarget, unsigned int *return_w, unsigned int *return_h, unsigned int *return_pitch, float *return_wscale)
+ {
+     gxm_texture *texture = SDL_calloc(1, sizeof(gxm_texture));
+@@ -1070,12 +1258,12 @@
+         }
+ 
+         // allocate it
+-        depthBufferData = vita_mem_alloc(
+-            SCE_KERNEL_MEMBLOCK_TYPE_USER_RW_UNCACHE,
+-            4 * sampleCount,
+-            SCE_GXM_DEPTHSTENCIL_SURFACE_ALIGNMENT,
+-            SCE_GXM_MEMORY_ATTRIB_READ | SCE_GXM_MEMORY_ATTRIB_WRITE,
+-            &texture->depth_UID);
++        depthBufferData = target_depth(data, 4 * sampleCount, &texture->depth_UID);
++        if (!depthBufferData) {
++            free_gxm_texture(data, texture);
++            SDL_LogError(SDL_LOG_CATEGORY_RENDER, "no memory for the depth of a target");
++            return NULL;
++        }
+ 
+         // create the SceGxmDepthStencilSurface structure
+         err = sceGxmDepthStencilSurfaceInit(
+--- a/src/render/vitagxm/SDL_render_vita_gxm_tools.h
++++ b/src/render/vitagxm/SDL_render_vita_gxm_tools.h
+@@ -38,6 +38,8 @@
+ void init_orthographic_matrix(float *m, float left, float right, float bottom, float top, float near, float far);
+ 
+ void *pool_malloc(VITA_GXM_RenderData *data, unsigned int size);
++void pool_next(VITA_GXM_RenderData *data);
++fragment_programs *custom_fragment_programs(VITA_GXM_RenderData *data, SDL_BlendMode mode);
+ void *pool_memalign(VITA_GXM_RenderData *data, unsigned int size, unsigned int alignment);
+ 
+ void set_clip_rectangle(VITA_GXM_RenderData *data, int x_min, int y_min, int x_max, int y_max);
+--- a/src/render/vitagxm/SDL_render_vita_gxm_types.h
++++ b/src/render/vitagxm/SDL_render_vita_gxm_types.h
+@@ -45,7 +45,12 @@
+ 
+ #define VITA_GXM_BUFFERS       3
+ #define VITA_GXM_PENDING_SWAPS 2
+-#define VITA_GXM_POOL_SIZE     2 * 1024 * 1024
++#define VITA_GXM_POOL_SIZE     (2 * 1024 * 1024)
++// As many as there are buffers: with fewer, the GPU may still read the one that is written again
++#define VITA_GXM_POOLS         VITA_GXM_BUFFERS
++#define VITA_GXM_POOL_EXTRAS   32
++#define VITA_GXM_CUSTOM_BLENDS 32
++#define VITA_GXM_TARGET_DEPTHS 8
+ 
+ typedef struct
+ {
+@@ -75,6 +80,13 @@
+     SDL_FColor color;
+ } texture_vertex;
+ 
++// What the "first" of a geometry command points to
++typedef struct geometry_batch
++{
++    const void *vertices;
++    const Uint16 *indices; // or NULL: one vertex after the other
++} geometry_batch;
++
+ typedef struct gxm_texture
+ {
+     SceGxmTexture gxm_tex;
+@@ -101,6 +113,12 @@
+     fragment_programs blend_mode_mul;
+ } blend_fragment_programs;
+ 
++typedef struct custom_blend
++{
++    SDL_BlendMode mode;
++    fragment_programs programs;
++} custom_blend;
++
+ typedef struct
+ {
+     SDL_Rect viewport;
+@@ -155,8 +173,12 @@
+     unsigned int backBufferIndex;
+     unsigned int frontBufferIndex;
+ 
+-    void *pool_addr[2];
+-    SceUID poolUid[2];
++    void *pool_addr[VITA_GXM_POOLS];
++    SceUID poolUid[VITA_GXM_POOLS];
++    SceUID pool_extraUid[VITA_GXM_POOLS][VITA_GXM_POOL_EXTRAS]; // for a picture that needs more
++    int pool_extras[VITA_GXM_POOLS];
++    void *pool_base; // what is being filled: a pool or one of its extras
++    unsigned int pool_size;
+     unsigned int pool_index;
+     unsigned int current_pool;
+ 
+@@ -191,6 +213,14 @@
+     uint16_t *linearIndices;
+ 
+     blend_fragment_programs blendFragmentPrograms;
++    custom_blend customBlends[VITA_GXM_CUSTOM_BLENDS];
++    int customBlendCount;
++
++    // The depth of all targets: the largest there was, and the smaller ones before it
++    SceUID targetDepthUid[VITA_GXM_TARGET_DEPTHS];
++    int targetDepths;
++    void *targetDepthData;
++    unsigned int targetDepthSize;
+ 
+     gxm_drawstate_cache drawstate;
+     SceClibMspace texturePool;

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ArtistCheck on a Vita: the drawings Chromium made, through SDL's renderer there: ../publish-vita.sh VitaArtist -->
+  <Import Project="../common.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Village</AssemblyName>
+    <TargetFramework>net11.0</TargetFramework>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Artist/*.cs;../Game/SdlWindow.cs;../ArtistCheck/Tape.cs;../ArtistCheck/Player.cs;../ArtistCheck/Look.cs" />
+  </ItemGroup>
+</Project>

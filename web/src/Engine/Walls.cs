@@ -87,12 +87,22 @@ public static partial class Walls
         return DefinitionPrefix + wallSetKey + ":" + Js.Text(frame);
     }
 
-    /// <summary>parseWallDefinitionKey. Null for what is no wall.</summary>
+    /// <summary>What ParseKey made of a key: each wall in sight is asked for at each picture.</summary>
+    private static readonly Table<string, WallKey> s_parsed = new Table<string, WallKey>();
+    private const int MostParsed = 1000;
+
+    /// <summary>parseWallDefinitionKey. Null for what is no wall. The same object each time: not to be changed.</summary>
     public static WallKey? ParseKey(string? value)
     {
         if (value == null || !Js.IsString(value) || !Js.Starts(value, DefinitionPrefix))
         {
             return null;
+        }
+
+        WallKey? known = s_parsed.Get(value);
+        if (known != null)
+        {
+            return known;
         }
 
         int separator = Own.LastColon(value);
@@ -112,6 +122,12 @@ public static partial class Walls
         WallKey key = new WallKey();
         key.WallSetKey = wallSetKey;
         key.Frame = Js.Int(frame);
+        if (s_parsed.Count >= MostParsed)
+        {
+            s_parsed.Clear();
+        }
+
+        s_parsed.Set(value, key);
         return key;
     }
 

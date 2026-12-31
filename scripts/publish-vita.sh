@@ -6,6 +6,10 @@
 #   LINK      files and options for the linker
 #   FILES     more files for the package, as path=name
 #   HEAP_MIB  the size of the C heap
+#   SOURCE    the directory of the project, when it is not src/NAME
+#   OUT       where it goes, when it is not out/NAME
+#   GC_SEGMENT_MIB  4 (as the port has it), 8, 16, 32 or 64: what the garbage collector takes at once
+#   GC_GEN0_MIB     how much is allocated before it looks, when it is not to choose
 # The port ships Windows tools only. Its compiler runs under Wine here, and the
 # Linux VitaSDK links. The options are those of eng/full-ilc.ps1, eng/link.ps1
 # and eng/pack.ps1.
@@ -13,7 +17,8 @@ set -euo pipefail
 spike="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 name="$1"
 title="${2:-NAOT00100}"
-out="$spike/out/$name"
+out="${OUT:-$spike/out/$name}"
+source="${SOURCE:-$spike/src/$name}"
 port="$spike/kit/vita-port"
 full="$port/artifacts/sdk/full"
 vitasdk="$spike/kit/vitasdk/vitasdk"
@@ -24,7 +29,7 @@ rm -rf -- "${out:?}"
 mkdir -p "$out"
 
 echo "== C# =="
-NET=1 "$spike/scripts/box.sh" dotnet build "$spike/src/$name" -c Release --artifacts-path "$out/artifacts" -v:q
+NET=1 "$spike/scripts/box.sh" dotnet build "$source" -c Release --artifacts-path "$out/artifacts" -v:q
 dll="$(find "$out/artifacts/bin" -name "$name.dll" | head -1)"
 
 echo "== ILC (Wine) =="
@@ -32,7 +37,8 @@ for reference in "$full"/*.dll "$full"/bcl/*.dll; do
     printf '"-r:Z:%s"\n' "$reference"
 done > "$out/$name.rsp"
 "$spike/scripts/wine-dotnet.sh" "Z:$port/.tools/compiler/ilc.dll" "Z:$dll" "@Z:$out/$name.rsp" \
-    --runtimeopt:GCSegmentSize=400000 \
+    "--runtimeopt:GCSegmentSize=$(printf %x $((${GC_SEGMENT_MIB:-4} * 1048576)))" \
+    ${GC_GEN0_MIB:+"--runtimeopt:GCgen0size=$(printf %x $((GC_GEN0_MIB * 1048576)))"} \
     --targetos vita --targetarch arm "--jitpath:Z:$port/.tools/compiler/clrjit_universal_arm_x64.dll" \
     --codegenopt:VitaLoopGcPolls=1 --Os --scanreflection --directpinvoke System.Native \
     --directpinvoke libSystem.IO.Compression.Native --directpinvoke System.IO.Compression.Native \

@@ -317,15 +317,21 @@ public sealed partial class Engine
 
     private void DrawGroundTiles(Canvas ctx, Map map, double px)
     {
-        Rows<Piece> ground = GroundInOrder(map);
+        // The few in sight are put in order, not the two thousand of a castle
+        Rows<Piece> ground = new Rows<Piece>();
+        for (int i = 0; map.GroundTiles != null && i < map.GroundTiles.Count; i++)
+        {
+            Piece item = map.GroundTiles[i];
+            if (IsVisible(px, item.X, item.Y, item.Width, item.Height))
+            {
+                ground.Add(item);
+            }
+        }
+
+        ground.Sort((a, b) => a.ZIndex - b.ZIndex);
         for (int i = 0; i < ground.Count; i++)
         {
             Piece item = ground[i];
-            if (!IsVisible(px, item.X, item.Y, item.Width, item.Height))
-            {
-                continue;
-            }
-
             Sprite? sprite = ResolveSprite(map, item.DefinitionKey);
             if (sprite != null)
             {

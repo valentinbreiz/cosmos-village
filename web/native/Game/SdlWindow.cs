@@ -13,6 +13,7 @@ internal static unsafe class SdlWindow
     public const uint Quit = 0x100, GamepadAdded = 0x653, GamepadRemoved = 0x654, FingerDown = 0x700, FingerUp = 0x701, FingerMotion = 0x702, FingerCanceled = 0x703;
 
     [DllImport(Library)] public static extern void SDL_SetMainReady();
+    [DllImport(Library)] public static extern byte SDL_SetHint(byte* name, byte* value);
     [DllImport(Library)] public static extern byte SDL_Init(uint flags);
     [DllImport(Library)] public static extern void SDL_Quit();
     [DllImport(Library)] public static extern byte* SDL_GetError();

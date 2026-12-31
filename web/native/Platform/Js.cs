@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Globalization;
 
 namespace Village;
@@ -19,6 +20,7 @@ public static class Js
     public static double Hypot(double x, double y) => Math.Sqrt((x * x) + (y * y));
 
     /// <summary>A number cut to 32 bits, as `x | 0`.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int Int(double x)
     {
         int cut = (int)x;
@@ -27,6 +29,12 @@ public static class Js
             return cut;
         }
 
+        // Up to 2^63 the lowest 32 bits are there: a remainder costs a hundred times that
+        return Math.Abs(x) < 9e18 ? unchecked((int)(long)x) : Huge(x);
+    }
+
+    private static int Huge(double x)
+    {
         if (!double.IsFinite(x))
         {
             return 0;

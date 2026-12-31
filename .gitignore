@@ -14,6 +14,7 @@ obj/
 !/tools/*.cmake
 !/tools/*.conf
 !/tools/*.sh
+!/tools/*.patch
 /web/*
 !/web/README.md
 !/web/PORTING.md

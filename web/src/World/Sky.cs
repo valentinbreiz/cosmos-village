@@ -80,6 +80,8 @@ public static partial class Sky
     /// <summary>The sky of the last tenth of a second, asked for by every plant at every picture, and which tenth.</summary>
     private static SkyState? s_seen;
     private static double s_seenAt;
+    /// <summary>Where the wind goes in that spell and in the one before: SideOf reads the whole day for it.</summary>
+    private static double s_sidesOf = double.NaN, s_side, s_sideBefore;
 
     /// <summary>What the server's clock said, and the page's at that moment. A second or two apart is nothing.</summary>
     public static void SetClock(double server, double? page = null)
@@ -221,8 +223,15 @@ public static partial class Sky
         Climate before = s_weathers[WeatherOf(spell - 1)], after = s_weathers[WeatherOf(spell)];
         SkyState sky = new SkyState();
         sky.Hour = ms / DayMs % 1 * 24;
-        sky.Side = Mix(SideOf(spell - 1), SideOf(spell), k);
-        sky.Fall = SideOf(WeatherOf(spell) != Fair ? spell : spell - 1);
+        if (s_sidesOf != spell)
+        {
+            s_sidesOf = spell;
+            s_side = SideOf(spell);
+            s_sideBefore = SideOf(spell - 1);
+        }
+
+        sky.Side = Mix(s_sideBefore, s_side, k);
+        sky.Fall = WeatherOf(spell) != Fair ? s_side : s_sideBefore;
         sky.Rain = Mix(before.Rain, after.Rain, k);
         sky.Storm = Mix(before.Storm, after.Storm, k);
         sky.Push = Mix(before.Push, after.Push, k);

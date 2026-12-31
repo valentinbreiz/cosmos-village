@@ -8,7 +8,7 @@ internal sealed unsafe class Controls
 {
     // The buttons by their place: South is B on a Switch and Cross on a Vita
     private const int South = 0, West = 2, North = 3, Back = 4, Start = 6, LeftShoulder = 9, RightShoulder = 10, Up = 11, Down = 12, Left = 13, Right = 14;
-    private const int AxisX = 0, AxisY = 1, LeftTrigger = 4, RightTrigger = 5;
+    private const int AxisX = 0, AxisY = 1, RightAxisY = 3, LeftTrigger = 4, RightTrigger = 5;
     private const double DeadZone = 9000, Pulled = 12000;
 
     private static readonly string[] s_ways = { "up", "down", "left", "right" };
@@ -64,7 +64,7 @@ internal sealed unsafe class Controls
 
         Walk(x, y, Is(South));
         int now = (Is(North) ? 1 : 0) | (Is(LeftShoulder) ? 2 : 0) | (Is(RightShoulder) ? 4 : 0) | (Is(Back) ? 8 : 0)
-            | (SdlWindow.SDL_GetGamepadAxis(_pad, RightTrigger) > Pulled ? 16 : 0) | (SdlWindow.SDL_GetGamepadAxis(_pad, LeftTrigger) > Pulled ? 32 : 0) | (Is(Start) ? 64 : 0);
+            | (IsPulled(RightTrigger, 1) || IsPulled(RightAxisY, -1) ? 16 : 0) | (IsPulled(LeftTrigger, 1) || IsPulled(RightAxisY, 1) ? 32 : 0) | (Is(Start) ? 64 : 0);
         pressed |= (Pressed)(now & ~_before);
         _before = now;
         return pressed;
@@ -72,6 +72,9 @@ internal sealed unsafe class Controls
 
     /// <summary>A door makes the engine let go of all keys. A keyboard repeats the one still held; here it is pressed again.</summary>
     public void PressAgain() => Array.Clear(_held);
+
+    /// <summary>A trigger, or the right stick for a machine that has none: up, one sees closer.</summary>
+    private bool IsPulled(int axis, int way) => SdlWindow.SDL_GetGamepadAxis(_pad, axis) * way > Pulled;
 
     private bool Is(int button) => SdlWindow.SDL_GetGamepadButton(_pad, button) != 0;
 

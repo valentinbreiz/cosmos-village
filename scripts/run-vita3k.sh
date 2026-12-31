@@ -12,6 +12,9 @@ seconds="${2:-60}"
 shift; shift || true
 run="$spike/runs/vita3k-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$run/config" "$run/data" "$run/cache"
+# Without it the memory never has what the GPU drew: a Vita has, and the game reads some of it back
+mkdir -p "$run/config/Vita3K"
+echo "disable-surface-sync: false" > "$run/config/Vita3K/config.yml"
 if [[ -n "${START:-}" ]]; then
     mkdir -p "$run/data/Vita3K/Vita3K/ux0/data"
     printf '%s' "$START" > "$run/data/Vita3K/Vita3K/ux0/data/village-start.txt"
@@ -62,4 +65,4 @@ INSIDE
 
 BOX_CWD="$run" "$spike/scripts/box.sh" bash "$run/inside.sh" "$spike" "$run" "$vpk" "$title" "$seconds" "$@" || true
 echo "run: $run ($title)"
-grep -aoE '(C# on|OK |FAIL |DONE |READY |METER |PackageSmoke ).*' "$run/out.log" | awk '!seen[$0]++' || true
+grep -aoE '(C# on|OK |FAIL |DONE |READY |METER |SLOW |screen [0-9]|PackageSmoke ).*' "$run/out.log" | awk '!seen[$0]++' || true

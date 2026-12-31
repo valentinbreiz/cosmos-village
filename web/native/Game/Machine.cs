@@ -14,4 +14,6 @@ public sealed class Machine
     /// <summary>What the buttons do, for whoever starts.</summary>
     public string Hints = "";
     public Action<string> Log = _ => { };
+    /// <summary>For Cost: called when a frame begins, when the game has drawn it, when SDL has it all.</summary>
+    public Action? Mark;
 }
