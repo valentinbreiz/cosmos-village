@@ -8,7 +8,7 @@ namespace Village;
 /// board in the artwork's own pixels with a name on it, and a shade over those
 /// one may not furnish. Whose they are is kept by ParcelKeeper.
 /// </summary>
-public static partial class Parcels
+public static class Parcels
 {
     /// <summary>What a sign says of a parcel nobody has, and of one whose member has no name here: a guest is told that it is taken, not by whom.</summary>
     private const string Free = "Free";
@@ -84,7 +84,7 @@ public static partial class Parcels
         while (wide > plot.Width * Grid && letters.Count > 1)
         {
             letters.Pop();
-            words = Own.TrimEnd(letters.Join("")) + "…";
+            words = Js.TrimEnd(letters.Join("")) + "…";
             wide = Wide(ctx, words, dot);
         }
 

@@ -25,7 +25,7 @@ public static class Entry
         try
         {
             HttpAnswer answer = await NetPage.Fetch("homeserver", new HttpOptions { Cache = "no-store" });
-            return answer.Ok ? Account.Homeserver(NetPage.Trim(await answer.Text())) : null;
+            return answer.Ok ? Account.Homeserver(Js.Trim(await answer.Text())) : null;
         }
         catch
         {

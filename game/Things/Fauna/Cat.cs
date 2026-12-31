@@ -115,7 +115,7 @@ internal sealed class Cat : AnimalScript
             return;
         }
 
-        if (Raw.Holds(state.Pose, "left") || Raw.Holds(state.Pose, "right"))
+        if (Js.Holds(state.Pose, "left") || Js.Holds(state.Pose, "right"))
         {
             pen.Dot(-9.0, -1.0, 18, 2, Dark, 0.25);
         }

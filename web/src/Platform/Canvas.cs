@@ -1,3 +1,4 @@
+using System;
 using Transpose;
 
 namespace Village;
@@ -18,6 +19,11 @@ public class Photo : Picture
     [Template("new Image()")] public extern Photo();
     [Name("naturalWidth")] public extern double NaturalWidth { get; }
     [Name("naturalHeight")] public extern double NaturalHeight { get; }
+    [Template("({this}.onload = {then})")] public extern void WhenLoaded(Action then);
+    [Template("({this}.onerror = {then})")] public extern void WhenLost(Action then);
+    /// <summary>Whoever has the picture is not told where it is asked from.</summary>
+    [Template("({this}.referrerPolicy = \"no-referrer\")")] public extern void AskUnnamed();
+    [Template("({this}.src = {source})")] public extern void Load(string source);
 }
 
 /// <summary>A canvas, on the page or off it: HTMLCanvasElement.</summary>

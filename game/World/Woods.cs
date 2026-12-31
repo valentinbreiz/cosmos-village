@@ -10,7 +10,7 @@ namespace Village;
 /// the map for as far as one sees. So there is no edge to see, however far one
 /// zooms out. For a map without a forest, a room, nothing changes.
 /// </summary>
-public static partial class Woods
+public static class Woods
 {
     /// <summary>The artwork's own pixels to a tile.</summary>
     private const double Tile = 16;
@@ -32,9 +32,9 @@ public static partial class Woods
 
     private static Piece StandingThere(string key, double x, double y, object sizes)
     {
-        Rows<double> size = WorldPage.Field<Rows<double>>(sizes, key);
+        Rows<double> size = Js.SureField<Rows<double>>(sizes, key);
         double width = size[0], height = size[1];
-        return Rooted(key, x, y, width, height);
+        return PieceMaker.Make("forest", key, x, y, width, height, 1, false, "#2f6f45");
     }
 
     private static string At(double x, double y) => Js.Text(x) + "," + Js.Text(y);
@@ -204,7 +204,7 @@ public static partial class Woods
         bool whole = true;
         for (int i = 0; i < marks.Count; i++)
         {
-            Sprite? picture = sprite(WorldPage.Field<string>(forest.Floor.Keys, marks[i]));
+            Sprite? picture = sprite(Js.SureField<string>(forest.Floor.Keys, marks[i]));
             if (picture == null)
             {
                 whole = false;
@@ -230,7 +230,7 @@ public static partial class Woods
                 string row = rows[y];
                 for (int x = 0; x < row.Length; x++)
                 {
-                    string mark = Mark(row, x);
+                    string mark = Js.LetterAt(row, x);
                     Sprite? picture = mark == "." ? null : pictures.Get(mark);
                     if (picture != null)
                     {

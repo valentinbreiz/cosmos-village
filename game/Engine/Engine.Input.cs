@@ -84,7 +84,7 @@ public sealed partial class Engine
     /// <summary>normalizeMovementKey of engine/VillageHandheldControls.js: a key as a way, or null.</summary>
     private static string? NormalizeMovementKey(string key)
     {
-        string lowered = EnginePage.Lower(key);
+        string lowered = Js.Lower(key);
         if (lowered == "up" || lowered == "w" || lowered == "arrowup")
         {
             return "up";

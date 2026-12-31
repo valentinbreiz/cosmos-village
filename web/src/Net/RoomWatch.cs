@@ -262,7 +262,7 @@ public sealed class RoomWatch
 
     private static string Written(object? text)
     {
-        return NetPage.Slice(NetPage.Trim(Js.IsString(text) ? Js.As<string>(text) : ""), 0, Rooms.SentLength);
+        return Js.Slice(Js.Trim(Js.IsString(text) ? Js.As<string>(text) : ""), 0, Rooms.SentLength);
     }
 
     private async Task<RoomSent> Put(RoomContent content)
@@ -272,7 +272,7 @@ public sealed class RoomWatch
             return new RoomSent(false, null, _state);
         }
 
-        string once = "village." + NetPage.Base36(Js.Date()) + "." + NetPage.Slice(NetPage.Base36(Js.Random()), 2, 10);
+        string once = "village." + NetPage.Base36(Js.Date()) + "." + Js.Slice(NetPage.Base36(Js.Random()), 2, 10);
         MatrixAnswer answer = await Account.Call(_session, _room + "/send/m.room.message/" + once, "PUT", content);
         object? id = answer.Body?.EventId;
         if (answer.Status == 200 && Js.IsString(id))
@@ -313,7 +313,7 @@ public sealed class RoomWatch
     /// <summary>Joins the room, for a member who is not in it: true once in.</summary>
     public async Task<bool> Join()
     {
-        MatrixAnswer answer = await Account.Call(_session, "v3/join/" + NetPage.Encoded(_roomId), "POST", NetPage.Nothing<object>());
+        MatrixAnswer answer = await Account.Call(_session, "v3/join/" + NetPage.Encoded(_roomId), "POST", Js.Nothing());
         if (_stopped || answer.Status != 200)
         {
             return false;

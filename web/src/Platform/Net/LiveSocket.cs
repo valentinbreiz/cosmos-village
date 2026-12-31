@@ -4,32 +4,6 @@ using Transpose.Core;
 
 namespace Village;
 
-public sealed partial class LivePlace
-{
-    [Template("({ map: {map}, x: {x}, y: {y}, f: {f} })")] public static extern LivePlace Of(string? map, double x, double y, double f);
-}
-
-internal sealed partial class LiveStep
-{
-    [Template("({ x: {x}, y: {y}, f: {f} })")] public static extern LiveStep Of(double x, double y, double f);
-}
-
-public sealed partial class LivePerson
-{
-    [Template("({ userId: {userId}, name: {name}, avatarUrl: {avatarUrl}, x: {x}, y: {y}, facing: {facing}, buildingId: null, seat: {seat}, worn: {worn}, small: {small}, ghost: {ghost} })")]
-    public static extern LivePerson Of(string userId, string name, string avatarUrl, double x, double y, double facing, Rows<object>? seat, Outfit worn, double small, bool ghost);
-}
-
-internal sealed partial class LiveSent
-{
-    /// <summary>A step.</summary>
-    [Template("({ t: \"move\", x: {x}, y: {y}, f: {f} })")] public static extern object Move(double x, double y, double f);
-    /// <summary>That kind of question, about whatever `more` has.</summary>
-    [Template("({ t: {t}, ...{more} })")] public static extern object About(string t, object? more);
-    /// <summary>And its number, which its answer carries.</summary>
-    [Template("({ ...{asked}, n: {n} })")] public static extern object Numbered(object asked, int n);
-}
-
 /// <summary>The connection itself, as the browser has it.</summary>
 [External, Name("WebSocket")]
 internal sealed class LiveSocket

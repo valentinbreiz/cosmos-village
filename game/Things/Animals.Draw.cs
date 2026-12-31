@@ -94,8 +94,8 @@ public static partial class Animals
         }
 
         string way = WayOf(one, kind, state);
-        string named = Js.Field<string>(kind.Poses, doing) ?? (goes ? Js.Field<string>(kind.Poses, "go") : null) ?? Raw.Sure(Js.Field<string>(kind.Poses, "rest"));
-        AnimalSeen seen = new AnimalSeen(state.At[0], state.At[1], high, doing, state.Part, way, Raw.Put(Raw.Put(named, "{look}", one.Look), "{way}", way));
+        string named = Js.Field<string>(kind.Poses, doing) ?? (goes ? Js.Field<string>(kind.Poses, "go") : null) ?? Js.Sure(Js.Field<string>(kind.Poses, "rest"));
+        AnimalSeen seen = new AnimalSeen(state.At[0], state.At[1], high, doing, state.Part, way, Js.Put(Js.Put(named, "{look}", one.Look), "{way}", way));
         AnimalScript? script = s_scripts.Get(one.Kind);
         if (script != null)
         {
@@ -110,7 +110,7 @@ public static partial class Animals
     /// <summary>How high on the map the top of its picture is, in tiles: what it says is read over that.</summary>
     public static double TopOf(AnimalSeen seen)
     {
-        AnimalPose pose = Raw.Sure(PoseOf(seen));
+        AnimalPose pose = Js.Sure(PoseOf(seen));
         return seen.Y + Foot - seen.High - ((pose.Size[1] - pose.Box[1]) / s_grid);
     }
 

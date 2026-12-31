@@ -54,7 +54,7 @@ public sealed partial class Live
         }
 
         int n = ++_spoken;
-        if (!Send(new LiveSent { T = "speak", N = n, Who = who, Text = NetPage.Slice(Js.As<string>(text), 0, SpokenLength) }))
+        if (!Send(new LiveSent { T = "speak", N = n, Who = who, Text = Js.Slice(Js.As<string>(text), 0, SpokenLength) }))
         {
             waiting.Source.TrySetResult(null);
             return waiting.Source.Task;

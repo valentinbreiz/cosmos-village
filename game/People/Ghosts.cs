@@ -269,7 +269,7 @@ public static partial class Ghosts
             ghost.Rest = 0;
         }
 
-        double x = Sure(ghost.X), y = Sure(ghost.Y);
+        double x = Js.Sure(ghost.X), y = Js.Sure(ghost.Y);
         double dx = ghost.ToX - x, dy = ghost.ToY - y;
         double far = Js.Hypot(dx, dy);
         if (far < 0.3)
@@ -344,7 +344,7 @@ public static partial class Ghosts
             return null;
         }
 
-        return Spot.Of(Sure(ghost.X), Sure(ghost.Y));
+        return Spot.Of(Js.Sure(ghost.X), Js.Sure(ghost.Y));
     }
 
     /// <summary>That member has no heart left, or has one again, in `wait` ms: once they have eaten.</summary>
@@ -429,7 +429,7 @@ public static partial class Ghosts
         if (one.X != null && seconds > 0)
         {
             // How fast they go, for the hem to float after them. A door is no speed
-            double gone = x - Sure(one.X);
+            double gone = x - Js.Sure(one.X);
             double pace = seconds < 0.25 && Math.Abs(gone) < 1 ? gone / seconds : 0;
             one.Vx += (pace - one.Vx) * Math.Min(1, seconds * 8);
         }
@@ -475,19 +475,19 @@ public static partial class Ghosts
             }
 
             // No leap after a while without a picture (the page was hidden)
-            double seconds = ghost.Seen == null ? 0 : Math.Min(0.05, Math.Max(0, (at - Sure(ghost.Seen)) / 1000));
+            double seconds = ghost.Seen == null ? 0 : Math.Min(0.05, Math.Max(0, (at - Js.Sure(ghost.Seen)) / 1000));
             ghost.Seen = at;
             Fly(ghost, area, seconds, at, random);
             flying.Add(ghost);
         }
 
         // The one further down is nearer: drawn last
-        flying.Sort((a, b) => Sure(a.Y) - Sure(b.Y));
+        flying.Sort((a, b) => Js.Sure(a.Y) - Js.Sure(b.Y));
         double unit = px / Grid, ratio = ctx.Ratio();
         for (int i = 0; i < flying.Count; i++)
         {
             Ghost ghost = flying[i];
-            double x = ((Sure(ghost.X) + MiddleX) * px) - cameraX, y = ((Sure(ghost.Y) + MiddleY) * px) - cameraY;
+            double x = ((Js.Sure(ghost.X) + MiddleX) * px) - cameraX, y = ((Js.Sure(ghost.Y) + MiddleY) * px) - cameraY;
             Texture? texture = ghost.Picture != "" ? load(ghost.Picture) : null;
             double shown = Shown(ghost, at);
             ctx.Save();

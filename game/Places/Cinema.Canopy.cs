@@ -81,7 +81,7 @@ public static partial class Cinema
     /// <summary>A title in the letters the canopy has. What it has no letter for is a space.</summary>
     public static string Letters(object title)
     {
-        return Tidy(Js.Letters(Capitals(title)).Map(letter => s_letters.Has(letter) ? letter : " ").Join(""));
+        return Titles.Tidy(Js.Letters(Titles.Capitals(title)).Map(letter => s_letters.Has(letter) ? letter : " ").Join(""));
     }
 
     /// <summary>Once the engine drew a building: what plays, on the canopy of the cinema, whose picture is at x and y.</summary>

@@ -23,7 +23,7 @@ namespace Village;
 ///     is the chat's to do, and a second renewal would sign it out
 ///
 /// This half reads and keeps the session. Account.Asks.cs has the requests.
-/// What a browser and a console each do their own way is in Own.
+/// What a browser and a console each do their own way is in AccountRules.
 /// </summary>
 public static partial class Account
 {
@@ -70,7 +70,7 @@ public static partial class Account
             return null;
         }
 
-        return url.Origin + Own.WithoutLastSlashes(url.Pathname);
+        return url.Origin + AccountRules.WithoutLastSlashes(url.Pathname);
     }
 
     /// <summary>The three things taken from a session as it is stored, or null when one of them is not what it should be.</summary>
@@ -88,7 +88,7 @@ public static partial class Account
         }
 
         string userId = Js.As<string>(session.UserId);
-        if (userId.Length > 255 || !Own.IsUserId(userId))
+        if (userId.Length > 255 || !AccountRules.IsUserId(userId))
         {
             return null;
         }
@@ -99,7 +99,7 @@ public static partial class Account
         }
 
         string accessToken = Js.As<string>(session.AccessToken);
-        if (!Own.IsToken(accessToken))
+        if (!AccountRules.IsToken(accessToken))
         {
             return null;
         }
@@ -161,7 +161,7 @@ public static partial class Account
         string name = Clean(displayName);
         if (name == "")
         {
-            name = Clean(Js.Split(NetPage.From(Js.TextOf(userId), 1), ":")[0]);
+            name = Clean(Js.Split(Js.From(Js.TextOf(userId), 1), ":")[0]);
         }
 
         return CutTo(name == "" ? "?" : name, NameLength);
@@ -176,13 +176,13 @@ public static partial class Account
     private static string Clean(object? value)
     {
         string text = Js.IsString(value) ? Js.As<string>(value) : "";
-        return NetPage.Trim(Own.Plain(text));
+        return Js.Trim(AccountRules.Plain(text));
     }
 
     private static string CutTo(string text, double length)
     {
         Rows<string> letters = Js.Letters(text);
-        return letters.Count <= length ? text : NetPage.TrimEnd(letters.Slice(0, Js.Int(length - 1)).Join("")) + "…";
+        return letters.Count <= length ? text : Js.TrimEnd(letters.Slice(0, Js.Int(length - 1)).Join("")) + "…";
     }
 
     /// <summary>
@@ -191,7 +191,7 @@ public static partial class Account
     /// </summary>
     public static string? AccountNamed(object? typed)
     {
-        Rows<string?>? named = Own.Named(NetPage.Lower(NetPage.Trim(Js.TextOf(typed))));
+        Rows<string?>? named = AccountRules.Named(Js.Lower(Js.Trim(Js.TextOf(typed))));
         return named != null && (named[1] ?? Server) == Server ? named[0] : null;
     }
 }

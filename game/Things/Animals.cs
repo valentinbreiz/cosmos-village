@@ -20,12 +20,12 @@ public static partial class Animals
     private const double Stands = 2;
 
     private static double s_grid = 16;
-    private static object s_kinds = Raw.Nothing(), s_poses = Raw.Nothing();
+    private static object s_kinds = Js.Nothing(), s_poses = Js.Nothing();
     private static Table<string, Animal> s_every = new Table<string, Animal>();
     private static Table<string, Rows<Animal>> s_byMap = new Table<string, Rows<Animal>>();
     /// <summary>Animal -> how many meals the player gave it.</summary>
-    private static object s_mine = Raw.Nothing();
-    private static object s_acts = Raw.Nothing(), s_fed = Raw.Nothing();
+    private static object s_mine = Js.Nothing();
+    private static object s_acts = Js.Nothing(), s_fed = Js.Nothing();
     /// <summary>How far the server's clock is from the page's, in seconds.</summary>
     private static double s_ahead;
     private static readonly Table<string, AnimalScript> s_scripts = new Table<string, AnimalScript>();
@@ -35,7 +35,7 @@ public static partial class Animals
     private static Rows<Rows<Dab>> StrokesOf(AnimalPose pose)
     {
         Rows<Rows<Dab>> made = new Rows<Rows<Dab>>();
-        Rows<Rows<string>> frames = Raw.Sure(pose.Frames);
+        Rows<Rows<string>> frames = Js.Sure(pose.Frames);
         for (int n = 0; n < frames.Count; n++)
         {
             Rows<Dab> strokes = new Rows<Dab>();
@@ -44,17 +44,17 @@ public static partial class Animals
                 string row = frames[n][y];
                 for (int x = 0; x < row.Length;)
                 {
-                    string ink = Raw.LetterAt(row, x);
+                    string ink = Js.LetterAt(row, x);
                     int from = x;
                     do
                     {
                         x++;
                     }
-                    while (x < row.Length && Raw.LetterAt(row, x) == ink);
+                    while (x < row.Length && Js.LetterAt(row, x) == ink);
 
                     if (ink != ".")
                     {
-                        strokes.Add(new Dab(from, y, x - from, 1, "#" + Js.TextOf(Js.Field<string>(Raw.Sure(pose.Inks), ink))));
+                        strokes.Add(new Dab(from, y, x - from, 1, "#" + Js.TextOf(Js.Field<string>(Js.Sure(pose.Inks), ink))));
                     }
                 }
             }
@@ -69,13 +69,13 @@ public static partial class Animals
     public static void KnowAnimals(AnimalBook? said)
     {
         s_grid = Js.As<double?>(said?.Tile) ?? 16;
-        s_kinds = said?.Kinds ?? Raw.Nothing();
-        s_poses = Raw.Nothing();
-        object poses = said?.Poses ?? Raw.Nothing();
+        s_kinds = said?.Kinds ?? Js.Nothing();
+        s_poses = Js.Nothing();
+        object poses = said?.Poses ?? Js.Nothing();
         Rows<string> names = Js.Keys(poses);
         for (int i = 0; i < names.Count; i++)
         {
-            AnimalPose pose = Raw.Sure(Js.Field<AnimalPose>(poses, names[i]));
+            AnimalPose pose = Js.Sure(Js.Field<AnimalPose>(poses, names[i]));
             if (pose.Frames != null)
             {
                 pose = Js.Copy(pose);
@@ -163,30 +163,30 @@ public static partial class Animals
         AnimalNews news = Js.As<AnimalNews>(said);
         if (Js.IsFinite(news.Now))
         {
-            s_ahead = Raw.Sure(news.Now) - at;
+            s_ahead = Js.Sure(news.Now) - at;
         }
 
         if (Js.Truthy(news.Acts))
         {
-            s_acts = Raw.Both(Others(s_acts, news), news.Acts);
+            s_acts = Js.Both(Others(s_acts, news), news.Acts);
         }
 
         if (Js.Truthy(news.Fed))
         {
-            s_fed = Raw.Both(Others(s_fed, news), news.Fed);
+            s_fed = Js.Both(Others(s_fed, news), news.Fed);
         }
 
         if (Js.Truthy(news.Mine))
         {
-            s_mine = Raw.Sure(news.Mine);
+            s_mine = Js.Sure(news.Mine);
         }
     }
 
     /// <summary>Of those, the ones of the maps nothing was said of.</summary>
     private static object Others(object some, AnimalNews news)
     {
-        object kept = Raw.Nothing();
-        if (!Raw.IsSaid(news.Map))
+        object kept = Js.Nothing();
+        if (!Js.IsSaid(news.Map))
         {
             return kept;
         }
@@ -211,7 +211,7 @@ public static partial class Animals
 
     public static Animal? AnimalOf(string id) => s_every.Get(id);
 
-    public static AnimalKind KindOf(Animal one) => Raw.Sure(Js.Field<AnimalKind>(s_kinds, one.Kind));
+    public static AnimalKind KindOf(Animal one) => Js.Sure(Js.Field<AnimalKind>(s_kinds, one.Kind));
 
     // --- where it is: the same rules as live.py, Animals, line by line ---
 

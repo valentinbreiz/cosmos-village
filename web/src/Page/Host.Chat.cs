@@ -329,7 +329,7 @@ public sealed partial class Host
         string text = _chatInput.value;
         HostRoom? target = _room;
         HeldPicture? picture = _held != null && _held.Sending == null ? _held : null;
-        if (target == null || !(picture != null || NetPage.Trim(text) != ""))
+        if (target == null || !(picture != null || Js.Trim(text) != ""))
         {
             return;
         }

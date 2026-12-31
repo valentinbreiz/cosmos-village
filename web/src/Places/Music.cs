@@ -36,7 +36,7 @@ public static class Music
     /// <summary>The id of the video somebody pasted the address of, with or without its https://, or null.</summary>
     public static string? TrackOf(object? text)
     {
-        string words = text == null ? "" : NetPage.Trim(Js.TextOf(text));
+        string words = text == null ? "" : Js.Trim(Js.TextOf(text));
         if (words == "")
         {
             return null;

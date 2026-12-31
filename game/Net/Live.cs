@@ -303,7 +303,7 @@ public sealed partial class Live
         {
             if (step && _trail != null && _trail.Count < TrailLength)
             {
-                _trail.Add(LiveStep.Of(x, y, f));
+                _trail.Add(new LiveStep { X = x, Y = y, F = f });
             }
             else
             {

@@ -26,7 +26,7 @@ public sealed class AnimalKind
 {
     [Name("name")] public string Name = "";
     /// <summary>What it does -> the name of its picture, with {look} and {way} in it: a plain object.</summary>
-    [Name("poses")] public object Poses = Raw.Nothing();
+    [Name("poses")] public object Poses = Js.Nothing();
     [Name("ways")] public Rows<string>? Ways;
     /// <summary>"ground", "water", "air" or "wall".</summary>
     [Name("on")] public string On = "";
@@ -53,9 +53,9 @@ public sealed class AnimalKind
     [Name("steals")] public double Steals;
     [Name("reach")] public double Reach;
     /// <summary>What one does with it -> an AnimalDeed: a plain object.</summary>
-    [Name("deeds")] public object Deeds = Raw.Nothing();
+    [Name("deeds")] public object Deeds = Js.Nothing();
     /// <summary>What it does -> what is read of it: a plain object.</summary>
-    [Name("words")] public object Words = Raw.Nothing();
+    [Name("words")] public object Words = Js.Nothing();
 }
 
 /// <summary>What one does with an animal, as the page needs it.</summary>

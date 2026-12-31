@@ -57,7 +57,7 @@ public sealed partial class Engine
             if (definition != null && ResolveSprite(map, definition.Key) != null)
             {
                 ctx.GlobalAlpha = valid ? 0.68 : 0.35;
-                DrawDecoration(ctx, DrawJs.InHand(definition.Key, tileX, tileY, width, height, definition.PlacementLayer == "Surface" ? 5 : 0), map, px);
+                DrawDecoration(ctx, new Piece { DefinitionKey = definition.Key, X = tileX, Y = tileY, Width = width, Height = height, ZIndex = definition.PlacementLayer == "Surface" ? 5 : 0 }, map, px);
                 ctx.GlobalAlpha = 1;
             }
 

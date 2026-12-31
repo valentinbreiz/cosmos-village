@@ -65,8 +65,6 @@ internal static class NetPage
     [Template("globalThis.localStorage")] public static extern SiteStorage Storage();
     [Template("navigator")] public static extern BrowserSeen Browser();
 
-    /// <summary>{}: a plain object with nothing in it.</summary>
-    [Template("({})")] public static extern T Nothing<T>();
     /// <summary>`===`, for what the network says, whose type is not known.</summary>
     [Template("({a} === {b})")] public static extern bool Same(object? a, object? b);
     /// <summary>Whether that is undefined: null is not.</summary>
@@ -77,15 +75,7 @@ internal static class NetPage
     /// <summary>A field by a name C# has no word for, of something that may not be there.</summary>
     [Template("{item}?.[{key}]")] public static extern object? Of(object? item, string key);
 
-    [Template("{text}.trim()")] public static extern string Trim(string text);
-    [Template("{text}.trimEnd()")] public static extern string TrimEnd(string text);
-    [Template("{text}.toLowerCase()")] public static extern string Lower(string text);
-    [Template("{text}.slice({from})")] public static extern string From(string text, int from);
-    [Template("{text}.slice({from}, {to})")] public static extern string Slice(string text, int from, int to);
     [Template("{text}.replace({what}, {with})")] public static extern string Replace(string text, es5.RegExp what, string with);
-    [Template("{text}.includes({part})")] public static extern bool Holds(string text, string part);
-    /// <summary>One unit of a text, as text[at].</summary>
-    [Template("{text}[{at}]")] public static extern string LetterAt(string text, int at);
     [Template("{text}.normalize()")] public static extern string Normal(string text);
     [Template("{text}.toWellFormed()")] public static extern string WellFormed(string text);
     [Template("({x}).toString(36)")] public static extern string Base36(double x);

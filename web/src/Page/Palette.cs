@@ -308,10 +308,10 @@ public sealed partial class Palette
     /// <summary>The pieces to choose from: what is typed is looked for everywhere.</summary>
     private Rows<Choice> Found()
     {
-        string words = NetPage.Lower(NetPage.Trim(_search.value)), kind = _kind.value;
+        string words = Js.Lower(Js.Trim(_search.value)), kind = _kind.value;
         Rows<Choice> all = _lots.Copy();
         all.AddAll(_catalog);
-        return all.Where(piece => words != "" ? NetPage.Holds(NetPage.Lower(piece.Name), words) : kind == Every || piece.Category == kind);
+        return all.Where(piece => words != "" ? Js.Holds(Js.Lower(piece.Name), words) : kind == Every || piece.Category == kind);
     }
 
     private void List()

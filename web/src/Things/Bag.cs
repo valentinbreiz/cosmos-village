@@ -398,7 +398,7 @@ public sealed class BagKeeper
         if (made != null)
         {
             string name = Items.KindOf(made)?.Name ?? "";
-            return new Doable("Make a " + NetPage.Lower(name), BagQuestion.Make(made));
+            return new Doable("Make a " + Js.Lower(name), BagQuestion.Make(made));
         }
 
         // What is held for it, or done somewhere, is done from the hand
@@ -674,7 +674,7 @@ public sealed class BagKeeper
             return;
         }
 
-        string key = NetPage.Lower(e.key);
+        string key = Js.Lower(e.key);
         if (key == OpenKey)
         {
             Turn();
@@ -745,7 +745,7 @@ public sealed class BagKeeper
     public void Tell(object? said)
     {
         BagSaid mine = Js.As<BagSaid?>(said) ?? new BagSaid();
-        object has = mine.Bag ?? Plain.Empty();
+        object has = mine.Bag ?? Js.Nothing();
         Rows<string> keys = Js.Keys(has);
         _bag = new Table<string, double>();
         for (int i = 0; i < keys.Count; i++)

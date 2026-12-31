@@ -190,7 +190,7 @@ public sealed partial class Neighbours
     /// <summary>Those parcels are somebody's, without a name.</summary>
     private static object Unnamed(Rows<string> ids)
     {
-        object owners = NetPage.Nothing<object>();
+        object owners = Js.Nothing();
         for (int i = 0; i < ids.Count; i++)
         {
             Js.SetField(owners, ids[i], "");

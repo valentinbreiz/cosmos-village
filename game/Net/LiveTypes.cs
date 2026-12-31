@@ -5,17 +5,19 @@ namespace Village;
 
 /// <summary>Where the player stands: a map, a place on it, and the way they look.</summary>
 [ObjectLiteral]
-public sealed partial class LivePlace
+public sealed class LivePlace
 {
     [Name("map")] public string? Map;
     [Name("x")] public double X;
     [Name("y")] public double Y;
     [Name("f")] public double F;
+
+    public static LivePlace Of(string? map, double x, double y, double f) => new LivePlace { Map = map, X = x, Y = y, F = f };
 }
 
 /// <summary>A step made while the server was being told where.</summary>
 [ObjectLiteral]
-internal sealed partial class LiveStep
+internal sealed class LiveStep
 {
     [Name("x")] public double X;
     [Name("y")] public double Y;
@@ -24,7 +26,7 @@ internal sealed partial class LiveStep
 
 /// <summary>Somebody else on the map, as the engine and the panels draw them. A plain object: an engine's Presence is a part of it.</summary>
 [ObjectLiteral]
-public sealed partial class LivePerson
+public sealed class LivePerson
 {
     [Name("userId")] public string UserId = "";
     [Name("name")] public string Name = "";
@@ -185,7 +187,7 @@ public sealed class LiveHandlers
 
 /// <summary>What the page sends, as live.py takes it: only the keys that are set are there, in the order they are set.</summary>
 [ObjectLiteral]
-internal sealed partial class LiveSent
+internal sealed class LiveSent
 {
     [Name("t")] public string T = "";
     /// <summary>The OpenID token, which proves a name and opens nothing. In the hello alone.</summary>
@@ -203,6 +205,15 @@ internal sealed partial class LiveSent
     [Name("do")] public string? Do;
     [Name("k")] public object? K;
     [Name("seconds")] public double? Seconds;
+
+    /// <summary>A step.</summary>
+    public static object Move(double x, double y, double f) => new LiveSent { T = "move", X = x, Y = y, F = f };
+
+    /// <summary>That kind of question, about whatever `more` has.</summary>
+    public static object About(string kind, object? more) => Js.Both(new LiveSent { T = kind }, more);
+
+    /// <summary>And its number, which its answer carries.</summary>
+    public static object Numbered(object asked, int n) => Js.Both(asked, new LiveSent { N = n });
 }
 
 /// <summary>What the server says. Nothing in it is sure: each part is looked at before it is used.</summary>

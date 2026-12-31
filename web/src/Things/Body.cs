@@ -387,7 +387,7 @@ public sealed class BodyKeeper
         bool wasEmpty = _now != null && _now.Food == 0, wasGhost = _now != null && _now.Hearts == 0;
         BodySaid? now = Js.As<BodySaid?>(said);
         _now = now != null && Js.IsInteger(now.Food) && Js.IsInteger(now.Hearts)
-            ? new Being(Js.As<double>(now.Food), Js.As<double>(now.Hearts), now.Done ?? Plain.Empty())
+            ? new Being(Js.As<double>(now.Food), Js.As<double>(now.Hearts), now.Done ?? Js.Nothing())
             : null;
         bool isEmpty = _now != null && _now.Food == 0, isGhost = _now != null && _now.Hearts == 0;
         if (isEmpty != wasEmpty)

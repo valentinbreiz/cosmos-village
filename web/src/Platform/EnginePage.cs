@@ -1,6 +1,7 @@
 using System;
 using Transpose;
 using Transpose.Core;
+using Dom = Transpose.Core.dom;
 
 namespace Village;
 
@@ -80,15 +81,15 @@ internal static class EnginePage
     [Template("{canvas}.parentElement")] public static extern object? ParentOf(Surface canvas);
     [Template("{host}.querySelector({selector})")] public static extern HudPiece? Find(object host, string selector);
 
+    /// <summary>Whether whoever is there asked for less movement. It is asked once and stays right: `Matches` follows their system.</summary>
+    [Template("(typeof matchMedia === \"function\" ? matchMedia(\"(prefers-reduced-motion: reduce)\") : { matches: false })")]
+    public static extern WorldQuery LessMovement();
+
     /// <summary>The definitions of a tileset. The page is where engine/village.js has "../": the site's own directory.</summary>
     [Template("fetch(new URL(\"tilesets/\" + encodeURIComponent({key}) + \".json\", document.baseURI), { cache: \"no-cache\" })")]
     public static extern es5.Promise<Reply> FetchTileset(string key);
     /// <summary>The whole address of something the scene or a tileset names from that directory.</summary>
     [Template("new URL({address}, document.baseURI).href")] public static extern string AddressOf(string address);
-
-    [Template("{text}.toLowerCase()")] public static extern string Lower(string text);
-    /// <summary>A number, or that one when it is 0 or none: Number(x) || otherwise.</summary>
-    [Template("(Number({x}) || {otherwise})")] public static extern double NumberOr(double x, double otherwise);
 }
 
 /// <summary>A key, down or up: KeyboardEvent.</summary>
@@ -128,4 +129,30 @@ public sealed class WheelEvent
     /// <summary>1 when it counts in lines.</summary>
     [Name("deltaMode")] public extern double DeltaMode { get; }
     [Name("preventDefault")] public extern void PreventDefault();
+}
+
+/// <summary>A question asked to the page about the screen: MediaQueryList.</summary>
+[External, Name("Object")]
+internal sealed class WorldQuery
+{
+    private extern WorldQuery();
+    [Name("matches")] public extern bool Matches { get; }
+}
+
+public static partial class Tiles
+{
+    [Template("({element} instanceof HTMLElement)")] private static extern bool IsElement(object? element);
+
+    /// <summary>Whether one writes in that: the keys are then not for the game.</summary>
+    public static bool IsTextInput(object? element)
+    {
+        if (!IsElement(element))
+        {
+            return false;
+        }
+
+        Dom.HTMLElement there = Js.As<Dom.HTMLElement>(element);
+        string tag = there.tagName.ToLower();
+        return tag == "input" || tag == "textarea" || tag == "select" || there.isContentEditable;
+    }
 }

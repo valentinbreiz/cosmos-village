@@ -102,9 +102,6 @@ public sealed partial class Arcade
     [Template("{words}.normalize(\"NFKD\").toLowerCase().replace({signs}, \"\")")]
     private static extern string Bare(string words, es5.RegExp signs);
 
-    [Template("{text}.split(/\\s+/)")]
-    private static extern Rows<string> Words(string text);
-
     private static readonly es5.RegExp s_signs = new es5.RegExp("[^\\p{L}\\p{N}\\s]", "gu");
 
     /// <summary>The games as one looks for them: by title, whatever sign it begins with.</summary>
@@ -120,7 +117,7 @@ public sealed partial class Arcade
     public static bool Meant(Rows<string> game, string typed)
     {
         string said = Plain(Js.TextOf(game[1]) + " " + Js.TextOf(game[2]));
-        return Words(Plain(typed)).All(word => NetPage.Holds(said, word));
+        return Js.Words(Plain(typed)).All(word => Js.Holds(said, word));
     }
 
     /// <summary>Where an arrow leads from the game `at`, among `count` in rows of `columns`.</summary>

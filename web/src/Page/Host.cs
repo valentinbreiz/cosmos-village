@@ -52,7 +52,7 @@ public sealed partial class Host : IEngineHost
     /// <summary>The connection to the live server.</summary>
     private Live? _live;
     /// <summary>Map id -> LiveRoom, as the live server lists them: a plain object.</summary>
-    private object _rooms = NetPage.Nothing<object>();
+    private object _rooms = Js.Nothing();
 
     /// <summary>The village as its members make it, on the maps and on the engine.</summary>
     private Neighbours _near = null;

@@ -57,11 +57,11 @@ public static partial class Weather
 
         WorldSheet made = Keep(name, (reach * 2) + 1, (reach * 2) + 1);
         Canvas ctx = made.Ctx;
-        Rows<double> light = WorldPage.There(s_lights.Get(colour));
+        Rows<double> light = Js.Sure(s_lights.Get(colour));
         ctx.GlobalCompositeOperation = "lighter";
         for (int ring = 0; ring < RingCount; ring++)
         {
-            double across = Js.Round(reach * Power(1 - (ring / 16.0), 1.15)), down = Js.Round(across * 0.82);
+            double across = Js.Round(reach * Js.Power(1 - (ring / 16.0), 1.15)), down = Js.Round(across * 0.82);
             ctx.FillStyle = Rgb(light[0] * (1.0 / RingCount), light[1] * (1.0 / RingCount), light[2] * (1.0 / RingCount));
             FillOval(ctx, reach, reach, across, down);
         }
@@ -74,7 +74,7 @@ public static partial class Weather
     {
         for (double row = -down; row <= down; row++)
         {
-            double half = Js.Round(across * Math.Sqrt(1 - Power(row / (down + 0.5), 2)));
+            double half = Js.Round(across * Math.Sqrt(1 - Js.Power(row / (down + 0.5), 2)));
             ctx.FillRect(x - half, y + row, (half * 2) + 1, 1);
         }
     }
@@ -165,7 +165,7 @@ public static partial class Weather
         Rows<string> keys = Js.Keys(lamps);
         for (int i = 0; i < keys.Count; i++)
         {
-            Lamp lamp = WorldPage.Field<Lamp>(lamps, keys[i]);
+            Lamp lamp = Js.SureField<Lamp>(lamps, keys[i]);
             for (int n = 0; n < lamp.At.Count; n++)
             {
                 Rows<object> one = lamp.At[n];
@@ -200,7 +200,7 @@ public static partial class Weather
             string key = Js.As<string>(one[0]);
             if (Js.Field<Lamp>(lamps, key) != null)
             {
-                Rows<double> size = WorldPage.Field<Rows<double>>(forest.Sizes, key);
+                Rows<double> size = Js.SureField<Rows<double>>(forest.Sizes, key);
                 double x = Js.As<double>(one[1]), y = Js.As<double>(one[2]), width = size[0], height = size[1];
                 rooted.Add(Lit.Of(key, x, y, width, height));
             }
@@ -316,7 +316,7 @@ public static partial class Weather
                 paint.GlobalCompositeOperation = "source-over";
                 paint.DrawImage(sprite.Image, sprite.Sx + left, sprite.Sy + top, wide, high, left, top, wide, high);
                 paint.GlobalCompositeOperation = "color";
-                paint.FillStyle = RgbOf(s_glass.Get(colour) ?? WorldPage.There(s_lights.Get(colour)));
+                paint.FillStyle = RgbOf(s_glass.Get(colour) ?? Js.Sure(s_lights.Get(colour)));
                 paint.FillRect(left, top, wide, high);
                 paint.GlobalCompositeOperation = "soft-light";
                 paint.FillStyle = "#fff2c8";
@@ -402,7 +402,7 @@ public static partial class Weather
         for (int i = 0; i < all.Count; i++)
         {
             Lit item = all[i];
-            Lamp lamp = WorldPage.Field<Lamp>(lamps, item.DefinitionKey);
+            Lamp lamp = Js.SureField<Lamp>(lamps, item.DefinitionKey);
             Rows<double> size = lamp.Size;
             double x = (item.X * Grid) + ((item.Width - size[0]) * Grid / 2) - window.Left, y = ((item.Y + item.Height - size[1]) * Grid) - window.Top;
             for (int n = 0; n < lamp.At.Count; n++)

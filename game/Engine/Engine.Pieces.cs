@@ -156,7 +156,7 @@ public sealed partial class Engine
         // There is one, since it gave the sprite
         Tileset tileset = Js.As<Tileset>(_tilesets.Get(map.TilesetKey));
 
-        Frames? frames = DrawJs.For<Frames>(tileset.Frames, key);
+        Frames? frames = Js.FieldOf<Frames>(tileset.Frames, key);
         if (frames != null)
         {
             double tile = sprite.Sw / sprite.TilesWide;
@@ -164,7 +164,7 @@ public sealed partial class Engine
             sprite.Sy = frames.Y * tile;
         }
 
-        Sway? sway = DrawJs.For<Sway>(tileset.Sway, key);
+        Sway? sway = Js.FieldOf<Sway>(tileset.Sway, key);
         if (sway != null && Wind.DrawSwaying(ctx, sprite, x, y, width, height, sway,
             here && map.MapKind != "Interior" ? Wind.Blow(Js.Now(), item.X, item.Y) : 0))
         {
@@ -177,14 +177,17 @@ public sealed partial class Engine
             return;
         }
 
-        Rows<Rows<Rows<object>>>? panes = DrawJs.For<Rows<Rows<Rows<object>>>>(tileset.Panes, key);
+        Rows<Rows<Rows<object>>>? panes = Js.FieldOf<Rows<Rows<Rows<object>>>>(tileset.Panes, key);
         if (panes != null)
         {
-            Weather.DrawPanes(ctx, panes, DrawJs.PaneId(item.Id, item.X, item.Y), sprite, x, y, px, cameraX, cameraY);
+            Weather.DrawPanes(ctx, panes, PaneIdOf(item), sprite, x, y, px, cameraX, cameraY);
         }
 
         Cinema.DrawCurtain(ctx, key, x, y, px, Js.Now());
     }
+
+    /// <summary>What says which panes of a house are lit. One in hand has no id yet: all of those are lit alike.</summary>
+    private static string PaneIdOf(Piece item) => item.Id == null ? "NaN" : item.Id + Js.Text(item.X) + Js.Text(item.Y);
 
     /// <summary>A piece without a picture in the tileset: its own texture, a round tree, or a box of its colour.</summary>
     private void DrawPlainDecoration(Canvas ctx, Piece item, double px)
@@ -262,7 +265,7 @@ public sealed partial class Engine
         {
             image = Surface.Offscreen(Walls.RoomWallSize, Walls.RoomWallSize + Walls.RoomWallRise);
             Walls.RenderRoomWall(image.Pen(), Js.As<Photo>(texture.Image), wallSet.OriginX, wallSet.OriginY,
-                Walls.MaskForFrame(frame), DrawJs.Or(wallSet.TopColor, "#f5f5f3"));
+                Walls.MaskForFrame(frame), Js.Or(wallSet.TopColor, "#f5f5f3"));
             rendered.Set(frame, image);
         }
 
@@ -282,9 +285,9 @@ public sealed partial class Engine
         ctx.Save();
         ctx.FillStyle = "rgba(6, 14, 16, 0.24)";
         ctx.FillRect(x + (left * px), y + (0.3 * px), (right - left) * px, 0.7 * px);
-        ctx.FillStyle = wallSet == null ? "#758782" : DrawJs.Or(wallSet.FaceColor, "#758782");
+        ctx.FillStyle = wallSet == null ? "#758782" : Js.Or(wallSet.FaceColor, "#758782");
         ctx.FillRect(x + (left * px), y + (top * px), (right - left) * px, (bottom - top + 0.25) * px);
-        ctx.FillStyle = wallSet == null ? "#c9d5cf" : DrawJs.Or(wallSet.TopColor, "#c9d5cf");
+        ctx.FillStyle = wallSet == null ? "#c9d5cf" : Js.Or(wallSet.TopColor, "#c9d5cf");
         ctx.FillRect(x + (left * px), y + ((top - 0.18) * px), (right - left) * px, (bottom - top) * px);
         if ((mask & 16) == 0)
         {
@@ -312,7 +315,7 @@ public sealed partial class Engine
         {
             string key = building.SpriteKey;
             Tileset tileset = Js.As<Tileset>(_tilesets.Get(map.TilesetKey));
-            Frames? frames = DrawJs.For<Frames>(tileset.Frames, key);
+            Frames? frames = Js.FieldOf<Frames>(tileset.Frames, key);
             if (frames != null)
             {
                 sprite.Sx = (frames.X + (Math.Floor(Js.Now() / frames.Ms) % frames.Count * frames.Step)) * sprite.Sw / sprite.TilesWide;
@@ -322,7 +325,7 @@ public sealed partial class Engine
             y = ((building.Y + building.Height - sprite.TilesHigh) * px) - cameraY;
             if (_currentMapId == map.Id)
             {
-                Rows<Rows<Rows<object>>>? panes = DrawJs.For<Rows<Rows<Rows<object>>>>(tileset.Panes, key);
+                Rows<Rows<Rows<object>>>? panes = Js.FieldOf<Rows<Rows<Rows<object>>>>(tileset.Panes, key);
                 if (panes != null)
                 {
                     Weather.DrawPanes(ctx, panes, building.Id, sprite, x, y, px, cameraX, cameraY);

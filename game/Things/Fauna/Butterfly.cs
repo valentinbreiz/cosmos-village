@@ -66,11 +66,11 @@ internal sealed class Butterfly : AnimalScript
         for (int i = 0; i < ids.Count; i++)
         {
             string other = ids[i];
-            Flight was = Raw.Sure(_last.Get(other));
+            Flight was = Js.Sure(_last.Get(other));
             if (other != id && was.Perch >= 0 && Js.Hypot(was.X - x, was.Y - y) < Together)
             {
                 taken.Add(was.Perch);
-                before = before || (was.Perch == had && Raw.Before(other, id));
+                before = before || (was.Perch == had && Js.Before(other, id));
             }
         }
 

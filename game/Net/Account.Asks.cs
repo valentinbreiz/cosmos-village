@@ -33,7 +33,7 @@ public static partial class Account
     /// </summary>
     public static string? Thumbnail(string server, object? mxc, double width = PictureSize, double height = PictureSize, string method = "crop")
     {
-        Rows<string>? parts = Js.IsString(mxc) ? Own.PartsOf(Js.As<string>(mxc)) : null;
+        Rows<string>? parts = Js.IsString(mxc) ? AccountRules.PartsOf(Js.As<string>(mxc)) : null;
         if (parts == null)
         {
             return null;
@@ -46,7 +46,7 @@ public static partial class Account
     /// <summary>Where it hands out the thing itself, or null: `Thumbnail`'s rule.</summary>
     public static string? Original(string server, object? mxc)
     {
-        Rows<string>? parts = Js.IsString(mxc) ? Own.PartsOf(Js.As<string>(mxc)) : null;
+        Rows<string>? parts = Js.IsString(mxc) ? AccountRules.PartsOf(Js.As<string>(mxc)) : null;
         return parts == null ? null : server + "/_matrix/client/v1/media/download/" + parts[0] + "/" + parts[1];
     }
 
@@ -83,7 +83,7 @@ public static partial class Account
             }
 
             PastedFile blob = await response.Blob();
-            string type = NetPage.Lower(NetPage.Trim(Js.Split(blob.Type, ";")[0]));
+            string type = Js.Lower(Js.Trim(Js.Split(blob.Type, ";")[0]));
             if (!types.Has(type) || blob.Size == 0 || blob.Size > most)
             {
                 return null;
@@ -159,7 +159,7 @@ public static partial class Account
             return new Identity("refused");
         }
 
-        MatrixBody profile = NetPage.Nothing<MatrixBody>();
+        MatrixBody profile = Js.Nothing<MatrixBody>();
         try
         {
             HttpAnswer response = await Ask(session, client + "/profile/" + NetPage.Encoded(session.UserId), new HttpOptions { Signal = signal, Cache = "no-store" });
@@ -274,7 +274,7 @@ public static partial class Account
     /// </summary>
     public static async Task<bool> SignOut(Session session)
     {
-        MatrixAnswer answer = await Call(session, "v3/logout", "POST", NetPage.Nothing<object>());
+        MatrixAnswer answer = await Call(session, "v3/logout", "POST", Js.Nothing());
         return answer.Status == 200 || answer.Status == 401;
     }
 
@@ -286,9 +286,9 @@ public static partial class Account
     /// </summary>
     public static async Task<string?> OpenId(Session session)
     {
-        MatrixAnswer answer = await Call(session, "v3/user/" + NetPage.Encoded(session.UserId) + "/openid/request_token", "POST", NetPage.Nothing<object>());
+        MatrixAnswer answer = await Call(session, "v3/user/" + NetPage.Encoded(session.UserId) + "/openid/request_token", "POST", Js.Nothing());
         object? token = answer.Status == 200 ? answer.Body?.AccessToken : null;
-        return Js.IsString(token) && Own.IsOpenId(Js.As<string>(token)) ? Js.As<string>(token) : null;
+        return Js.IsString(token) && AccountRules.IsOpenId(Js.As<string>(token)) ? Js.As<string>(token) : null;
     }
 
     /// <summary>

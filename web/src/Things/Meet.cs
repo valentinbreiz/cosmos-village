@@ -105,7 +105,7 @@ public sealed class Meeting
         return why;
     }
 
-    private static string Why(string error) => Raw.Sure(s_notDone.Get(error));
+    private static string Why(string error) => Js.Sure(s_notDone.Get(error));
 
     private static Table<string, string> Does()
     {
@@ -190,7 +190,7 @@ public sealed class Meeting
         string doing = seen.Doing;
         bool quiet = IsQuiet(doing), hungry = Animals.IsHungry(one) && doing != "flee" && doing != "fled" && (!quiet || kind.Tempted);
         string does = Js.Field<string>(kind.Words, doing) ?? s_does.Get(doing) ?? Js.Field<string>(kind.Words, "rest") ?? "";
-        string wants = hungry ? Js.Field<string>(kind.Words, "hungry") ?? Raw.Sure(s_does.Get("hungry")) : "";
+        string wants = hungry ? Js.Field<string>(kind.Words, "hungry") ?? Js.Sure(s_does.Get("hungry")) : "";
         // Asleep, and what would get it up
         string line = quiet ? Joined(Rows.Of(does, wants)) : wants != "" ? wants : does;
         if (!_may())
@@ -200,9 +200,9 @@ public sealed class Meeting
 
         bool eats = Js.Has(kind.Deeds, "feed");
         string wary = Animals.IsWary(one) && eats ? "It does not know you yet." : "";
-        string likes = hungry && eats && !kind.Likes.Any(_has) ? "It likes: " + NetPage.Lower(kind.Likes.Map(_named).Join(", ")) + "." : "";
+        string likes = hungry && eats && !kind.Likes.Any(_has) ? "It likes: " + Js.Lower(kind.Likes.Map(_named).Join(", ")) + "." : "";
         // Or whoever holds its food out to it wonders why it does not come
-        string full = kind.Likes.Has(Raw.Sure(_held())) && !Animals.IsHungry(one) ? Why("fed") : "";
+        string full = kind.Likes.Has(Js.Sure(_held())) && !Animals.IsHungry(one) ? Why("fed") : "";
         return Joined(Rows.Of(line, wary, likes, full));
     }
 
@@ -251,7 +251,7 @@ public sealed class Meeting
         }
 
         // What it likes is held out to it: it comes then, instead of leaving
-        if (deed == "feed" && !kind.Likes.Has(Raw.Sure(_held())) && !await _hold(Raw.Sure(kind.Likes.Find(_has))))
+        if (deed == "feed" && !kind.Likes.Has(Js.Sure(_held())) && !await _hold(Js.Sure(kind.Likes.Find(_has))))
         {
             _say(Why("nothing"));
             return;
@@ -276,20 +276,20 @@ public sealed class Meeting
 
         bool failed = Js.Truthy(answer.Error);
         // A thief did not wait to be asked
-        if (failed && deed == "feed" && kind.Steals != 0 && !kind.Likes.Has(Raw.Sure(_held())))
+        if (failed && deed == "feed" && kind.Steals != 0 && !kind.Likes.Has(Js.Sure(_held())))
         {
             return;
         }
 
         if (failed)
         {
-            _say(s_notDone.Get(Raw.Sure(answer.Error)) ?? Why("unreachable"));
+            _say(s_notDone.Get(Js.Sure(answer.Error)) ?? Why("unreachable"));
             return;
         }
 
         if (Js.Truthy(answer.Got))
         {
-            _gained(Raw.Sure(answer.Got));
+            _gained(Js.Sure(answer.Got));
         }
     }
 
@@ -305,7 +305,7 @@ public sealed class Meeting
         Rows<string> all = Js.Keys(kind.Deeds);
         for (int i = 0; i < all.Count; i++)
         {
-            bool now = !quiet || Raw.Sure(Js.Field<AnimalDeed>(kind.Deeds, all[i])).Asleep;
+            bool now = !quiet || Js.Sure(Js.Field<AnimalDeed>(kind.Deeds, all[i])).Asleep;
             if (now && (all[i] == "feed" ? kind.Likes.Any(_has) && Animals.IsHungry(one) : !Animals.IsWary(one)))
             {
                 deeds.Add(all[i]);
@@ -355,7 +355,7 @@ public sealed class Meeting
         Rows<Dom.HTMLElement> buttons = new Rows<Dom.HTMLElement>();
         for (int n = 0; n < deeds.Count; n++)
         {
-            buttons.Add(ButtonOf(one, deeds[n], Raw.Sure(Js.Field<AnimalDeed>(kind.Deeds, deeds[n])).Label, n == 0));
+            buttons.Add(ButtonOf(one, deeds[n], Js.Sure(Js.Field<AnimalDeed>(kind.Deeds, deeds[n])).Label, n == 0));
         }
 
         Elements.Fill(_does, buttons);

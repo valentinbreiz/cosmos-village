@@ -118,14 +118,14 @@ public sealed partial class Neighbours
         string? by = Js.As<ToldBy>(flight).By;
         if (by != null && by != "")
         {
-            ShowDeed(ToldDeed.Throw(by, said.Key, said.To));
+            ShowDeed(new ToldDeed { Id = by, Do = "throw", Key = said.Key, To = Rows.Of(said.To) });
         }
     }
 
     /// <summary>Somebody reads that aloud.</summary>
     private void ShowRead(string userId, string text)
     {
-        ShowDeed(ToldDeed.Read(userId));
+        ShowDeed(new ToldDeed { Id = userId, Do = "read", Key = "book" });
         Voices.Recite(userId, text);
         Engine?.PushBubble(userId, text, "reads-" + NextUse());
     }

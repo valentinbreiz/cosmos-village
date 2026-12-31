@@ -539,7 +539,7 @@ public sealed class MusicPanel
     private async void Submit()
     {
         string? id = Music.TrackOf(_link.value);
-        if (NetPage.Trim(_link.value) == "")
+        if (Js.Trim(_link.value) == "")
         {
             return;
         }

@@ -114,11 +114,11 @@ public sealed partial class Engine
         }
 
         WallSet wallSet = Js.Copy(raw);
-        wallSet.TileSize = Math.Max(1, EnginePage.NumberOr(raw.TileSize, 16));
-        wallSet.Columns = Math.Max(1, EnginePage.NumberOr(raw.Columns, 8));
-        wallSet.Rows = Math.Max(1, EnginePage.NumberOr(raw.Rows, 7));
-        wallSet.OriginX = Math.Max(0, EnginePage.NumberOr(raw.OriginX, 0));
-        wallSet.OriginY = Math.Max(0, EnginePage.NumberOr(raw.OriginY, 0));
+        wallSet.TileSize = Math.Max(1, Js.NumberOr(raw.TileSize, 16));
+        wallSet.Columns = Math.Max(1, Js.NumberOr(raw.Columns, 8));
+        wallSet.Rows = Math.Max(1, Js.NumberOr(raw.Rows, 7));
+        wallSet.OriginX = Math.Max(0, Js.NumberOr(raw.OriginX, 0));
+        wallSet.OriginY = Math.Max(0, Js.NumberOr(raw.OriginY, 0));
         _wallSets.Set(raw.Key, wallSet);
         if (Js.Truthy(wallSet.ImageUrl))
         {
@@ -321,7 +321,7 @@ public sealed partial class Engine
     private void AddDecoration(Marks blocked, Map map, Piece decoration)
     {
         TileDefinition? definition = ResolveDefinition(map, decoration.DefinitionKey);
-        if (decoration.DefinitionKey != null && Js.Starts(EnginePage.Lower(decoration.DefinitionKey), "buildings."))
+        if (decoration.DefinitionKey != null && Js.Starts(Js.Lower(decoration.DefinitionKey), "buildings."))
         {
             if (definition == null || definition.Collision == null)
             {

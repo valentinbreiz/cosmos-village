@@ -20,7 +20,7 @@ internal sealed class ToldChanges
 
 /// <summary>Somebody does something with a thing, as the live server says it.</summary>
 [ObjectLiteral]
-internal sealed partial class ToldDeed
+internal sealed class ToldDeed
 {
     [Name("id")] public string Id = "";
     [Name("do")] public string Do = "";

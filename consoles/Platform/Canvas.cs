@@ -17,7 +17,9 @@ public abstract class Picture
 public sealed class Photo : Picture
 {
     private static int s_many;
-    internal Action? OnLoad, OnError;
+    /// <summary>The pictures that are in no file of the game (out of a package, or of the network), by the name they were given.</summary>
+    internal static readonly Table<string, byte[]> Unpacked = new Table<string, byte[]>();
+    private Action? _whenLoaded, _whenLost;
     /// <summary>The how manieth it is: they are asked for in that order.</summary>
     public readonly int Turn = ++s_many;
     /// <summary>Where it is from.</summary>
@@ -30,10 +32,30 @@ public sealed class Photo : Picture
     {
         WideOf = width;
         HighOf = height;
-        OnLoad?.Invoke();
+        _whenLoaded?.Invoke();
     }
 
-    public void Lost() => OnError?.Invoke();
+    public void Lost() => _whenLost?.Invoke();
+    public void WhenLoaded(Action then) => _whenLoaded = then;
+    public void WhenLost(Action then) => _whenLost = then;
+    public void AskUnnamed() { }
+
+    public async void Load(string source)
+    {
+        Source = source;
+        byte[]? png = Unpacked.Get(source) ?? await Stage.Files(source);
+        // Never in the turn it was asked in, as from a network
+        Stage.Soon(() =>
+        {
+            if (png == null)
+            {
+                Lost();
+                return;
+            }
+
+            Stage.Artist.Develop(this, png);
+        });
+    }
 }
 
 /// <summary>A canvas, the one of the screen or one beside it.</summary>

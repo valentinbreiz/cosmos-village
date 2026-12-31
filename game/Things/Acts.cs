@@ -185,7 +185,7 @@ public static partial class Acts
     {
         for (int n = layers.Count - 1; n >= 0; n--)
         {
-            string? mark = Raw.Letter(layers[n][y], x);
+            string? mark = Js.LetterAt(layers[n][y] ?? "", x);
             if (mark != null && mark != ".")
             {
                 return mark;
@@ -197,7 +197,7 @@ public static partial class Acts
 
     private static bool IsWater(string? key) => key != null && (Js.Starts(key, "forest.floor.pond.all") || Js.Starts(key, "forest.floor.ripple."));
 
-    private static Spot WayOf(double f) => s_ways[Raw.Place(f)] ?? s_ways[0];
+    private static Spot WayOf(double f) => s_ways[Js.Place(f)] ?? s_ways[0];
 
     /// <summary>Where the line of whoever fishes there lands, in tiles: the way they look if there is water, or else beside them. Null for no water.</summary>
     public static Spot? CastFrom(string map, double x, double y, double f, string id = "")

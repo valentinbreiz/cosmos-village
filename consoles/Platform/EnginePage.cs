@@ -4,7 +4,7 @@ using Transpose.Core;
 
 namespace Village;
 
-// What the engine and the world ask of a page (src/Platform/Own/Engine.EnginePage.cs, World.WorldPage.cs): here, of the Stage.
+// What the engine asks of a page (web/src/Platform/EnginePage.cs): here, of the Stage.
 
 /// <summary>Where the canvas is on the screen.</summary>
 public sealed class Bounds
@@ -66,6 +66,7 @@ internal static class EnginePage
 {
     public static Surface CanvasOf(string id) => Stage.Screen;
     public static object Window() => Stage.Window;
+    public static WorldQuery LessMovement() => new WorldQuery();
     public static bool IsHidden() => Stage.IsHidden;
     public static double PixelRatio() => Stage.Ratio;
     public static void Listen(object target, string type, object then) => Stage.Listen(target, type, then);
@@ -88,15 +89,6 @@ internal static class EnginePage
     public static Promise<Reply> FetchTileset(string key) => new Promise<Reply>(Asked("tilesets/" + key + ".json"));
     private static async Task<Reply> Asked(string name) => new Reply(await Stage.Files(name));
     public static string AddressOf(string address) => address;
-    public static string Lower(string text) => text.ToLowerInvariant();
-    public static double NumberOr(double x, double otherwise) => Js.Truthy(x) ? x : otherwise;
-}
-
-internal static class WorldPage
-{
-    public static WorldQuery LessMovement() => new WorldQuery();
-    public static T There<T>(T? item) where T : class => item!;
-    public static T Field<T>(object item, string key) => Js.Field<T>(item, key)!;
 }
 
 internal sealed class WorldQuery
@@ -112,4 +104,10 @@ internal sealed class WholePixels
     private Span<uint> All => System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(_bytes.Data);
     public void Fill(double pixel) => All.Fill((uint)pixel);
     public double this[int index] => All[index];
+}
+
+public static partial class Tiles
+{
+    /// <summary>A console has nowhere to write.</summary>
+    public static bool IsTextInput(object? element) => false;
 }

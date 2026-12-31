@@ -10,7 +10,7 @@ namespace Village;
 /// what one holds goes and whether it may, and at which depth a piece is drawn.
 /// The live server decides by the same rules.
 /// </summary>
-public static partial class Bases
+public static class Bases
 {
     private const double Quarters = 4;
     /// <summary>The box a member stands on, in tiles from their place: as far from each side, half a tile wide.</summary>
@@ -50,7 +50,7 @@ public static partial class Bases
     }
 
     /// <summary>Whether that is a place: a number of tiles, by quarters.</summary>
-    public static bool IsPlace(object? value) => Own.IsByQuarters(value);
+    public static bool IsPlace(object? value) => Js.IsNumber(value) && Js.IsInteger(Js.As<double>(value) * 4);
 
     /// <summary>What is under the feet of a member at that place, in tiles.</summary>
     public static Box FeetAt(double x, double y) => Box.Of(x + FeetIn, y + FeetIn, FeetSize, FeetSize);
