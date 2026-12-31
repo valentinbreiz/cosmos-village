@@ -45,6 +45,9 @@ public sealed class Company
 
     public Live? Live => _near.Live;
 
+    /// <summary>What they walk as, once they do among the others.</summary>
+    public Session? Session { get; private set; }
+
     /// <summary>The welcome, while the server knows them.</summary>
     public LiveInfo? Info => _near.Live?.Info;
 
@@ -98,6 +101,7 @@ public sealed class Company
     /// <summary>The village is no longer walked alone. `listen`: what is heard of the server beside what is told here and to Neighbours.</summary>
     public void Join(Session session, string address, Action<LiveHandlers> listen)
     {
+        Session = session;
         State = LiveStates.Connecting;
         // One that was left still says that nobody is there, a moment later
         object turn = _turn = new object();
@@ -149,6 +153,7 @@ public sealed class Company
         _near.Live = null;
         _near.Member = null;
         Account = null;
+        Session = null;
         State = null;
         IsManager = false;
         if (Me != null)

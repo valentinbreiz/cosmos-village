@@ -110,7 +110,7 @@ public static partial class Account
     {
         // Asked first: one too large is told at once, not after minutes on the way
         MatrixAnswer config = await Call(session, "v1/media/config");
-        object? most = config.Status == 200 ? NetPage.Of(config.Body, "m.upload.size") : null;
+        object? most = config.Status == 200 ? Js.FieldOf<object>(config.Body, "m.upload.size") : null;
         if (Js.IsFinite(most) && blob.Size > Js.As<double>(most))
         {
             return new Uploaded(null, "large", Js.As<double>(most));

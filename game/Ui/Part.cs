@@ -31,6 +31,8 @@ public abstract class Part
     public bool IsOff, IsOn;
     /// <summary>It moves with what is looked at a part at a time (Sheet.Roll).</summary>
     internal bool Rolls;
+    /// <summary>Whether it stays under what rolls.</summary>
+    internal bool IsFoot;
 
     protected Part(string key, string words)
     {
@@ -215,9 +217,13 @@ public sealed class ChoicePart : Part
     }
 }
 
-/// <summary>What one writes in. The frame is drawn here: whoever shows the panel puts in it something to write with (IPanelStage).</summary>
+/// <summary>
+/// What one writes in. The frame is drawn here: whoever shows the panel puts in it something to write with (IPanelStage). With
+/// a stick there is nothing over it: what is written is drawn too, and pressing it (Press) has the player write (IWriting).
+/// </summary>
 public sealed class FieldPart : Part
 {
+    private const double Inside = 10;
     /// <summary>What is written in it.</summary>
     public readonly string Value;
     /// <summary>What it says while nothing is.</summary>
@@ -238,7 +244,15 @@ public sealed class FieldPart : Part
         Height = sizes.Button;
     }
 
-    public override void Draw(Canvas pen, Skin skin, Meet meet) => skin.Frame(pen, "field", X, Y, Width, Height);
+    public override void Draw(Canvas pen, Skin skin, Meet meet)
+    {
+        skin.Frame(pen, "field", X, Y, Width, Height);
+        Rows<string> line = Press == null ? new Rows<string>() : Skin.Wrap(pen, Value != "" ? Value : Hint, Width - (2 * Inside), 1);
+        if (line.Count > 0)
+        {
+            Skin.Write(pen, line[0], X + Inside, Y + Math.Floor((Height - Skin.Line) / 2), Value != "" ? Skin.Ink : Skin.Dim);
+        }
+    }
 }
 
 /// <summary>

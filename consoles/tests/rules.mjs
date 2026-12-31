@@ -1,6 +1,7 @@
 // rules.mjs FILE: what the JavaScript of the site makes of names, tokens and addresses, good and bad, for `Desk rules FILE`.
 import fs from "node:fs";
 import * as account from "../../web/reference/dist/account.js";
+import * as links from "../../web/reference/dist/links.js";
 let state = 20261231;
 const roll = () => { state ^= state << 13; state >>>= 0; state ^= state >>> 17; state ^= state << 5; state >>>= 0; return state / 4294967296; };
 const pick = (list) => list[Math.floor(roll() * list.length)];
@@ -33,5 +34,14 @@ for (const id of ["@ada:x", "@ada", "ada:x", "@a b:x", "@:x", "@ada:", 5, null, 
 for (const x of ["", "{", "[]", "null", "\"x\"", "5"]) add("own", x, kept(x));
 for (let i = 0; i < 400; i++) { const x = new Date(Math.floor(roll() * 4e9) * 1000).toUTCString(); add("date", x, Date.parse(x)); }
 for (const x of ["", "Thu, 31 Dec 2026", "Thu, 00 Dec 2026 04:25:37 GMT", "Thu, 31 Foo 2026 04:25:37 GMT", "Thu, 31 Dec 2026 24:25:37 GMT"]) add("date", x, null);
+// Where the addresses of a sentence are. In them only what a console takes too: it shows them, and leads nowhere
+const PARTS = ["https://", "http://", "HTTPS://", "https:/", "https", "://", "a.example", "a.example/b", "?c=d", "/", "](", ")", "(", "]", "[", ".", ",", " ", "\n", "\u00a0", "<", ">", "\"", "`", "é", "😀", "字", "٣", "x", "7", "_", "-", "…", "*", "'"];
+const ends = (x) => links.links(x).map((one) => one.at + "-" + one.end).join();
+for (let i = 0; i < 8000; i++) {
+    const x = Array.from({ length: 2 + Math.floor(roll() * 9) }, () => pick(PARTS)).join("");
+    const plain = links.links(x).every((one) => /^[\x21-\x7e]*$/.test(x.slice(one.at, one.end)) && /^[a-z][a-z0-9.-]*$/i.test(x.slice(one.at, one.end).split(/[/?]/)[2]));
+    // A server that ends by a number is one of numbers to a browser
+    if (plain && !x.includes(".7")) add("links", x, ends(x));
+}
 fs.writeFileSync(process.argv[2], JSON.stringify(out));
 console.log(out.length, "rules");

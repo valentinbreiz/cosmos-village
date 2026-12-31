@@ -33,7 +33,7 @@ internal static class Program
             Play.Run(new Machine
             {
                 Root = "/app0:", TrialPath = "/ux0:/data/village-start.txt", Width = 960, Height = 544, Log = Log,
-                Hints = "Stick: walk    Cross: sprint    Circle: pick up, use    Triangle: bag, build    Square: account    Right stick: zoom    L R: hour    Select: weather    Start: quit",
+                Hints = "Stick: walk    Cross: sprint    Circle: pick up, use    Triangle: bag, build, chat    Square: account    Right stick: zoom    L R: hour    Select: weather    Start: quit",
                 PanelHints = "Cross: choose   Circle: back   Square: erase   Triangle: space   L: capitals   R: signs   Start: next", KeepPath = "/ux0:/data/village-account.json", SaysYesAtRight = false, UseButton = "Circle",
                 Stick = new Stick { Yes = "Cross", No = "Circle", Area = "Square" },
             });

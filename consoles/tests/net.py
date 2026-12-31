@@ -119,7 +119,50 @@ def homeserver(server, one, method, path, headers, body):
         return 200, {"Content-Type": "image/png"}, PNG
     if path == "/_matrix/client/v3/logout" and method == "POST":
         return plan("logout")
+    if path.startswith("/_matrix/client/v3/rooms/!hall%3Agocosmos.org/"):
+        return room(method, path.removeprefix("/_matrix/client/v3/rooms/!hall%3Agocosmos.org/"), body)
+    if path == "/_matrix/client/v3/join/!hall%3Agocosmos.org" and method == "POST":
+        hall["in"] = True
+        return 200, {}, {"room_id": HALL}
     return 404, {}, {}
+
+
+# --- the room of a map ---
+
+HALL = "!hall:gocosmos.org"
+hall = {"in": True, "says": [], "refuses": 0}
+
+
+def say(who, body, **more):
+    hall["says"].append({"type": "m.room.message", "event_id": f"$e{len(hall['says'])}", "sender": who, "origin_server_ts": 1798650000000 + len(hall["says"]), "content": {"msgtype": "m.text", "body": body, **more}})
+    return hall["says"][-1]
+
+
+def room(method, path, body):
+    """The end of the room is the number of its messages."""
+    path, _, asked = path.partition("?")
+    asked = dict(one.split("=", 1) for one in asked.split("&") if one)
+    if not hall["in"]:
+        return 403, {}, {"errcode": "M_FORBIDDEN"}
+    if path == "state/m.room.name":
+        return 200, {}, {"name": "The hall"}
+    if path == "messages":
+        state = [{"type": "m.room.member", "state_key": who, "content": {"displayname": name}} for who, name in ((BOB, "Bob"), (CY, "Cy"), ("bad", None))]
+        if asked["dir"] == "b":
+            return 200, {}, {"start": f"t{len(hall['says'])}", "end": "t0", "chunk": hall["says"][::-1][:int(asked["limit"])], "state": state}
+        at = int(asked["from"][1:])
+        return 200, {}, {"start": asked["from"], "end": f"t{len(hall['says'])}", "chunk": hall["says"][at:], "state": state}
+    if method == "PUT" and path.startswith("send/m.room.message/"):
+        if hall["refuses"]:
+            return hall["refuses"], {}, {"errcode": "M_LIMIT_EXCEEDED"}
+        content = json.loads(body)
+        return 200, {}, {"event_id": say(ME, content["body"])["event_id"]}
+    return 404, {}, {}
+
+
+def wav(seconds, rate=16000, loud=20000, more=b"", size=None):
+    data = b"".join(struct.pack("<h", loud if at % 80 < 40 else -loud) for at in range(int(seconds * rate)))
+    return b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, rate, 2 * rate, 2, 16) + more + b"data" + struct.pack("<I", len(data) if size is None else size) + data
 
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
@@ -127,7 +170,7 @@ PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4
 # --- the village ---
 
 CHANGED = {"maps": {"1": {"put": [["m1", "commerce.market-stall", 30, 27]], "gone": ["533"]}}, "taken": [], "houses": {"100716": ["buildings.house-medium", 79, 13]}, "paint": {}, "lying": {}, "soil": {}, "animals": None}
-WELCOME = {"t": "welcome", "you": ME, "rooms": {}, "speech": False, "furniture": {"1": {"put": [["m1", "commerce.market-stall", 22, 27]], "gone": ["533"]}}, "parcels": {"100715": BOB},
+WELCOME = {"t": "welcome", "you": ME, "rooms": {}, "speech": True, "furniture": {"1": {"put": [["m1", "commerce.market-stall", 22, 27]], "gone": ["533"]}}, "parcels": {"100715": BOB},
            "houses": {"100715": ["buildings.house-medium", 67, 13]}, "paint": {"1": {"ground": {"dirt-path": [22, 22, 4]}, "walls": {}}}, "music": None, "film": None,
            "items": {"lying": {"1": [["h1", "apple", 3, 27, 26]]}, "soil": {}, "buried": [], "bag": {}, "on": {"head": "cap.blue"}}, "body": None, "animals": None}
 
@@ -338,7 +381,7 @@ def member(game):
     time.sleep(0.4)
     check("nobody there", people(game) == {})
     before_bag = game.ask("bag", "bag")
-    check("a bag with nothing in it", before_bag == "bag on Bag | Bag* | Build | Close", before_bag)
+    check("a bag with nothing in it", before_bag == "bag on Bag | Bag* | Build | Chat | Close", before_bag)
     line.tell({"t": "bag", "bag": {"apple": 3, "stick": 1}, "on": {}})
     time.sleep(0.3)
     game.ask("bag", "bag")
@@ -346,7 +389,7 @@ def member(game):
     game.ask("yes", "bag on")
     while (asked := line.next(1)) is not None and asked["t"] != "item":
         pass
-    check("what is in it is asked for", game.ask("shown", "bag on").startswith("bag on Eat | Bag* | Build | Close | Apple, 3 of them* | Stick | Eat"), game.seen[-1])
+    check("what is in it is asked for", game.ask("shown", "bag on").startswith("bag on Eat | Bag* | Build | Chat | Close | Apple, 3 of them* | Stick | Eat"), game.seen[-1])
     game.ask("yes", "bag on")
     asked = line.next()
     check("a thing is used: the question says what it is", asked == {"t": "item", "map": "2", "do": "use", "key": "apple", "n": asked and asked.get("n")} and asked["n"] > 0, asked)
@@ -357,6 +400,7 @@ def member(game):
     check("   which says what is left", "Apple, 2 of them* | Stick | Eat | " in game.ask("shown", "bag on"), game.seen[-1])
     check("it closes", game.ask("bag", "bag") == "bag closed", game.seen[-1])
     build(game, line)
+    chat(game, line)
     errors = [text for text in game.seen if "error" in text]
     check("no error on the way but the one asked for", len(errors) == 1 and "System.Double" in errors[0], errors[:3])
     return line
@@ -366,7 +410,7 @@ def build(game, line):
     """Build mode, with a stick: from the bag to the tools, a piece, the map, and back."""
     game.ask("bag", "bag on")
     panel = game.ask("tab 1", "build on")
-    check("from the bag to build mode", panel is not None and " | Bag | Build* | Done | Look* | Move | Remove | " in panel, panel)
+    check("from the bag to build mode", panel is not None and " | Bag | Build* | Chat | Done | Look* | Move | Remove | " in panel, panel)
     game.ask("yes", "bag closed")
     note = game.ask("note", "note")
     check("a piece, then the map", note == "note True | A: put it there. Hold Y for small steps. B: back.", note)
@@ -387,6 +431,112 @@ def build(game, line):
     check("   and a no is said on the map", note is not None and note.startswith("note True | ") and "A: put" not in note, note)
     check("back to the panel", (game.ask("back", "build on") or "").startswith("build on " + piece), game.seen[-1])
     check("   and out", game.ask("back", "bag") == "bag closed", game.seen[-1])
+
+
+def speaks(line, wait=3):
+    """The next line the village is asked to say, past what else is told."""
+    while (asked := line.next(1, wait)) is not None and asked["t"] != "speak":
+        pass
+    return asked
+
+
+def shown(game):
+    """What is on the panel by now: what it said on the way there is passed by."""
+    game.type("shown")
+    game.ask("where", "where")
+    return next(one for one in reversed(game.seen) if not one.startswith("where"))
+
+
+def chat(game, line):
+    """The room of the map: what was said, what one says, and the voices."""
+    say(BOB, "Before  you came"), say(CY, "https://a.example/ is it", msgtype="m.emote"), say(BOB, "* edit", **{"m.relates_to": {"rel_type": "m.replace"}})
+    say(BOB, "> <@ada:gocosmos.org> what\n> two\n\nan answer", **{"m.relates_to": {"m.in_reply_to": {"event_id": "$e0"}}})
+    for odd in (5, None, [], {"type": "m.room.message"}, {"type": "m.room.message", "event_id": "$x", "sender": BOB, "content": 7}, {"type": "m.room.message", "event_id": 8, "sender": BOB, "content": {"body": {}}}):
+        hall["says"].append(odd)
+    line.tell({"t": "rooms", "rooms": {"2": {"room": HALL, "name": "Hall"}}})
+    time.sleep(0.8)
+    game.ask("bag", "bag on")
+    panel = game.ask("tab -1", "chat on")
+    check("the chat is beside the bag", panel is not None and " | Bag | Build | Chat* | Close | " in panel, panel)
+    check("   with what was said before one came", " | Bob Before you came | * Cy https://a.example/ is it | Bob an answer | Say something in The hall" in panel, panel)
+    check("   which is not read aloud", speaks(line, 0.5) is None and not any(one.startswith("sound") for one in game.seen))
+    check("one is on the line to write", panel.startswith("chat on Say something in The hall | "), panel)
+    check("   which is asked for", game.ask("yes", "asks") == "asks Say something in The hall | ", game.seen[-1])
+    game.type("write  Hello, é 😀 ")
+    asked = speaks(line)
+    check("what one writes is said, by oneself", asked == {"t": "speak", "n": asked and asked["n"], "who": ME, "text": "Hello, é 😀"}, asked)
+    check("   and in the room", hall["says"][-1]["sender"] == ME and hall["says"][-1]["content"]["body"] == "Hello, é 😀", hall["says"][-1])
+    line.frame(2, struct.pack(">I", asked["n"]) + wav(0.4))
+    check("a voice is heard, a little lower than it came", game.until("sound") == "sound 16000 1 0.400 16000", game.seen[-1])
+    check("   to its end", game.until("sound", 3) == "sound over", game.seen[-1])
+    check("   once: the room gives the line back", shown(game).count("Ada Hello, é 😀") == 1, game.seen[-1])
+    # Two at once, by somebody who is not in the village
+    say(BOB, "One"), say(BOB, "Two")
+    line.tell({"t": "said", "id": BOB, "map": "2"})
+    first, second = speaks(line, 8), speaks(line)
+    check("what another writes is said in their voice", first and second and (first["who"], first["text"], second["text"]) == (BOB, "One", "Two"), (first, second))
+    check("   and brings their ghost", game.ask("ghosts", "ghosts") == 'ghosts ["@bob:gocosmos.org Bob 2"]', game.seen[-1])
+    line.frame(2, struct.pack(">I", second["n"]) + wav(1, more=b"LIST\x03\0\0\0abc\0", size=0xffffffff))
+    line.frame(2, struct.pack(">I", first["n"]) + wav(1.5, 22050))
+    check("two are heard at once, whichever comes first", [game.until("sound"), game.until("sound")] == ["sound 16000 1 1.000 16000", "sound 22050 1 1.500 16000"], game.seen[-3:])
+    game.type("stick 1 0")
+    check("reading aloud is a button", (game.until("chat on") or "").startswith("chat on Read aloud"), game.seen[-1])
+    game.type("yes")
+    check("   that ends it at once", [game.until("sound"), game.until("sound")] == ["sound cut", "sound cut"], game.seen[-3:])
+    game.until("chat on")
+    say(BOB, "Unheard")
+    line.tell({"t": "said", "id": BOB, "map": "2"})
+    check("   and nothing more is asked for", speaks(line, 1.5) is None and "Bob Unheard" in shown(game), game.seen[-1])
+    check("   which is kept", json.loads((WORK / "kept.json").read_text()).get("village.speech") == "off")
+    game.ask("yes", "chat on")
+    for n, (bad, why) in enumerate(((b"RIFF", "cut"), (wav(0.1)[:40], "without samples"), (wav(0.1).replace(b"\x10\0data", b"\x08\0data"), "of 8 bits"), (b"", "no sound"), (wav(0.1, 100), "of no rate"))):
+        say(BOB, f"Bad {n}")
+        line.tell({"t": "said", "id": BOB, "map": "2"})
+        asked = speaks(line, 8)
+        line.frame(2, struct.pack(">I", asked["n"]) + bad)
+        time.sleep(0.15)
+        check(f"a wav {why} is passed over", f"Bad {n}" in shown(game) and not any(one.startswith("sound") for one in game.seen[-4:]), game.seen[-4:])
+    # A picture, a film, and what cannot be had
+    before = len(matrix.asked)
+    say(BOB, "cat.png", msgtype="m.image", url="mxc://gocosmos.org/cat", info={"w": 640, "h": 480, "mimetype": "image/png"})
+    say(BOB, "film.mp4", msgtype="m.video", url="mxc://gocosmos.org/film", info={"fi.mau.gif": True})
+    say(BOB, "gone.png", msgtype="m.image", url="mxc://elsewhere.org/gone")
+    line.tell({"t": "said", "id": BOB, "map": "2"})
+    speaks(line, 8)
+    time.sleep(0.8)
+    pictures = sorted(one[1].split("/media/")[1] for one in matrix.asked[before:] if "/media/" in one[1])
+    check("the small ones of the pictures are asked for, once, and no film", pictures == ["thumbnail/elsewhere.org/gone?width=320&height=240&method=scale", "thumbnail/gocosmos.org/cat?width=320&height=240&method=scale"], pictures)
+    # What the room does not take
+    hall["refuses"] = 429
+    game.ask("stick -1 0", "chat on Say")
+    game.ask("yes", "asks")
+    game.type("write Again and again")
+    time.sleep(0.6)
+    check("a line that is not taken: why", "Too fast: wait a moment." in shown(game), game.seen[-1])
+    check("   and it is still there to send", game.ask("yes", "asks") == "asks Say something in The hall | Again and again", game.seen[-1])
+    hall["refuses"] = 0
+    game.type("leave Again")
+    check("   as one leaves it", game.ask("yes", "asks") == "asks Say something in The hall | Again", game.seen[-1])
+    game.type("write   ")
+    hall["in"] = False
+    line.tell({"t": "said", "id": BOB, "map": "2"})
+    time.sleep(0.6)
+    panel = shown(game)
+    check("one put out of the room may ask to be in", "Join The hall to talk here" in panel and "Say something" not in panel, panel)
+    for _ in range(9):
+        if game.ask("stick 0 1", "chat on").startswith("chat on Join"):
+            break
+    game.ask("yes", "chat on")
+    time.sleep(0.6)
+    check("   and is", "Say something in The hall" in shown(game), game.seen[-1])
+    game.ask("map 1", "map 1")
+    check("elsewhere there is no room", "No room is linked to this place." in shown(game) and "Bob" not in game.seen[-1], game.seen[-1])
+    check("   nor ghosts", game.ask("ghosts", "ghosts") == "ghosts []", game.seen[-1])
+    check("it closes", game.ask("close", "bag") == "bag closed", game.seen[-1])
+    game.ask("map 2", "map 2")
+    while (asked := line.next(1, 1)) is not None:
+        last = asked
+    line.tell({"t": "here", "n": last["n"], "map": "2", "players": []})
 
 
 def ups_and_downs(game, line):

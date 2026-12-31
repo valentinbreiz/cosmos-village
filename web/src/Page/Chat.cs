@@ -4,60 +4,14 @@ using Dom = Transpose.Core.dom;
 
 namespace Village;
 
-/// <summary>The room of the map one stands on.</summary>
-internal sealed class ChatRoom
-{
-    public readonly string Id;
-    public string Name;
-    /// <summary>As RoomWatchOptions.State says it.</summary>
-    public string State = "loading";
-    public RoomWatch Watch = null;
-    public ChatRoom(string id, string name) { Id = id; Name = name; }
-}
-
-/// <summary>What came of a line sent. `Why` not, and `Most`: the bytes a picture may be, when it was too large.</summary>
-internal sealed class ChatSent
-{
-    public readonly bool Ok;
-    public readonly string? Why;
-    public readonly double? Most;
-    public ChatSent(bool ok, string? why, double? most = null) { Ok = ok; Why = why; Most = most; }
-}
-
 /// <summary>
-/// The room of the map one stands on, read and written as the member (RoomWatch):
-/// its lines, and the one to write. In Chat.*.cs: the picture one sends (Held),
-/// those of the room (Pictures), its videos (Videos), and the lines said aloud,
-/// with the page kept awake for them (Aloud).
+/// The room of the map on the page (ChatKeeper): its lines, and the one to write.
+/// In Chat.*.cs: the picture one sends (Held), those of the room (Pictures), its
+/// videos (Videos), and the lines said aloud, with the page kept awake for them
+/// (Aloud).
 /// </summary>
-public sealed partial class Chat
+public sealed partial class Chat : IChatView
 {
-    /// <summary>What stands in the place of the room for whoever is not there as a member.</summary>
-    private static readonly Phrases s_alone = new Phrases(Rows.Of(
-        "guest", "Sign in to the chat to meet the others here and talk with them.",
-        "refused", "Sign in to the chat again to meet the others here.",
-        "unreachable", "The chat's server did not answer: you walk alone for now."));
-
-    /// <summary>What is said of the connection to the live server, when it is not live.</summary>
-    private static readonly Phrases s_waiting = new Phrases(Rows.Of(
-        LiveStates.Connecting, "Looking for the others…",
-        LiveStates.Offline, "Connection lost. Trying again…",
-        LiveStates.Elsewhere, "The village is open in another tab or window.",
-        LiveStates.Refused, "The village could not check who you are."));
-
-    /// <summary>Why the room of a map shows nothing.</summary>
-    private static readonly Phrases s_closed = new Phrases(Rows.Of(
-        "loading", "…",
-        "closed", "This room cannot be read from here.",
-        "unreachable", "The chat's server does not answer."));
-
-    private static readonly Phrases s_notSent = new Phrases(Rows.Of(
-        "forbidden", "You may not write in this room.",
-        "slow", "Too fast: wait a moment.",
-        "unreachable", "Not sent: the chat's server does not answer.",
-        "refused", "Not sent.",
-        "large", "Not sent: the picture is too large."), "refused");
-
     /// <summary>Lines of a room kept on the page.</summary>
     private const int LogLines = 60;
 
@@ -67,34 +21,32 @@ public sealed partial class Chat
     private readonly Dom.HTMLAnchorElement _chatRoom = Elements.ById<Dom.HTMLAnchorElement>("village-chat-room");
     private readonly Dom.HTMLButtonElement _chatJoin = Elements.ById<Dom.HTMLButtonElement>("village-chat-join");
     private readonly Dom.HTMLInputElement _chatInput = Elements.ById<Dom.HTMLInputElement>("village-chat-input");
-    private readonly Game _game;
-    private readonly Company _company;
     private readonly HostView _view;
     private readonly Session? _session;
     private readonly Dom.HTMLElement _canvas;
     /// <summary>Whether the page is steered with a finger.</summary>
     private readonly bool _finger;
-    /// <summary>Whether one is quiet: during the film.</summary>
-    private readonly Func<bool> _hush;
-
-    private ChatRoom? _room;
-    /// <summary>What the last try to write came to, until the next one.</summary>
-    private string _notice = "";
+    /// <summary>Whether build mode has the page: a picture pasted is not for the room.</summary>
+    private readonly Func<bool> _builds;
+    private ChatKeeper _chat = null;
 
     /// <summary>`canvas`: that of the village, which gets the keys back.</summary>
-    public Chat(Game game, HostView view, Session? session, Dom.HTMLElement canvas, bool finger, Func<bool> hush)
+    public Chat(HostView view, Session? session, Dom.HTMLElement canvas, bool finger, Func<bool> builds)
     {
-        _game = game;
-        _company = game.Company;
         _view = view;
         _session = session;
         _canvas = canvas;
         _finger = finger;
-        _hush = hush;
+        _builds = builds;
+    }
+
+    public void Serve(ChatKeeper chat)
+    {
+        _chat = chat;
         ListenHeld();
         ListenPictures();
         ListenChat();
-        ReadyStay();
+        ListenAloud();
     }
 
     private void GiveKeysBack() => Elements.Focus(_canvas);
@@ -102,13 +54,12 @@ public sealed partial class Chat
     /// <summary>Whether a picture is shown large, over the village.</summary>
     public bool HasLargePicture => _large.open;
 
-    public void DrawChat()
+    public void Draw()
     {
-        string? state = _company.Member != null ? _company.State : null;
-        ChatRoom? room = _room;
-        bool live = state == "live", open = live && room != null && room.State == "open";
+        ChatRoom? room = _chat.Room;
+        bool live = _chat.State == LiveStates.Live, open = _chat.IsOpen;
         string name = room == null ? "" : room.Name;
-        Elements.SetData(_panel, "state", _company.Member == null ? "alone" : open ? "open" : live ? "live" : "waiting");
+        Elements.SetData(_panel, "state", _chat.State == null ? "alone" : open ? "open" : live ? "live" : "waiting");
         _chatRoom.textContent = live ? name : "";
         _chatRoom.hidden = !Js.Truthy(_chatRoom.textContent);
         if (room != null)
@@ -117,10 +68,10 @@ public sealed partial class Chat
         }
 
         _chatRoom.title = name != "" ? "Open " + name + " in the chat" : "";
-        string note = NoteOf(state);
+        string note = _chat.Note;
         _chatNote.textContent = note;
         _chatNote.hidden = note == "";
-        if (state == "elsewhere")
+        if (_chat.State == LiveStates.Elsewhere)
         {
             Dom.HTMLAnchorElement back = Elements.Make<Dom.HTMLAnchorElement>("a");
             back.textContent = "Use it here";
@@ -128,9 +79,9 @@ public sealed partial class Chat
             Elements.WriteThen(_chatNote, " ", back);
         }
 
-        _speechButton.hidden = !(_view.Speech.Offered && open);
+        _speechButton.hidden = !(_chat.IsSaid && open);
         _stayButton.hidden = !(_stay != null && open);
-        _chatJoin.hidden = !(live && room != null && room.State == "outside");
+        _chatJoin.hidden = !_chat.IsOutside;
         _chatJoin.textContent = "Join " + (name != "" ? name : "this room") + " to talk here";
         _chatLog.hidden = !open && _playing == null;
         _chatForm.hidden = !open;
@@ -139,36 +90,10 @@ public sealed partial class Chat
         _view.Room = room == null ? null : HostView.RoomOf(room.Id, name, room.State, _chatLog.childElementCount);
     }
 
-    /// <summary>What is said beside the name of the room, "" for nothing.</summary>
-    private string NoteOf(string? state)
-    {
-        if (_company.Member == null)
-        {
-            return s_alone.Of(_company.Account?.State);
-        }
-
-        if (state != "live")
-        {
-            return s_waiting.Of(state);
-        }
-
-        if (_notice != "")
-        {
-            return _notice;
-        }
-
-        if (_room == null)
-        {
-            return "No room is linked to this place.";
-        }
-
-        return _room.State != "open" && _room.State != "outside" ? s_closed.Of(_room.State) : "";
-    }
-
     /// <summary>What the line's box says while it is empty. From the map, how to start a line.</summary>
     private void DrawPrompt()
     {
-        string name = _room == null ? "" : _room.Name;
+        string name = _chat.Room == null ? "" : _chat.Room.Name;
         bool writing = Elements.Active() == _chatInput;
         string what = _held != null && _held.Sending == null ? "Say something with it" : _finger || writing ? "Say something" : "Enter to talk";
         _chatInput.placeholder = what + (name != "" ? " in " + name : "");
@@ -212,7 +137,7 @@ public sealed partial class Chat
         Elements.Remove(item);
     }
 
-    private Dom.HTMLElement AddLine(RoomLine said)
+    public void Add(RoomLine said, bool fresh)
     {
         Dom.HTMLElement item = Elements.Make<Dom.HTMLElement>("li"), who = Elements.Make<Dom.HTMLElement>("b");
         who.textContent = said.Name;
@@ -248,37 +173,9 @@ public sealed partial class Chat
         }
 
         Elements.ScrollToEnd(_chatLog);
-        return item;
     }
 
-    /// <summary>The room of the map one stands on, when it is another than the one open.</summary>
-    public void OpenRoom()
-    {
-        LiveRoom? entry = _company.Live?.Info != null ? _company.RoomOf(_game.MapId) : null;
-        string? open = _room == null ? null : _room.Id, wanted = entry == null ? null : entry.Room ?? null;
-        if (open == wanted)
-        {
-            DrawChat();
-            return;
-        }
-
-        _room?.Watch.Stop();
-        _room = null;
-        _notice = "";
-        EmptyLog();
-        // The ghosts were of the room that is left
-        Ghosts.Clear();
-        if (entry != null && _company.Member != null && _session != null)
-        {
-            ChatRoom mine = new ChatRoom(entry.Room, entry.Name ?? "");
-            _room = mine;
-            mine.Watch = new RoomWatch(_session, entry.Room, WatchOf(mine, _company.Member));
-        }
-
-        DrawChat();
-    }
-
-    private void EmptyLog()
+    public void Empty()
     {
         Rows<Dom.HTMLElement> lines = Elements.Children(_chatLog);
         for (int i = 0; i < lines.Count; i++)
@@ -307,161 +204,32 @@ public sealed partial class Chat
         }
     }
 
-    private RoomWatchOptions WatchOf(ChatRoom mine, Identity member)
-    {
-        RoomWatchOptions options = new RoomWatchOptions();
-        options.Visible = Screen.IsShown;
-        // Its lines are still heard while another tab or app is in front
-        options.Awake = () => _speech != null && _speech.On && _speech.Ready;
-        options.Known = Rows.Of(Rows.Of(member.UserId ?? "", member.Name ?? ""));
-        options.Lines = (list, fresh) =>
-        {
-            if (_room == mine)
-            {
-                TakeLines(mine, list, fresh);
-            }
-        };
-        options.State = name =>
-        {
-            if (_room != mine)
-            {
-                return;
-            }
-
-            mine.State = name;
-            DrawChat();
-        };
-        options.Title = name =>
-        {
-            if (_room != mine)
-            {
-                return;
-            }
-
-            mine.Name = name;
-            DrawChat();
-            _game.Place.Draw();
-        };
-        return options;
-    }
-
-    private void TakeLines(ChatRoom mine, Rows<RoomLine> list, bool fresh)
-    {
-        // Of what came at once the last ones are said aloud and bring a ghost,
-        // not a page of them
-        Rows<RoomLine> last = fresh ? list.From(-Speech.Together) : new Rows<RoomLine>();
-        for (int i = 0; i < list.Count; i++)
-        {
-            RoomLine said = list[i];
-            Dom.HTMLElement item = AddLine(said);
-            if (!fresh)
-            {
-                continue;
-            }
-
-            // Above the head of whoever said it. They stand on this map, or they
-            // wrote from the chat and come as a ghost
-            bool here = said.Mine || (_company.Live != null && _company.Live.Has(said.Sender));
-            if (!here && !last.Has(said))
-            {
-                continue;
-            }
-
-            if (!here)
-            {
-                Ghosts.Haunt(said.Sender, said.Name, _game.MapId);
-                if (_company.Live != null)
-                {
-                    NetPage.Loose(DressGhost(said.Sender, _company.Live.Face(said.Sender)));
-                }
-            }
-
-            if (said.Picture != null)
-            {
-                NetPage.Loose(ShowPicture(item, said, said.Picture, mine));
-            }
-            else
-            {
-                _game.Engine?.PushBubble(said.Sender, Rooms.Bubble(said.Text), said.Id);
-            }
-        }
-
-        // Said aloud, the member's own too. Nobody talks during the film: what
-        // is said is only read
-        for (int i = 0; i < last.Count; i++)
-        {
-            Voice(last[i].Sender, last[i].Text);
-        }
-
-        DrawChat();
-    }
-
-    private static async Task DressGhost(string id, Task<string> asked)
-    {
-        Ghosts.Dress(id, await asked);
-    }
-
     private async Task SendLine()
     {
         string text = _chatInput.value;
-        ChatRoom? target = _room;
         HeldPicture? picture = _held != null && _held.Sending == null ? _held : null;
-        if (target == null || !(picture != null || Js.Trim(text) != ""))
+        if (_chat.Room == null || !(picture != null || Js.Trim(text) != ""))
         {
             return;
         }
 
         _chatInput.value = "";
-        _notice = "";
         // The line's box keeps the keys, as in Valour: the next line is typed
         // without a click. Escape, or a click on the map, gives them back to
         // walking
         Elements.Focus(_chatInput);
-        ChatSent sent = picture != null ? await SendHeld(picture, target, text) : SentOf(await target.Watch.Send(text));
-        if (sent.Ok)
+        bool isSent = await (picture != null ? _chat.Send(watch => SendHeld(picture, watch, text)) : _chat.Say(text));
+        if (!isSent && _chatInput.value == "")
         {
-            _company.Live?.Said();
+            _chatInput.value = text;
         }
-        else if (_room == target)
-        {
-            if (sent.Why != "stopped")
-            {
-                _notice = s_notSent.Of(sent.Why);
-            }
-
-            if (Js.Truthy(sent.Most))
-            {
-                _notice = "Not sent: the chat takes pictures of " + Js.Text(System.Math.Floor(Js.As<double>(sent.Most) / (1 << 20))) + " MB at most.";
-            }
-
-            if (_chatInput.value == "")
-            {
-                _chatInput.value = text;
-            }
-        }
-
-        DrawChat();
     }
-
-    private static ChatSent SentOf(RoomSent sent) => new ChatSent(sent.Ok, sent.Why);
 
     private async Task JoinRoom()
     {
-        ChatRoom? target = _room;
-        if (target == null)
-        {
-            return;
-        }
-
         _chatJoin.disabled = true;
-        bool joined = await target.Watch.Join();
+        await _chat.Join();
         _chatJoin.disabled = false;
-        if (!joined && _room == target)
-        {
-            _notice = "The room did not let you in.";
-        }
-
-        DrawChat();
     }
 
     private void ListenChat()

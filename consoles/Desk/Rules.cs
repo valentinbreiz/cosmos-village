@@ -26,6 +26,7 @@ internal static class Rules
                 "encoded" => NetPage.Encoded((string)with!),
                 "date" => NetPage.DateOf((string)with!) is double date && double.IsNaN(date) ? null : NetPage.DateOf((string)with!),
                 "json" => Json.Text(with),
+                "links" => Links.In((string)with!).Map(link => link.At + "-" + link.End).Join(","),
                 "own" => Kept((string?)with),
                 _ => throw new InvalidOperationException(what),
             };

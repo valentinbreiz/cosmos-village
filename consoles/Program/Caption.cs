@@ -8,6 +8,11 @@ internal sealed class Caption
     private const string Ground = "rgba(45, 43, 60, 0.8)", WrongGround = "rgba(122, 26, 31, 0.9)";
     /// <summary>From the words to the end of what is behind them, and to the end of the screen.</summary>
     private const double Beside = 8, Over = 4, Away = 8;
+    /// <summary>What one line of it takes of the foot of the screen, with what is around it, in its own units.</summary>
+    public const double Room = Skin.Line + (2 * Over) + Away + 4;
+
+    /// <summary>How large it is written on this screen.</summary>
+    public static double Scale => Math.Max(1, Math.Floor(Stage.Box.Height / 270));
 
     private string _words = "";
     private Rows<string> _lines = new Rows<string>();
@@ -20,7 +25,7 @@ internal sealed class Caption
             return;
         }
 
-        double scale = Math.Max(1, Math.Floor(Stage.Box.Height / 270)), room = Stage.Box.Width / scale;
+        double scale = Scale, room = Stage.Box.Width / scale;
         pen.Save();
         pen.Scale(scale, scale);
         pen.Font = Skin.Font;

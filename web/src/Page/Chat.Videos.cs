@@ -20,14 +20,14 @@ public sealed partial class Chat
     /// <summary>The video a line links to, under its words: a card to press, for which nothing was asked of YouTube by this page.</summary>
     private sealed class VideoCard
     {
-        private readonly Chat _chat;
+        private readonly Chat _page;
         private readonly Dom.HTMLElement _item, _card, _still, _name;
         private readonly VideoLink _video;
-        private Task<CamePicture?>? _asked;
+        private Task? _asked;
 
-        public VideoCard(Chat chat, Dom.HTMLElement item, VideoLink video)
+        public VideoCard(Chat page, Dom.HTMLElement item, VideoLink video)
         {
-            _chat = chat;
+            _page = page;
             _item = item;
             _video = video;
             Dom.HTMLButtonElement card = Elements.Make<Dom.HTMLButtonElement>("button");
@@ -42,21 +42,21 @@ public sealed partial class Chat
             _card = card;
             _still = still;
             _name = name;
-            Events.Listen(card, "click", _ => _chat.Watch(_item, _card, _video, _name.textContent));
+            Events.Listen(card, "click", _ => _page.Watch(_item, _card, _video, _name.textContent));
             Elements.Append(item, card);
         }
 
         /// <summary>Asked once, whoever asks.</summary>
-        public Task<CamePicture?> Asked() => _asked ??= Ask();
+        public Task Asked() => _asked ??= Ask();
 
-        /// <summary>What the village's own server knows of it. It has no picture to show above a head.</summary>
-        private async Task<CamePicture?> Ask()
+        /// <summary>What the village's own server knows of it.</summary>
+        private async Task Ask()
         {
-            _chat._seen.Unobserve(_item);
-            LiveAnswer said = _chat._company.Live != null ? await _chat._company.Live.Video(_video.Id) : new LiveAnswer();
-            if (!Elements.IsThere(_item) || (_chat._playing != null && _chat._playing.Item == _item))
+            _page._seen.Unobserve(_item);
+            LiveAnswer said = _page._chat.Company.Live != null ? await _page._chat.Company.Live.Video(_video.Id) : new LiveAnswer();
+            if (!Elements.IsThere(_item) || (_page._playing != null && _page._playing.Item == _item))
             {
-                return null;
+                return;
             }
 
             // Nothing to play: the link is all there is. Without an answer the
@@ -64,7 +64,7 @@ public sealed partial class Chat
             if (said.Error == "unknown")
             {
                 Elements.Remove(_card);
-                return null;
+                return;
             }
 
             string title = Account.OneLine(said.Title, 120);
@@ -72,16 +72,15 @@ public sealed partial class Chat
             Dom.Blob? found = Video.StillOf(said.Picture);
             if (found == null)
             {
-                return null;
+                return;
             }
 
             Dom.HTMLElement image = Elements.Make<Dom.HTMLElement>("img");
             string address = Media.AddressOf(found);
-            _chat._pictures.Set(_item, address);
+            _page._pictures.Set(_item, address);
             Media.SetAlt(image, "");
             Media.SetSource(image, address);
             Elements.Append(_still, image);
-            return null;
         }
     }
 
@@ -150,6 +149,6 @@ public sealed partial class Chat
             DropLine(playing.Item);
         }
 
-        DrawChat();
+        Draw();
     }
 }

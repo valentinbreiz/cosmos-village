@@ -23,7 +23,6 @@ public sealed partial class Host
             KnowPlace();
             _view.People = 0;
             _minimap?.Moved();
-            _chat.OpenRoom();
             _music.Moved();
             _film.Moved();
         };
@@ -35,7 +34,6 @@ public sealed partial class Host
                 NetPage.Loose(_arcade.Play(piece));
             }
         };
-        game.Voiced = (who, text) => _chat.Voice(who, text);
         game.Place.Selected = () =>
         {
             _view.Building = game.Place.BuildingId;
@@ -51,27 +49,23 @@ public sealed partial class Host
         {
             on.Music = said => _music.Tell(said);
             on.Film = said => _film.Tell(said);
-            on.Said = _ => _chat.Poke();
         };
         game.Welcomed = info =>
         {
             KnowCompany();
-            _chat.ReadySpeech(info.Speech);
-            if (_chat.Speech != null)
+            if (game.Chat?.Speech != null)
             {
-                _global.Speech = _chat.Speech;
+                _global.Speech = game.Chat.Speech;
             }
 
             _music.Tell(info.Music);
             _film.Tell(info.Film);
-            _chat.OpenRoom();
         };
         game.Managing = () =>
         {
             KnowCompany();
             _film.Draw();
         };
-        game.RoomsChanged = () => _chat.OpenRoom();
         game.Met = (list, indoors) =>
         {
             _view.People = list.Count;
@@ -92,7 +86,6 @@ public sealed partial class Host
 
             _music.Draw();
             _film.Draw();
-            _chat.OpenRoom();
         };
         game.Company.Faced = () =>
         {

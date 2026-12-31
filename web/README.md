@@ -28,12 +28,13 @@ A new version, from a worktree of its `origin/main`, once `src` and `../game` ar
 
 Tried in the lab of the site (real Synapse, `live.py` and Caddy), a member on each page: they meet, talk, claim, build, paint, furnish, pick up.
 The bag and build mode are the game's own since: on a canvas, and compared with the site's by what they say and do (`tests/shown.mjs`), not by how they look.
+The chat of the page is still HTML, over the rules the consoles have too (`ChatKeeper`). The panel the consoles have for it is in the bundle for `tests/panels/talk.test.mjs`, and no page makes one.
 `tests/page/member.test.mjs` can show a few different canvases around "closed 5": so does the JavaScript against itself.
 
 ## Compare with the JavaScript
 
     BUNDLE=$PWD/out.js node tests/world/sky.test.mjs                                    # one part, in Node
-    node tests/mutants.mjs                                                              # can they fail? 251 small changes, one at a time
+    node tests/mutants.mjs                                                              # can they fail? 276 small changes, one at a time
     node tests/page/guest.test.mjs                                                      # the page (dist), as a guest
     node tests/page/member.test.mjs                                                     # as a member, invented servers: 6 minutes
     node tests/login.browser.mjs reference/dist dist                                    # login.html
@@ -45,5 +46,5 @@ The bag and build mode are the game's own since: on a canvas, and compared with 
 ## Not done
 
 - Never tried with the real YouTube player, nor by a member signed in on the site itself.
-- On a console: `../consoles/README.md`. The Switch, the Vita and the 3DS run `../game` (in emulators), with the bag and build mode alone of what one does (`../README.md`).
+- On a console: `../consoles/README.md`. The Switch, the Vita and the 3DS run `../game` (in emulators), with the bag, build mode and the chat alone of what one does (`../README.md`).
 - The bundle carries the library of Transpose, unminified.

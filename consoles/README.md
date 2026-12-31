@@ -24,7 +24,7 @@ has. In each: `Village/` is the game, `Check/` plays the reel without a picture,
     Cost/scenes.sh 20                               # instructions a frame, by method, in five scenes (6 minutes)
     ArtistCheck/check.sh drawings|tapes|text|png|jpeg|habits # the artist against Chromium; MOST=512: as the 3DS keeps pictures
 
-In Azahar the steps are the keys of its own map: `s` is B (sprint), `z` X (bag, build), `x` Y, `q` and `w` L and R, `t` and `g` the cross, `n` Select (weather), `m` Start.
+In Azahar the steps are the keys of its own map: `s` is B (sprint), `z` X (bag, build, chat), `x` Y, `q` and `w` L and R, `t` and `g` the cross, `n` Select (weather), `m` Start.
 
 START is MAP X Y HOUR WEATHER ZOOM (0 fair, 1 rain, 2 storm). With it the game keeps its log, a METER line every 300 frames.
 
@@ -83,9 +83,32 @@ anew, no memory less after 200 times open and closed. It found two things that w
   nobody has any more go first (`SdlArtist.MakeRoom`).
 - A dashed line around the whole map cost a 3DS 13 ms a frame, all of it out of sight: such dashes are passed over (`Nib.Dash`).
 
+## The chat and the voices
+
+The third panel, after the bag and build mode with L and R: what is said in the room of the map one is on, the same room as on the page and in the
+chat. A on the line at its foot opens a keyboard (`Program/WritePanel.cs`), Start or its last key sends. The stick goes up from line to
+line. With the panel closed, what others say is written over the map for twelve seconds, and above their heads as on the page.
+
+- The rules are the page's (`../game/Play/ChatKeeper.cs`, `../game/Net/Rooms.cs`), the panel is the game's own (`../game/Play/ChatPanel.cs`).
+- What is said is read aloud, each in their voice: the live server makes it and sends a wav (`../game/People/Speech.cs`). "Read aloud" on the
+  panel turns it off, for good. Unlike a browser, a console waits for no press before the first one.
+- `Platform/Loudspeaker.cs` stands for the browser's mixer, `Program/SdlSounds.cs` plays: SDL on the Switch and the Vita, the DSP through
+  `3ds/sdl.c` on the 3DS.
+- **A 3DS wants `/3ds/dspfirm.cdc` on its card**, the program of its DSP, which is Nintendo's and not to be given with the game: DSP1 or the menu
+  of Luma3DS writes it. Without it the button says "No sound", and the chat is there all the same.
+- Pictures are shown small, eight kept at a time. A film is its words alone. An address is not to be opened.
+
+`SOUND=1` before `scripts/run-*.sh` writes what the emulator plays in `sound.raw` of the run, and never on the speakers;
+`tools/heard.py --like VOICE.wav sound.raw` says when there is a sound in it, and where that voice is.
+
+Played so on 2026-12-31 on the three, in emulators, against the servers of the site in a lab: lines both ways, pictures, and both voices found in
+what the emulator played, by the shape of their loudness (0.99 on the Switch and the Vita, 0.88 and 0.96 on the 3DS, where Azahar was some 3%
+slow). Nobody listened to them. On the 3DS 44 voices in a row while the panel opened and closed: 55 to 60 frames a second, no memory less.
+A voice that comes costs it one long frame: 50 ms, and up to 300 when memory is collected in it.
+
 ## Not there yet
 
-- Sound and the chat. And claiming, feeding an animal, one's skills: the rules are compiled here (`../game/Play`), and want
+- The music and the films. And claiming, feeding an animal, one's skills: the rules are compiled here (`../game/Play`), and want
   their panel drawn by the game, as the bag is (`../README.md`). Seen when others do it.
 - Looking for a piece by its name: with a stick, by its kind alone.
 - Nothing ran on a real console, its Wi-Fi neither. The fingers are written, not tried.

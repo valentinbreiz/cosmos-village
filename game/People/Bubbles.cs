@@ -38,8 +38,8 @@ public static class Bubbles
     private static readonly Table<string, Kept> s_pictures = new Table<string, Kept>();
 
     /// <summary>
-    /// What a bubble shows: an &lt;img&gt;, or a plain object of the page for one
-    /// that moves. Then `Place` is told where it goes, in pixels of the page: left,
+    /// What a bubble shows: an &lt;img&gt;, or a plain object with the picture to
+    /// draw, or one of the page for a picture that moves. Then `Place` is told where it goes, in pixels of the page: left,
     /// top, width, height.
     /// </summary>
     [ObjectLiteral]
@@ -48,6 +48,7 @@ public static class Bubbles
         [Name("naturalWidth")] public double NaturalWidth;
         [Name("naturalHeight")] public double NaturalHeight;
         [Name("place")] public Action<double, double, double, double>? Place;
+        [Name("picture")] public Picture? Picture;
     }
 
     private sealed class Kept
@@ -199,7 +200,7 @@ public static class Bubbles
             ctx.ImageSmoothingEnabled = true;
             ctx.ImageSmoothingQuality = "high";
             ctx.Clip();
-            ctx.DrawImage(Js.As<Picture>(image), (wide - fit.Sw) / 2, (high - fit.Sh) / 2, fit.Sw, fit.Sh, x, y, width, height);
+            ctx.DrawImage(image.Picture ?? Js.As<Picture>(image), (wide - fit.Sw) / 2, (high - fit.Sh) / 2, fit.Sw, fit.Sh, x, y, width, height);
         }
 
         ctx.Restore();

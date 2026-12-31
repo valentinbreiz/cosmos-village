@@ -65,6 +65,8 @@ public static class Stage
     public static Action<string> Say = Console.WriteLine;
 #endif
     public static IArtist Artist = null!;
+    /// <summary>What sounds come out of, or null where there is no sound.</summary>
+    public static ISounds? Sounds;
     /// <summary>A file of the game by its name ("scene.json", "media/x"), or null.</summary>
     public static Func<string, Task<byte[]?>> Files = _ => Task.FromResult<byte[]?>(null);
     /// <summary>What goes on beside the game, a step further each turn: the network, once somebody asked for it.</summary>

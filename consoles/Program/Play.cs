@@ -19,6 +19,7 @@ public sealed unsafe class Play
     private readonly SkyDial _dial = new SkyDial();
     private readonly Together _together;
     private readonly AccountPanel _account;
+    private readonly WritePanel _writing;
     private readonly Banner _banner;
     private readonly SidePanel _panel;
     /// <summary>The panels of the game, and the line of what is in the hand.</summary>
@@ -40,7 +41,8 @@ public sealed unsafe class Play
         _panel = new SidePanel(machine);
         _panels = new PanelScreen(machine.Stick);
         _hand = new HandLine(machine.UseButton);
-        _game = new Game(ReadScene(machine), false, new GameViews { Panels = _panels, Hand = _hand, Free = () => _account?.IsOpen != true }) { Arrived = Arrive, Told = Say };
+        _writing = new WritePanel { Hints = machine.PanelHints };
+        _game = new Game(ReadScene(machine), false, new GameViews { Panels = _panels, Hand = _hand, Writing = _writing, Free = () => Over == null }) { Arrived = Arrive, Told = Say };
         _together = new Together(_game) { Changed = TakeChange };
         _account = new AccountPanel(_together) { Hints = machine.PanelHints };
         _controls.SaysYesAtRight = machine.SaysYesAtRight;
@@ -106,6 +108,7 @@ public sealed unsafe class Play
 
         SdlArtist artist = new SdlArtist(renderer, Path.Combine(machine.Root, "fonts"));
         Stage.Artist = artist;
+        Stage.Sounds = SdlSounds.Open(machine.Log);
         Stage.Say = machine.Log;
         Stage.Box = new Bounds(0, 0, width, height);
         Stage.Files = name => Task.FromResult<byte[]?>(Read(Path.Combine(machine.Root, name.Split('?')[0])));
@@ -164,15 +167,15 @@ public sealed unsafe class Play
             _machine.Mark?.Invoke();
             double began = Stage.Now();
             bool aims = Aim != null;
-            Controls.Pressed pressed = _controls.Read(_account.IsOpen || _panels.IsOpen || aims, aims);
+            Controls.Pressed pressed = _controls.Read(Over != null || _panels.IsOpen || aims, aims);
             if ((pressed & Controls.Pressed.Leave) != 0)
             {
                 return;
             }
 
-            if (_account.IsOpen)
+            if (Over != null)
             {
-                _account.Do(pressed);
+                Over.Do(pressed);
             }
             else if (_panels.IsOpen)
             {
@@ -190,26 +193,13 @@ public sealed unsafe class Play
             Stage.Turn();
             artist.Begin();
             Stage.Frame(began);
-            if (_account.IsOpen)
+            if (Over != null)
             {
-                _account.Draw(Stage.Screen.Pen());
+                Over.Draw(Stage.Screen.Pen());
             }
             else
             {
-                if (_panels.IsOpen)
-                {
-                    _panels.Draw(Stage.Screen.Pen());
-                }
-                else if (Aim != null)
-                {
-                    _note.Draw(Stage.Screen.Pen(), _game.Builder!.Note, _game.Builder.IsWrong);
-                }
-                else
-                {
-                    _hand.Draw(Stage.Screen.Pen());
-                }
-
-                _banner.Draw(Stage.Screen.Pen(), began);
+                DrawOver(Stage.Screen.Pen(), began);
             }
 
             _panel.Draw(_placed, _dial, AccountWords());
@@ -231,6 +221,36 @@ public sealed unsafe class Play
             SdlWindow.SDL_RenderPresent(renderer);
             meter.Frame(began, drawn, sent, Stage.Now(), artist);
         }
+    }
+
+    /// <summary>What has the whole screen and all the buttons, or null.</summary>
+    private Overlay? Over => _account?.IsOpen == true ? _account : _writing.IsOpen ? _writing : null;
+
+    /// <summary>What is written over the village, or the panel that is open.</summary>
+    private void DrawOver(Canvas pen, double now)
+    {
+        if (_panels.IsOpen)
+        {
+            _panels.Draw(pen);
+        }
+        else
+        {
+            double scale = Caption.Scale;
+            pen.Save();
+            pen.Scale(scale, scale);
+            _game.DrawFresh(pen, Stage.Box.Width / scale, Stage.Box.Height / scale, Caption.Room);
+            pen.Restore();
+            if (Aim != null)
+            {
+                _note.Draw(pen, _game.Builder!.Note, _game.Builder.IsWrong);
+            }
+            else
+            {
+                _hand.Draw(pen);
+            }
+        }
+
+        _banner.Draw(pen, now);
     }
 
     // --- the buttons ---
@@ -320,9 +340,9 @@ public sealed unsafe class Play
     /// <summary>A finger while a panel is open.</summary>
     private void Touch(double x, double y)
     {
-        if (_account.IsOpen)
+        if (Over != null)
         {
-            _account.Touch(x, y);
+            Over.Touch(x, y);
         }
         else
         {

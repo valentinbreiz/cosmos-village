@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Village;
@@ -7,6 +8,46 @@ namespace Village;
 /// <summary>The rules of a name, a token and an address.</summary>
 internal static class AccountRules
 {
+    /// <summary>What begins as an address of the web in a text, from there on, or null. [https://a.example](https://a.example): the first one ends at the "]".</summary>
+    public static AddressSpan? NextAddress(string text, int from)
+    {
+        const string Mark = "://";
+        for (int mark = text.IndexOf(Mark, System.Math.Min(from, text.Length), System.StringComparison.Ordinal); mark >= 0; mark = text.IndexOf(Mark, mark + 1, System.StringComparison.Ordinal))
+        {
+            int at = Ends(text, mark, "https") ? mark - 5 : Ends(text, mark, "http") ? mark - 4 : -1, end = mark + Mark.Length;
+            if (at < from || FollowsWord(text, at))
+            {
+                continue;
+            }
+
+            while (end < text.Length && !Js.IsSpace(text[end]) && text[end] is not ('<' or '>' or '"' or '`') && !(text[end] == ']' && end + 1 < text.Length && text[end + 1] == '('))
+            {
+                end++;
+            }
+
+            if (end > mark + Mark.Length)
+            {
+                return new AddressSpan(at, end);
+            }
+        }
+
+        return null;
+    }
+
+    private static bool Ends(string text, int end, string word) => end >= word.Length && string.Compare(text, end - word.Length, word, 0, word.Length, System.StringComparison.OrdinalIgnoreCase) == 0;
+
+    /// <summary>Whether what is before that place is a letter or a number of any writing.</summary>
+    private static bool FollowsWord(string text, int at)
+    {
+        if (at == 0)
+        {
+            return false;
+        }
+
+        int before = at > 1 && char.IsLowSurrogate(text[at - 1]) && char.IsHighSurrogate(text[at - 2]) ? at - 2 : at - 1;
+        return char.GetUnicodeCategory(text, before) is <= UnicodeCategory.OtherLetter or UnicodeCategory.DecimalDigitNumber or UnicodeCategory.LetterNumber or UnicodeCategory.OtherNumber;
+    }
+
     /// <summary>@name:server.</summary>
     public static bool IsUserId(string text)
     {
@@ -74,7 +115,7 @@ internal static class AccountRules
         {
             string port = server.Substring(colon + 1);
             name = server.Substring(0, colon);
-            if (port.Length is < 1 or > 5 || !int.TryParse(port, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
+            if (port.Length is < 1 or > 5 || !int.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out _))
             {
                 return null;
             }

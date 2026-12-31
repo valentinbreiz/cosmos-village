@@ -72,8 +72,6 @@ internal static class NetPage
     /// <summary>A plain object, and no array.</summary>
     [Template("((x) => typeof x === \"object\" && x !== null && !Array.isArray(x))({x})")] public static extern bool IsRecord(object? x);
     [Template("Object.hasOwn({item}, {key})")] public static extern bool Owns(object item, object? key);
-    /// <summary>A field by a name C# has no word for, of something that may not be there.</summary>
-    [Template("{item}?.[{key}]")] public static extern object? Of(object? item, string key);
 
     [Template("{text}.replace({what}, {with})")] public static extern string Replace(string text, es5.RegExp what, string with);
     [Template("{text}.normalize()")] public static extern string Normal(string text);

@@ -57,10 +57,10 @@ public sealed partial class Chat
         LetGo();
         HeldPicture mine = new HeldPicture(file, name, Media.AddressOf(file));
         _held = mine;
-        _notice = others ? s_notHeld.Of("others") : "";
+        _chat.Notice = others ? s_notHeld.Of("others") : "";
         _heldName.textContent = _heldName.title = _heldImage.alt = name;
         _heldImage.src = mine.Address;
-        DrawChat();
+        Draw();
         // Its size, for the pages that keep its place before it comes. What is
         // no picture under its name is found out here
         Dom.HTMLImageElement image = _heldImage;
@@ -72,16 +72,16 @@ public sealed partial class Chat
         }
 
         LetGo();
-        _notice = s_notHeld.Of("unread");
-        DrawChat();
+        _chat.Notice = s_notHeld.Of("unread");
+        Draw();
     }
 
     /// <summary>Sends the picture held, with words or without.</summary>
-    private async Task<ChatSent> SendHeld(HeldPicture mine, ChatRoom target, string words)
+    private async Task<ChatSent> SendHeld(HeldPicture mine, RoomWatch watch, string words)
     {
         Dom.AbortController sending = new Dom.AbortController();
         mine.Sending = sending;
-        DrawChat();
+        Draw();
         Rows<double>? size = mine.Size == null ? null : await mine.Size;
         // One the homeserver has already is not handed over again
         Uploaded given = mine.Mxc != null ? new Uploaded(mine.Mxc) : size != null && _session != null
@@ -90,7 +90,7 @@ public sealed partial class Chat
         if (!sending.signal.aborted && given.Mxc != null && size != null)
         {
             mine.Mxc = given.Mxc;
-            sent = SentOf(await target.Watch.SendPicture(new HandedPicture(given.Mxc, mine.File.Type, mine.File.Size, size[0], size[1], mine.Name), words));
+            sent = ChatKeeper.SentOf(await watch.SendPicture(new HandedPicture(given.Mxc, mine.File.Type, mine.File.Size, size[0], size[1], mine.Name), words));
         }
 
         mine.Sending = null;
@@ -106,7 +106,7 @@ public sealed partial class Chat
     {
         object? target = Events.Aim(e);
         object? box = Elements.Closest(target, "input, textarea, select, [contenteditable]");
-        if (_chatForm.hidden || _large.open || (box != null ? box != _chatInput : _game.Builder?.IsOpen == true))
+        if (_chatForm.hidden || _large.open || (box != null ? box != _chatInput : _builds()))
         {
             return;
         }
@@ -125,8 +125,8 @@ public sealed partial class Chat
             return;
         }
 
-        _notice = s_notHeld.Of(found.File != null ? "busy" : found.Why);
-        DrawChat();
+        _chat.Notice = s_notHeld.Of(found.File != null ? "busy" : found.Why);
+        Draw();
     }
 
     private void ListenHeld()
@@ -146,9 +146,9 @@ public sealed partial class Chat
                 LetGo();
             }
 
-            _notice = "";
+            _chat.Notice = "";
             Elements.Focus(_chatInput);
-            DrawChat();
+            Draw();
         });
     }
 }
