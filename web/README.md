@@ -15,6 +15,17 @@ site since is not here.
 
 `dist/` holds the pictures of LimeZu: not to be published by itself.
 
+## Online
+
+https://chat.gocosmos.org/village/v2/ since 2026-12-31, beside the JavaScript at `/village/`. The site's repository (`CosmosVps`) serves it
+from `caddy/village-v2`: only what `site.sh` writes there is ours, the pictures, the scene and the live server are those of `/village/`.
+A new version, from a worktree of its `origin/main`, once `src` is committed and the tests pass (a push deploys):
+
+    ./build.sh src out.js && ./site.sh out.js WORKTREE/caddy/village-v2
+
+Tried in the lab of the site (real Synapse, `live.py` and Caddy), a member on each page: they meet, talk, claim, build, paint, furnish, pick up.
+`work/page/tests/member.test.mjs` can show a few different canvases around "closed 5": so does the JavaScript against itself.
+
 ## Compare with the JavaScript
 
     BUNDLE=$PWD/out.js node work/world/tests/sky.test.mjs                               # one part, in Node
@@ -28,6 +39,6 @@ site since is not here.
 
 ## Not done
 
-- Nothing ran against the real servers (Matrix, `live.py`), nor with the real YouTube player.
+- Never tried with the real YouTube player, nor by a member signed in on the site itself.
 - On a console: `native/README.md`. The Switch, the Vita and the 3DS run the common part of this source, `native/common.txt` (in emulators).
 - The bundle carries the library of Transpose, unminified.
