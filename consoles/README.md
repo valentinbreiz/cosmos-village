@@ -103,7 +103,8 @@ line. With the panel closed, what others say is written over the map for twelve 
 
 Played so on 2026-12-31 on the three, in emulators, against the servers of the site in a lab: lines both ways, pictures, and both voices found in
 what the emulator played, by the shape of their loudness (0.99 on the Switch and the Vita, 0.88 and 0.96 on the 3DS, where Azahar was some 3%
-slow). Nobody listened to them. On the 3DS 44 voices in a row while the panel opened and closed: 55 to 60 frames a second, no memory less.
+slow). Nobody listened to them. On the 3DS 44 voices in a row while the panel opened and closed: 55 to 60 frames a second
+after the first seconds (53), and no memory less from there on.
 A voice that comes costs it one long frame: 50 ms, and up to 300 when memory is collected in it.
 
 ## Not there yet
