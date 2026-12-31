@@ -29,5 +29,5 @@ site since is not here.
 ## Not done
 
 - Nothing ran against the real servers (Matrix, `live.py`), nor with the real YouTube player.
-- On a console: `native/README.md`. The Switch and the Vita run this source (in emulators); the 3DS still runs `../src/Village`, the first demo.
+- On a console: `native/README.md`. The Switch, the Vita and the 3DS run the common part of this source, `native/common.txt` (in emulators).
 - The bundle carries the library of Transpose, unminified.
