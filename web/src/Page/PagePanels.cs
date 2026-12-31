@@ -6,7 +6,7 @@ namespace Village;
 /// Where the page shows the panels the game draws itself: each on a canvas in the
 /// box the page has for it, of which the style sheet says where it is and how
 /// large it may be. A mouse and a finger are told to it, and the keys once Tab
-/// has led there.
+/// has led there. What one writes in is a real input, over the canvas.
 /// </summary>
 public sealed class PagePanels : IPanelStage
 {
@@ -15,6 +15,9 @@ public sealed class PagePanels : IPanelStage
 
     /// <summary>`village`: the canvas of the village, which gets the keys back.</summary>
     public PagePanels(Dom.HTMLCanvasElement village) { _village = village; }
+
+    /// <summary>A page has a pointer, and a button of its own for each panel.</summary>
+    public Stick? Stick => null;
 
     public void Show(Panel panel)
     {
@@ -37,6 +40,8 @@ internal sealed class PageSheet
     private readonly Panel _panel;
     private readonly Dom.HTMLCanvasElement _village;
     private readonly Dom.HTMLElement _box, _canvas, _heard;
+    /// <summary>What one writes in, by the keys of the parts they stand on.</summary>
+    private readonly Table<string, Dom.HTMLInputElement> _inputs = new Table<string, Dom.HTMLInputElement>();
     /// <summary>The room the style sheet gives it, in pixels of the page.</summary>
     private double _wide, _high;
 
@@ -174,6 +179,69 @@ internal sealed class PageSheet
         _canvas.style.height = Js.Text(_panel.Height) + "px";
         surface.Pen().Scale(ratio, ratio);
         _panel.DrawOn(surface.Pen());
+        PlaceInputs();
+    }
+
+    // --- what one writes in ---
+
+    /// <summary>Each over its part, or hidden while the panel has none.</summary>
+    private void PlaceInputs()
+    {
+        Rows<FieldPart> fields = _panel.Fields;
+        Rows<string> keys = _inputs.Keys();
+        for (int i = 0; i < keys.Count; i++)
+        {
+            string key = keys[i];
+            Js.Sure(_inputs.Get(key)).hidden = !fields.Any(field => field.Key == key);
+        }
+
+        for (int i = 0; i < fields.Count; i++)
+        {
+            FieldPart field = fields[i];
+            Dom.HTMLInputElement input = InputOf(field);
+            Spot corner = _panel.CornerOf(field);
+            input.style.left = Js.Text(corner.X) + "px";
+            input.style.top = Js.Text(corner.Y) + "px";
+            input.style.width = Js.Text(field.Width) + "px";
+            input.style.height = Js.Text(field.Height) + "px";
+            // Set to what it is, it would lose where one is in it
+            if (input.value != field.Value)
+            {
+                input.value = field.Value;
+            }
+        }
+    }
+
+    private Dom.HTMLInputElement InputOf(FieldPart field)
+    {
+        string key = field.Key;
+        Dom.HTMLInputElement? known = _inputs.Get(key);
+        if (known != null)
+        {
+            return known;
+        }
+
+        Dom.HTMLInputElement input = Elements.Make<Dom.HTMLInputElement>("input");
+        input.id = "village-" + _panel.Name + "-" + key;
+        input.type = "search";
+        input.placeholder = field.Hint;
+        input.setAttribute("autocomplete", "off");
+        input.setAttribute("aria-label", field.Words);
+        // Its frame is of the panel's drawing
+        input.style.position = "absolute";
+        input.style.boxSizing = "border-box";
+        input.style.margin = input.style.border = "0";
+        input.style.padding = "0 10px";
+        input.style.background = "none";
+        input.style.outline = "0";
+        input.style.font = "inherit";
+        input.style.color = "inherit";
+        Events.Listen(input, "input", _ => _panel.Write(key, input.value));
+        Events.Listen(input, "focus", _ => { input.style.boxShadow = "0 0 0 2px " + Skin.Ink; });
+        Events.Listen(input, "blur", _ => { input.style.boxShadow = ""; });
+        _inputs.Set(key, input);
+        Elements.Append(_box, input);
+        return input;
     }
 
     public void Hide() => _box.hidden = true;

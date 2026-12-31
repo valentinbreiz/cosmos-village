@@ -114,6 +114,7 @@ public sealed partial class Engine
         if (_canvasVisible && !EnginePage.IsHidden())
         {
             UpdateZoom(delta);
+            GlideCamera(delta);
             UpdateCamera();
             Draw();
         }
@@ -257,6 +258,7 @@ public sealed partial class Engine
         if (!_build.Enabled)
         {
             _build.CameraOffset = Spot.Of(0, 0);
+            _build.CameraGoal = _build.Aim = null;
         }
 
         _build.Pan = null;

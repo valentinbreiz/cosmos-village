@@ -3,7 +3,7 @@
 // The furniture is the site's own (furniture.js) on the real scene, and one
 // walks among what it blocks.
 import { borrow, check, done, plain, port, same, scene, site } from "../village.mjs";
-import { Answers, Both, chance, enter, Page } from "./page.mjs";
+import { Answers, Both, chance, enter, Page } from "../fake-page.mjs";
 enter(new Page("loading"));
 const V = port(), O = await site("objects.js"), bases = await site("bases.js"), furniture = await site("furniture.js"), seats = await site("seats.js");
 borrow(V.Bases, { TileAt: bases.tileAt, DepthOf: bases.depthOf });

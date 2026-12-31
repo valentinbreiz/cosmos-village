@@ -10,7 +10,7 @@ public sealed class BagPanel : Panel, IBagView
 
     private BagKeeper? _bag;
 
-    public BagPanel(IPanelStage stage, Skin skin) : base("bag", stage, skin) { }
+    public BagPanel(IPanelStage stage, Skin skin, Tabs? tabs = null) : base("bag", stage, skin, tabs) { }
 
     public void Serve(BagKeeper bag) => _bag = bag;
 
@@ -38,7 +38,7 @@ public sealed class BagPanel : Panel, IBagView
 
     protected override void Describe(Sheet sheet)
     {
-        sheet.Add(new EndsBlock(new TextPart("title", "Bag", Skin.Ink), new ButtonPart("close", "Close", Bag.Close)));
+        Head(sheet, "Bag", "Close");
         sheet.Main();
         sheet.Add(new GridBlock(s_slots.Map(Worn)));
         Rows<string> keys = Bag.Things;

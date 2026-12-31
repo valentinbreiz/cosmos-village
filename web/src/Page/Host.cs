@@ -152,7 +152,7 @@ public sealed partial class Host
         Task<ToldChanges?> changed = Neighbours.AskChanged();
         Scene scene = await ReadScene();
         NameArtists(scene);
-        _game = new Game(scene, _finger, ViewsOf(scene));
+        _game = new Game(scene, _finger, MakeViews());
         ListenGame();
         _view.MapId = _game.MapId;
         if (_game.Company.Me != null)
@@ -187,13 +187,13 @@ public sealed partial class Host
         ListenPage(Js.Sure(_game.Engine));
     }
 
-    private GameViews ViewsOf(Scene scene)
+    private GameViews MakeViews()
     {
         return new GameViews
         {
             Pieces = new PieceBox(_canvas),
-            Building = new BuildPanel(_canvas, scene),
             Panels = new PagePanels(_canvas),
+            Building = new BuildBar(_canvas),
             Hand = new HandBar(_finger),
             Body = new BodyPanel(),
             Animals = new MeetingBox(_canvas),

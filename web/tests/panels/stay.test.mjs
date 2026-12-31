@@ -1,6 +1,6 @@
 // stay.js and Stay.cs, on a page that comes and goes from sight.
 import { check, done, port, same, site } from "../village.mjs";
-import { Both, chance, enter, Page } from "./page.mjs";
+import { Both, chance, enter, Page } from "../fake-page.mjs";
 enter(new Page("loading"));
 const V = port(), S = await site("stay.js");
 

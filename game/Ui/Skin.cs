@@ -23,6 +23,7 @@ public sealed class Skin
     {
         /// <summary>How much of the picture is its edge, across and down.</summary>
         public readonly double Across, Down;
+        /// <summary>Its colour while it is not there, or "" for nothing.</summary>
         public readonly string Ground;
         public Photo? Image;
         public Cut(double across, double down, string ground) { Across = across; Down = down; Ground = ground; }
@@ -44,6 +45,8 @@ public sealed class Skin
         Know("main", 6, 10, Gold);
         Know("main-over", 6, 10, Gold);
         Know("main-down", 6, 10, Gold);
+        Know("field", 4, 4, LowPaper);
+        Know("arrow", 0, 0, "");
     }
 
     private void Know(string name, double across, double down, string ground)
@@ -67,6 +70,11 @@ public sealed class Skin
         double across = cut.Across, down = cut.Down;
         if (image == null)
         {
+            if (cut.Ground == "")
+            {
+                return;
+            }
+
             pen.FillStyle = Wood;
             pen.FillRect(x, y, width, height);
             pen.FillStyle = cut.Ground;
@@ -89,6 +97,60 @@ public sealed class Skin
                 }
             }
         }
+    }
+
+    /// <summary>Those words on lines no wider than that. With `most`, on no more than so many, each cut short with dots where it must be.</summary>
+    public static Rows<string> Wrap(Canvas pen, string text, double room, int most = 0)
+    {
+        Rows<string> lines = new Rows<string>(), words = Js.Split(text, " ");
+        string line = "";
+        for (int i = 0; i < words.Count; i++)
+        {
+            string longer = line == "" ? words[i] : line + " " + words[i];
+            if (line != "" && pen.MeasureText(longer).Width > room)
+            {
+                lines.Add(line);
+                line = words[i];
+            }
+            else
+            {
+                line = longer;
+            }
+        }
+
+        if (line != "")
+        {
+            lines.Add(line);
+        }
+
+        if (most == 0)
+        {
+            return lines;
+        }
+
+        Rows<string> kept = new Rows<string>();
+        for (int i = 0; i < Math.Min(most, lines.Count); i++)
+        {
+            bool goesOn = i == most - 1 && lines.Count > most;
+            kept.Add(Shorten(pen, goesOn ? lines[i] + " " + lines[i + 1] : lines[i], room));
+        }
+
+        return kept;
+    }
+
+    private static string Shorten(Canvas pen, string line, double room)
+    {
+        if (pen.MeasureText(line).Width <= room)
+        {
+            return line;
+        }
+
+        while (line.Length > 1 && pen.MeasureText(line + "…").Width > room)
+        {
+            line = Js.Slice(line, 0, line.Length - 1);
+        }
+
+        return Js.TrimEnd(line) + "…";
     }
 
     /// <summary>A line of words whose box begins there. Of `font` as the pen has it.</summary>

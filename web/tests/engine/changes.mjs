@@ -1,5 +1,10 @@
 // What tests/mutants.mjs changes to see that these tests can fail: [the test that must see it, the class it is in or null, what is there, what comes instead]
 export default [
+    ["engine-aim", "Engine", "Edge: 3", "Edge: 2"], // how near the edge one points before the camera moves
+    ["engine-aim", "Engine", "this.BeginStroke(Village.Engine.StickPointer, area)", "this.BeginStroke(Village.Engine.StickPointer, false)"], // a whole rectangle
+    ["engine-aim", "Engine", "Village.Engine.Loose(this.SubmitBuildStroke(stroke));\n        }\n        else if", "}\n        else if"], // a stroke is asked for
+    ["engine-aim", "Engine", "depth > most", "depth >= most"], // the first of two as far
+    ["engine-aim", "Engine", "-player.TileX, map.width - 1 - player.TileX", "-player.TileX - 1, map.width - player.TileX"], // no further than the map
     ["engine-maps", "Engine", "RowOfKeys: 67108864", "RowOfKeys: 64"], // the rows of keys overlap
     ["engine-walk", "Engine", "TouchDeadzone: 18", "TouchDeadzone: 19"], // the drag that steers
     ["engine-walk", "Engine", "-deltaMs / 90", "-deltaMs / 91"], // the pace of the zoom

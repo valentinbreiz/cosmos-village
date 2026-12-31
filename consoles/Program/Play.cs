@@ -21,9 +21,11 @@ public sealed unsafe class Play
     private readonly AccountPanel _account;
     private readonly Banner _banner;
     private readonly SidePanel _panel;
-    /// <summary>The panels of the game, the bag among them, and the line of what is in the hand.</summary>
-    private readonly PanelScreen _panels = new PanelScreen();
+    /// <summary>The panels of the game, and the line of what is in the hand.</summary>
+    private readonly PanelScreen _panels;
     private readonly HandLine _hand;
+    /// <summary>What build mode says while one points at the map.</summary>
+    private readonly Caption _note = new Caption();
     /// <summary>What was said of the connection last.</summary>
     private string _state = Together.Guest;
     private bool _hasBeenThere;
@@ -36,6 +38,7 @@ public sealed unsafe class Play
         _machine = machine;
         _banner = new Banner(machine.Hints);
         _panel = new SidePanel(machine);
+        _panels = new PanelScreen(machine.Stick);
         _hand = new HandLine(machine.UseButton);
         _game = new Game(ReadScene(machine), false, new GameViews { Panels = _panels, Hand = _hand, Free = () => _account?.IsOpen != true }) { Arrived = Arrive, Told = Say };
         _together = new Together(_game) { Changed = TakeChange };
@@ -160,7 +163,8 @@ public sealed unsafe class Play
         {
             _machine.Mark?.Invoke();
             double began = Stage.Now();
-            Controls.Pressed pressed = _controls.Read(_account.IsOpen || _panels.IsOpen);
+            bool aims = Aim != null;
+            Controls.Pressed pressed = _controls.Read(_account.IsOpen || _panels.IsOpen || aims, aims);
             if ((pressed & Controls.Pressed.Leave) != 0)
             {
                 return;
@@ -173,6 +177,10 @@ public sealed unsafe class Play
             else if (_panels.IsOpen)
             {
                 _panels.Do(pressed);
+            }
+            else if (aims)
+            {
+                Build(pressed);
             }
             else if (pressed != Controls.Pressed.None)
             {
@@ -191,6 +199,10 @@ public sealed unsafe class Play
                 if (_panels.IsOpen)
                 {
                     _panels.Draw(Stage.Screen.Pen());
+                }
+                else if (Aim != null)
+                {
+                    _note.Draw(Stage.Screen.Pen(), _game.Builder!.Note, _game.Builder.IsWrong);
                 }
                 else
                 {
@@ -252,21 +264,56 @@ public sealed unsafe class Play
         }
     }
 
-    /// <summary>Opens the bag, or picks up what is at hand, or uses what is in it.</summary>
+    /// <summary>Opens the panel one had last, or picks up what is at hand, or uses what is in it.</summary>
     private void Handle(bool opens)
     {
         BagKeeper? bag = _game.Bag;
-        if (bag == null || !bag.IsOffered)
+        if (opens ? !_game.Tabs.Open() : bag == null || !bag.IsOffered)
         {
             Say(_together.UserId == "" ? "Sign in to carry things" : "Nothing can be carried for now");
         }
-        else if (opens)
+        else if (!opens)
         {
-            bag.Open();
+            bag!.TakeOrUse();
         }
-        else
+    }
+
+    /// <summary>What one points at in build mode, while the stick is for that.</summary>
+    private Aim? Aim => _game.Builder?.Aim is { IsOn: true } aim ? aim : null;
+
+    /// <summary>The buttons, while one points at the map: one is held to paint, the shoulders are for the zoom.</summary>
+    private void Build(Controls.Pressed pressed)
+    {
+        Aim aim = Aim!;
+        (int across, int down) = Controls.StepOf(pressed);
+        aim.Move(across, down, _controls.HoldsErase);
+        if ((pressed & (Controls.Pressed.Yes | Controls.Pressed.Erase)) != 0)
         {
-            bag.TakeOrUse();
+            aim.Press((pressed & Controls.Pressed.Yes) == 0);
+        }
+        else if (!_controls.HoldsYes && !_controls.HoldsErase)
+        {
+            aim.Release();
+        }
+
+        if ((pressed & Controls.Pressed.Capitals) != 0)
+        {
+            _game.Engine?.ZoomOut();
+        }
+
+        if ((pressed & Controls.Pressed.Signs) != 0)
+        {
+            _game.Engine?.ZoomIn();
+        }
+
+        if ((pressed & Controls.Pressed.No) != 0)
+        {
+            _game.Builder!.Back();
+        }
+
+        if ((pressed & Controls.Pressed.Space) != 0)
+        {
+            _game.Builder!.Close();
         }
     }
 
@@ -353,7 +400,7 @@ public sealed unsafe class Play
 
     // --- a trial ---
 
-    /// <summary>For trials: a file with "MAP X Y HOUR WEATHER ZOOM" (0 fair, 1 rain, 2 storm).</summary>
+    /// <summary>For trials: a file with "MAP X Y HOUR WEATHER ZOOM" (0 fair, 1 rain, 2 storm), and maybe a tool of build mode, pointed before one's feet.</summary>
     private void ReadTrial(Engine engine)
     {
         if (_machine.TrialPath == "" || !File.Exists(_machine.TrialPath))
@@ -372,5 +419,10 @@ public sealed unsafe class Play
         engine.Put(Number(1), Number(2));
         _dial.Set(Number(3), (int)Number(4));
         engine.ZoomTo(Number(5));
+        if (words.Length > 6)
+        {
+            engine.SetBuildMode(new BuildConfig { Enabled = true, Tool = words[6] });
+            engine.PointAt(Number(1) + 0.5, Number(2) + 1.5);
+        }
     }
 }

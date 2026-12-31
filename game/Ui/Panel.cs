@@ -5,6 +5,12 @@ namespace Village;
 /// <summary>Where a version of the game shows the panels the game draws itself.</summary>
 public interface IPanelStage
 {
+    /// <summary>
+    /// What the panels are met with where there is no pointer, or null. With a
+    /// stick, a panel hides the map: it gives way to it when one has to point there.
+    /// Without, whoever shows them puts something to write with in each FieldPart.
+    /// </summary>
+    Stick? Stick { get; }
     /// <summary>It is open. Asked again when something on it changed: to be fitted and drawn anew.</summary>
     void Show(Panel panel);
     void Hide(Panel panel);
@@ -41,8 +47,8 @@ public abstract class Panel
 
     private readonly IPanelStage _stage;
     private readonly Skin _skin;
+    private readonly Tabs? _tabs;
     private Sheet _sheet = new Sheet();
-    private Rows<Part> _parts = new Rows<Part>();
     /// <summary>The keys of the parts the pointer is on, that is held down, and one is on with the stick.</summary>
     private string? _over, _down, _on;
     /// <summary>One came there with the stick or the keys: it is shown.</summary>
@@ -50,32 +56,51 @@ public abstract class Panel
     /// <summary>Where the part one is on was, for when it is no longer there. Or the one that led to it (Part.Next).</summary>
     private double _onX, _onY;
     private Spot? _from;
-    private double _downY, _downScroll, _scroll, _high;
+    private double _downY, _downScroll, _scroll;
     private SheetSizes _sizes = SheetSizes.Roomy;
     private bool _drags, _isOpen;
+    /// <summary>Something it is about changed since it was laid out, in the room it had then. One is to be on another part of it, which may be new.</summary>
+    private bool _isOld = true, _leads;
+    private double _roomWide, _roomHigh;
 
-    /// <summary>`name`: what the page calls it.</summary>
-    protected Panel(string name, IPanelStage stage, Skin skin)
+    /// <summary>`name`: what the page calls it. `tabs`: the panels one goes to from it, with a stick.</summary>
+    protected Panel(string name, IPanelStage stage, Skin skin, Tabs? tabs = null)
     {
         Name = name;
         _stage = stage;
         _skin = skin;
+        _tabs = tabs;
     }
 
     public string Name { get; }
     public double Width { get; private set; }
     public double Height { get; private set; }
 
+    protected Stick? Stick => _stage.Stick;
+
     /// <summary>Says what is on it now.</summary>
     protected abstract void Describe(Sheet sheet);
+
+    /// <summary>Its first row: what it is called, or the panels one goes between, and what closes it.</summary>
+    protected void Head(Sheet sheet, string title, string done)
+    {
+        Rows<Part> first = _tabs != null && Stick != null ? _tabs.PartsOf(Name) : Rows.Of<Part>(new TextPart("title", title, Skin.Ink));
+        sheet.Add(new EndsBlock(first, new ButtonPart("close", done, Close)));
+    }
 
     /// <summary>The player closes it.</summary>
     public abstract void Close();
 
+    /// <summary>A finger is put down beside it: one is done with it, unless it says otherwise.</summary>
+    public virtual void Beside() => Close();
+
+    /// <summary>To the panel after it, or to the one before with -1.</summary>
+    public void Turn(int way) => _tabs?.Turn(Name, way);
+
     /// <summary>It is open, or something of what it is about changed.</summary>
     protected void Show()
     {
-        _isOpen = true;
+        _isOpen = _isOld = true;
         _stage.Show(this);
     }
 
@@ -88,14 +113,32 @@ public abstract class Panel
         }
     }
 
+    /// <summary>It gives way to the map: one finds it as one left it.</summary>
+    protected void StepAside()
+    {
+        _isOpen = _drags = false;
+        _over = _down = null;
+        _stage.Hide(this);
+    }
+
     /// <summary>It closed: the next time, one begins again.</summary>
     protected void Hide()
     {
-        _isOpen = _byKeys = _drags = false;
-        _over = _down = _on = null;
+        _byKeys = _leads = false;
+        _on = null;
         _from = null;
         _scroll = 0;
-        _stage.Hide(this);
+        StepAside();
+    }
+
+    /// <summary>What it lists is not the same: from the top of it.</summary>
+    protected void ToTop() => _scroll = 0;
+
+    /// <summary>With a stick, one is on that part when it is shown next: null for the first one.</summary>
+    protected void Lead(string? key)
+    {
+        _on = key;
+        _leads = true;
     }
 
     // --- its places ---
@@ -107,20 +150,29 @@ public abstract class Panel
     /// </summary>
     public void Fit(Canvas pen, double width, double height, bool fills)
     {
+        if (!_isOld && width == _roomWide && height == _roomHigh)
+        {
+            return;
+        }
+
+        _isOld = false;
+        _roomWide = width;
+        _roomHigh = height;
         pen.Font = Skin.Font;
         _sheet = new Sheet();
         Describe(_sheet);
-        _parts = _sheet.Parts();
         double narrow = fills ? width : Math.Min(width, Narrow), wide = fills ? width : Math.Min(width, Wide);
-        if (!Try(pen, narrow, height, SheetSizes.Roomy, false) && !Try(pen, wide, height, SheetSizes.Roomy, true) && !Try(pen, wide, height, SheetSizes.Tight, true)
-            && !HasTwo(wide, SheetSizes.Tight))
+        bool fits = (!_sheet.IsTight && (Try(pen, narrow, height, SheetSizes.Roomy, false) || Try(pen, wide, height, SheetSizes.Roomy, true)))
+            || Try(pen, wide, height, SheetSizes.Tight, true);
+        if (!fits)
         {
-            Try(pen, narrow, height, SheetSizes.Roomy, false);
+            bool two = HasTwo(wide, SheetSizes.Tight);
+            Lay(pen, two ? wide : narrow, two ? SheetSizes.Tight : SheetSizes.Roomy, two, false);
         }
 
-        Height = Math.Min(height, _high + _sizes.Top + _sizes.Bottom);
-        FindOn();
+        Height = _sheet.Fills ? height : Math.Min(height, _sheet.High + _sizes.Top + _sizes.Bottom);
         ScrollTo(_scroll);
+        FindOn();
     }
 
     private bool HasTwo(double width, SheetSizes sizes) => width - (2 * sizes.Side) - _sheet.FirstWide(sizes) - (2 * sizes.Gap) >= LeastAside;
@@ -132,24 +184,55 @@ public abstract class Panel
             return false;
         }
 
+        Lay(pen, width, sizes, two, true);
+        return _sheet.Least + sizes.Top + sizes.Bottom <= height;
+    }
+
+    private void Lay(Canvas pen, double width, SheetSizes sizes, bool two, bool stays)
+    {
         Width = width;
         _sizes = sizes;
-        _high = _sheet.Lay(pen, width - (2 * sizes.Side), sizes, two);
-        return _high + sizes.Top + sizes.Bottom <= height;
+        _sheet.Lay(pen, width - (2 * sizes.Side), _roomHigh - sizes.Top - sizes.Bottom, sizes, two, stays);
     }
 
-    /// <summary>How much of what is on it is seen at once.</summary>
-    private double Seen => Height - _sizes.Top - _sizes.Bottom;
+    /// <summary>How much of what rolls is seen at once, and whether that is not all of it.</summary>
+    private double Seen => Height - _sizes.Top - _sizes.Bottom - _sheet.RollTop;
+    private bool IsRolling => _sheet.RollHigh > Seen;
 
-    private void ScrollTo(double to) => _scroll = Math.Max(0, Math.Min(to, _high - Seen));
+    private void ScrollTo(double to) => _scroll = Math.Max(0, Math.Min(to, _sheet.RollHigh - Seen));
 
-    private Part? PartOf(string? key) => key == null ? null : _parts.Find(part => part.Key == key) ?? null;
+    /// <summary>How far down a part is seen, from the top of what the frame holds.</summary>
+    private double SeenAt(Part part) => part.Rolls ? part.Y - _scroll : part.Y;
 
+    private Part? PartOf(string? key) => key == null ? null : _sheet.Parts.Find(part => part.Key == key) ?? null;
+
+    /// <summary>The one a pointer there would press.</summary>
     private Part? PartAt(double x, double y)
     {
-        double inX = x - _sizes.Side, inY = y - _sizes.Top + _scroll;
-        return y < _sizes.Top || y >= Height - _sizes.Bottom ? null : _parts.Find(part => part.Press != null && part.Holds(inX, inY)) ?? null;
+        double inX = x - _sizes.Side, inY = y - _sizes.Top;
+        if (inY < 0 || y >= Height - _sizes.Bottom)
+        {
+            return null;
+        }
+
+        return _sheet.Parts.Find(part => part.Press != null && (part.Rolls ? inY >= _sheet.RollTop && part.Holds(inX, inY + _scroll) : part.Holds(inX, inY))) ?? null;
     }
+
+    /// <summary>Those one writes in, for whoever shows the panel to put something there to write with.</summary>
+    public Rows<FieldPart> Fields => _sheet.Parts.Where(part => part is FieldPart).Map(part => Js.As<FieldPart>(part));
+
+    /// <summary>That is written in that one now.</summary>
+    public void Write(string key, string words)
+    {
+        FieldPart? field = Fields.Find(one => one.Key == key) ?? null;
+        if (field != null)
+        {
+            field.Typed(words);
+        }
+    }
+
+    /// <summary>Where a part is, from the corner of the panel. Of one that rolls, it may be out of sight.</summary>
+    public Spot CornerOf(Part part) => Spot.Of(_sizes.Side + part.X, _sizes.Top + SeenAt(part));
 
     // --- what is seen ---
 
@@ -161,36 +244,49 @@ public abstract class Panel
         pen.TextBaseline = "alphabetic";
         pen.ImageSmoothingEnabled = false;
         _skin.Frame(pen, "frame", 0, 0, Width, Height);
-        bool scrolls = _high > Seen;
+        double rollTop = _sizes.Top + _sheet.RollTop;
         pen.Save();
-        if (scrolls)
+        pen.Translate(_sizes.Side, _sizes.Top);
+        DrawParts(pen, false);
+        pen.Restore();
+        pen.Save();
+        if (IsRolling)
         {
             pen.BeginPath();
-            pen.Rect(0, _sizes.Top - 2, Width, Seen + 4);
+            pen.Rect(0, rollTop - 2, Width, Seen + 4);
             pen.Clip();
         }
 
         pen.Translate(_sizes.Side, _sizes.Top - _scroll);
-        for (int i = 0; i < _parts.Count; i++)
+        DrawParts(pen, true);
+        pen.Restore();
+        if (IsRolling)
         {
-            Part part = _parts[i];
-            part.Draw(pen, _skin, new Meet { Over = part.Key == _over, Down = part.Key == _down });
+            // How much of it is seen, and where
+            pen.FillStyle = Skin.Dim;
+            pen.FillRect(Width - _sizes.Side + 3, rollTop + (Seen * _scroll / _sheet.RollHigh), 3, Seen * Seen / _sheet.RollHigh);
+        }
+    }
+
+    /// <summary>Those that roll and are in sight, or those that stay. With a line around the one that one is on.</summary>
+    private void DrawParts(Canvas pen, bool rolls)
+    {
+        double from = _sheet.RollTop + _scroll;
+        for (int i = 0; i < _sheet.Parts.Count; i++)
+        {
+            Part part = _sheet.Parts[i];
+            if (part.Rolls == rolls && (!rolls || (part.Y < from + Seen && part.Y + part.Height > from)))
+            {
+                part.Draw(pen, _skin, new Meet { Over = part.Key == _over, Down = part.Key == _down });
+            }
         }
 
-        Part? on = _byKeys ? PartOf(_on) : null;
-        if (on != null)
+        Part? on = PartOn;
+        if (on != null && on.Rolls == rolls)
         {
             pen.StrokeStyle = Skin.Light;
             pen.LineWidth = 2;
             pen.StrokeRect(on.X - 1, on.Y - 1, on.Width + 2, on.Height + 2);
-        }
-
-        pen.Restore();
-        if (scrolls)
-        {
-            // How much of it is seen, and where
-            pen.FillStyle = Skin.Dim;
-            pen.FillRect(Width - _sizes.Side + 3, _sizes.Top + (Seen * _scroll / _high), 3, Seen * Seen / _high);
         }
     }
 
@@ -200,7 +296,7 @@ public abstract class Panel
     {
         if (_down != null || _drags)
         {
-            if (_high > Seen && (_drags || Math.Abs(y - _downY) > Slack))
+            if (IsRolling && (_drags || Math.Abs(y - _downY) > Slack))
             {
                 _drags = true;
                 _down = null;
@@ -284,19 +380,34 @@ public abstract class Panel
 
     // --- a stick, keys ---
 
+    /// <summary>The one that one is on with the stick or the keys, or null.</summary>
+    protected Part? PartOn => _byKeys ? PartOf(_on) : null;
+
     /// <summary>What the part one is on says, or "".</summary>
-    public string WordsOn => _byKeys ? PartOf(_on)?.Words ?? "" : "";
+    public string WordsOn => PartOn?.Words ?? "";
 
     /// <summary>The part one is on may be gone: the nearest to it takes its place.</summary>
     private void FindOn()
     {
         Part? on = PartOf(_on);
+        if (_leads)
+        {
+            _leads = false;
+            Know(null);
+            if (_byKeys)
+            {
+                Reach(on ?? First());
+            }
+
+            return;
+        }
+
         if (on == null && _on != null)
         {
             // Back to where one came from: a thing that was used up leaves its place to the next
             Spot was = _from ?? Spot.Of(_onX, _onY);
             _from = null;
-            on = Nearest(part => Js.Hypot(part.X + (part.Width / 2) - was.X, part.Y + (part.Height / 2) - was.Y));
+            on = Nearest(part => Js.Hypot(part.X + (part.Width / 2) - was.X, SeenAt(part) + (part.Height / 2) - was.Y));
         }
 
         Know(on);
@@ -308,7 +419,7 @@ public abstract class Panel
         if (on != null)
         {
             _onX = on.X + (on.Width / 2);
-            _onY = on.Y + (on.Height / 2);
+            _onY = SeenAt(on) + (on.Height / 2);
         }
     }
 
@@ -317,12 +428,13 @@ public abstract class Panel
     {
         Part? nearest = null;
         double least = double.PositiveInfinity;
-        for (int i = 0; i < _parts.Count; i++)
+        Rows<Part> parts = _sheet.Parts;
+        for (int i = 0; i < parts.Count; i++)
         {
-            double away = _parts[i].Press == null ? -1 : far(_parts[i]);
+            double away = parts[i].Press == null ? -1 : far(parts[i]);
             if (away >= 0 && away < least)
             {
-                nearest = _parts[i];
+                nearest = parts[i];
                 least = away;
             }
         }
@@ -335,7 +447,7 @@ public abstract class Panel
     {
         if (PartOf(_on) == null)
         {
-            Go(PartOf(_sheet.Start) ?? Nearest(_ => 0));
+            Go(First());
         }
         else
         {
@@ -344,10 +456,13 @@ public abstract class Panel
         }
     }
 
+    private Part? First() => PartOf(_sheet.Start) ?? Nearest(_ => 0);
+
     /// <summary>To the next part that way: -1, 0 or 1 across, and down.</summary>
     public void Move(int across, int down)
     {
-        if (!_byKeys || PartOf(_on) == null)
+        Part? on = PartOn;
+        if (on == null)
         {
             Begin();
             return;
@@ -358,10 +473,12 @@ public abstract class Panel
             return;
         }
 
+        // What rolled since, under a mouse, took it elsewhere
+        Know(on);
         // Straight ahead first: what is beside the way counts for more
         Go(Nearest(part =>
         {
-            double x = part.X + (part.Width / 2) - _onX, y = part.Y + (part.Height / 2) - _onY;
+            double x = part.X + (part.Width / 2) - _onX, y = SeenAt(part) + (part.Height / 2) - _onY;
             double ahead = (x * across) + (y * down), beside = Math.Abs((x * down) + (y * across));
             return part.Key == _on || ahead < 4 ? -1 : ahead + (3 * beside);
         }));
@@ -371,34 +488,38 @@ public abstract class Panel
     private void Go(Part? part)
     {
         _byKeys = true;
-        if (part != null)
+        Reach(part);
+        part?.Reached?.Invoke();
+        Redraw();
+    }
+
+    /// <summary>It is the one that one is on, and in sight.</summary>
+    private void Reach(Part? part)
+    {
+        if (part == null)
         {
-            Know(part);
-            if (part.Next != null)
-            {
-                _from = null;
-            }
-
-            if (part.Y < _scroll)
-            {
-                ScrollTo(part.Y);
-            }
-            else if (part.Y + part.Height > _scroll + Seen)
-            {
-                ScrollTo(part.Y + part.Height - Seen);
-            }
-
-            part.Reached?.Invoke();
+            return;
         }
 
-        Redraw();
+        if (part.Next != null)
+        {
+            _from = null;
+        }
+
+        if (part.Rolls)
+        {
+            double top = part.Y - _sheet.RollTop;
+            ScrollTo(Math.Min(top, Math.Max(_scroll, top + part.Height - Seen)));
+        }
+
+        Know(part);
     }
 
     /// <summary>Presses the part one is on, or goes where it leads when it is the one chosen.</summary>
     public void Yes()
     {
-        Part? part = PartOf(_on);
-        if (!_byKeys || part == null)
+        Part? part = PartOn;
+        if (part == null)
         {
             Begin();
             return;
@@ -418,12 +539,12 @@ public abstract class Panel
     }
 
     /// <summary>What is on it, for a test to read.</summary>
-    public Rows<PartState> State => _parts.Map(part => new PartState { Key = part.Key, Words = part.Words, On = part.IsOn, Off = part.IsOff, Press = part.Press != null });
+    public Rows<PartState> State => _sheet.Parts.Map(part => new PartState { Key = part.Key, Words = part.Words, On = part.IsOn, Off = part.IsOff, Press = part.Press != null });
 
     /// <summary>Where a part is, from the corner of the panel, or null: for a test to press it.</summary>
     public Rows<double>? PlaceOf(string key)
     {
         Part? part = PartOf(key);
-        return part == null ? null : Rows.Of(_sizes.Side + part.X + (part.Width / 2), _sizes.Top + part.Y - _scroll + (part.Height / 2));
+        return part == null ? null : Rows.Of(_sizes.Side + part.X + (part.Width / 2), _sizes.Top + SeenAt(part) + (part.Height / 2));
     }
 }

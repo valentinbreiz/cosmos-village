@@ -14,12 +14,13 @@ internal sealed class Online
 {
     private readonly Game _game;
     private readonly Together _together;
-    private readonly BagStage _stage = new BagStage();
+    private readonly BlindStage _stage = new BlindStage();
 
-    /// <summary>The bag, open or not, without a picture.</summary>
-    private sealed class BagStage : IPanelStage, IHandView
+    /// <summary>The panel that is open, or none, without a picture.</summary>
+    private sealed class BlindStage : IPanelStage, IHandView
     {
         public Panel? Open;
+        public Stick Stick { get; } = new Stick();
         public string TakeKey => "A";
         public string UseKey => "A";
         public void Show(Panel panel)
@@ -33,7 +34,7 @@ internal sealed class Online
             }
         }
 
-        public void Hide(Panel panel) => Open = null;
+        public void Hide(Panel panel) => Open = Open == panel ? null : Open;
         public void Serve(BagKeeper bag) { }
         public void Draw() { }
     }
@@ -131,12 +132,20 @@ internal sealed class Online
                 Piece? piece = _game.Near.Furniture.PieceOf(words[1], words[2]);
                 Say(piece == null ? "piece none" : FormattableString.Invariant($"piece {piece.DefinitionKey} {piece.X} {piece.Y}"));
                 break;
-            // The bag: open or closed, a step of the stick, the button that says yes, and the one of the hand
+            // The panels: the bag open or closed, build mode, a step of the stick, the button that says yes, and the one of the hand
             case "bag": _game.Bag!.Turn(); Shown(); break;
+            case "tab": _stage.Open?.Turn(int.Parse(words[1])); Shown(); break;
+            case "close": _stage.Open?.Close(); Shown(); break;
             case "stick": _stage.Open?.Move(int.Parse(words[1]), int.Parse(words[2])); Shown(); break;
             case "yes": _stage.Open?.Yes(); Shown(); break;
             case "hand": _game.Bag!.TakeOrUse(); break;
             case "shown": Shown(); break;
+            // What one points at in build mode: a step, the button that puts it there or the one of a rectangle, which "up" lets go, and back
+            case "aim": _game.Builder?.Aim?.Move(int.Parse(words[1]), int.Parse(words[2]), words.Length > 3); break;
+            case "down": _game.Builder?.Aim?.Press(words.Length > 1); break;
+            case "up": _game.Builder?.Aim?.Release(); break;
+            case "back": _game.Builder?.Back(); Shown(); break;
+            case "note": Say("note " + _game.Builder?.Aim?.IsOn + " | " + _game.Builder?.Note); break;
             case "house": Say("house " + _game.Near.Houses.On(words[1])); break;
         }
     }
@@ -150,7 +159,7 @@ internal sealed class Online
             parts += part.Press && !part.Key.StartsWith("room") || part.Key == "note" ? " | " + part.Words + (part.On ? "*" : "") + (part.Off ? " (off)" : "") : "";
         }
 
-        Say(panel == null ? "bag closed" : "bag on " + panel.WordsOn + parts);
+        Say(panel == null ? "bag closed" : panel.Name + " on " + panel.WordsOn + parts);
     }
 
     private static async Task Tell(string what, Task<string> asked) => Say(what + ": " + await asked);

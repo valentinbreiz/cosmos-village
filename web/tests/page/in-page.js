@@ -194,7 +194,7 @@
         if (t === "free") all.push({ t: "parcels", parcels: line.parcels = Object.fromEntries(Object.entries(line.parcels).filter(([id]) => id !== change.id)) });
         if (t === "raze") all.push({ t: "houses", houses: line.houses = Object.fromEntries(Object.entries(line.houses).filter(([id]) => id !== change.id)) });
         if (t === "build") {
-            if (line.counts && !change.clear) Object.assign(more, { error: "clear", ...line.counts });
+            if (line.counts && !change.clear) Object.assign(more, { error: "pieces", ...line.counts });
             else all.push({ t: "houses", houses: line.houses = { ...line.houses, [Object.entries(line.parcels).find(([, who]) => who === ME)?.[0]]: [change.look, change.x, change.y] } });
         }
         if (t === "paint") all.push({ t: "painted", map: change.map, [change.do]: { [change.key ?? ""]: change.at } });
@@ -291,24 +291,53 @@
         },
         /** The next picture of the browser: what comes into sight is told then. */
         async seen() { for (let n = 0; n < 3; n++) { await new Promise((then) => real.frame(then)); await wait(5); } await quiet(); },
-        /** Where a button of the bag is, or a thing in it ("thing:" and its key): the C# has a canvas for all of it. Null when it does not show. */
-        inBag(what) {
-            const sheet = document.getElementById("village-bag-sheet"), key = what.replace("thing:", "");
-            if (document.getElementById("village-bag").hidden) return null;
+        /** Where a button of a panel is that the C# has a canvas for: "bag" or "build", then its name there, or a thing in the bag ("thing:" and its key). Null when it does not show. */
+        inPanel(name, what) {
+            const panel = document.getElementById("village-" + name), sheet = document.getElementById(`village-${name}-sheet`), key = what.replace("thing:", "");
+            if (panel.hidden) return null;
             if (!sheet) {
-                const box = document.querySelector(key === what ? "#village-bag-" + what : `#village-bag [data-thing="${key}"]`)?.getBoundingClientRect();
+                const box = panel.querySelector(what.startsWith("tool:") ? `[data-tool="${what.slice(5)}"]` : key === what ? `#village-${name}-${what}` : `[data-thing="${key}"]`)?.getBoundingClientRect();
                 return box?.width ? [box.x + box.width / 2, box.y + box.height / 2] : null;
             }
             const slot = key === what ? null : ["hand", "head", "face"].find((slot) => sheet.panel.PlaceOf("on:" + slot) && cosmosVillage.scene.items.kinds.find((kind) => kind.key === key).name + ", on you" === sheet.panel.State.find((part) => part.key === "on:" + slot).words);
             const at = sheet.panel.PlaceOf(slot ? "on:" + slot : what), box = sheet.getBoundingClientRect();
             return at && [box.x + at[0], box.y + at[1]];
         },
+        /** Build mode, by its panel: "tool:Walls", "kind:Nature", or the how manieth of what is listed. False when there is none. */
+        build(what) {
+            const sheet = document.getElementById("village-build-sheet"), panel = sheet?.panel;
+            if (document.getElementById("village-build").hidden) return false;
+            if (!sheet) {
+                if (typeof what === "string" && what.startsWith("kind:")) { const one = document.getElementById("village-build-kind"); one.value = what.slice(5); one.dispatchEvent(new Event("change", { bubbles: true })); return true; }
+                const one = typeof what === "number" ? document.querySelectorAll("#village-build-items button")[what] : document.querySelector(`#village-build [data-tool="${what.slice(5)}"]`);
+                one?.click();
+                return !!one;
+            }
+            const press = (key) => {
+                if (!panel.PlaceOf(key)) return false;
+                panel.Scroll(panel.PlaceOf(key)[1] - panel.Height + 70);
+                const at = panel.PlaceOf(key), box = sheet.getBoundingClientRect();
+                for (const type of ["pointermove", "pointerdown", "pointerup", "click"]) sheet.dispatchEvent(new PointerEvent(type, { clientX: box.x + at[0], clientY: box.y + at[1], button: 0, pointerType: "mouse", bubbles: true }));
+                return true;
+            };
+            if (typeof what === "number") return press(panel.State.filter((part) => part.key.startsWith("item:"))[what]?.key ?? "");
+            return what.startsWith("kind:") ? press("kind") && press(what) : press(what);
+        },
+        search(words) { const one = document.getElementById("village-build-search"); one.value = words; one.dispatchEvent(new Event("input", { bubbles: true })); },
+        /** The pixels of each wall one chooses from. */
+        walls() {
+            const panel = document.getElementById("village-build-sheet")?.panel;
+            if (!panel) return [...document.querySelectorAll("#village-build-items canvas")].map(sum);
+            return panel._builder.Choices().map(({ Wall }) => sum(panel._art.WallOf(Wall, panel._art._atlases.get(Wall.imageUrl))));
+        },
+        kinds() { const panel = document.getElementById("village-build-sheet")?.panel; return panel ? panel._builder.Kinds() : [...document.getElementById("village-build-kind").options].map((one) => one.value); },
         state() {
-            const page = globalThis.cosmosVillage, body = document.body.cloneNode(true), bag = document.getElementById("village-bag"), sheet = document.getElementById("village-bag-sheet");
+            const page = globalThis.cosmosVillage, body = document.body.cloneNode(true), apart = ["bag", "build"].map((name) => document.getElementById("village-" + name)).filter(Boolean);
+            const find = (id) => document.getElementById(id), said = (name, byPage, byPanel) => { const sheet = find(`village-${name}-sheet`), panel = find("village-" + name); return !panel || panel.hidden ? "" : JSON.stringify(sheet ? byPanel(sheet.panel) : byPage(find)); };
             for (const script of body.querySelectorAll("script")) script.remove();
             // Compared by what it shows, not by what it is made of
-            body.querySelector("#village-bag")?.replaceChildren(); body.querySelector("#village-bag")?.removeAttribute("style");
-            const isHere = (one) => !bag?.contains(one);
+            for (const panel of body.querySelectorAll("#village-bag, #village-build")) { panel.replaceChildren(); panel.removeAttribute("style"); }
+            const isHere = (one) => !apart.some((panel) => panel.contains(one));
             const fields = [...document.querySelectorAll("input, select, textarea, button")].filter(isHere).map((one) => [one.id || one.className, one.value, one.disabled].join("|"));
             const active = document.activeElement;
             const canvases = [...document.querySelectorAll("canvas")].filter(isHere).map((one) => [one.id || one.className, one.width, one.height, sum(one)].join(" "));
@@ -318,7 +347,7 @@
             const secret = [document.documentElement.outerHTML, JSON.stringify(view), JSON.stringify(log), location.href].some((text) => /not-a-token|ANOTHER TOKEN/.test(text));
             return {
                 secret: secret ? "THE TOKEN IS SEEN" : "",
-                bag: !bag || bag.hidden ? "" : JSON.stringify(sheet ? shownByPanel(sheet.panel) : shownByPage((id) => document.getElementById(id))),
+                bag: said("bag", shownByPage, shownByPanel), build: said("build", builtByPage, builtByPanel),
                 media: media ? named([media.title, media.artist, media.artwork.map(({ src, sizes, type }) => [src, sizes, type].join()).join()].join("|")) : "",
                 view: JSON.stringify(sorted(view)), keys: view && Object.keys(view).join(), page: named(body.outerHTML.replace(/<canvas height="(\d+)" width="(\d+)"/g, '<canvas width="$2" height="$1"')), fields: fields.join("\n"),
                 focus: (active?.id || active?.tagName) + "", canvases: canvases.join("\n"), log: named(JSON.stringify(log.splice(0))),

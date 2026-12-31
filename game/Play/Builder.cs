@@ -42,27 +42,13 @@ public sealed class BuildChoice
     public bool IsHouse => Piece != null && Piece.House != null;
 }
 
-/// <summary>What shows build mode.</summary>
+/// <summary>What shows build mode: its panel (BuildPanel), and what stands beside the map for it.</summary>
 public interface IBuildView
 {
     /// <summary>Whose it is, before anything else is asked of it.</summary>
     void Serve(Builder builder);
-    /// <summary>Build mode may be opened now, or no longer.</summary>
-    void DrawOffer();
-    /// <summary>It opened, on that kind of pieces.</summary>
-    void Open(string kind);
-    void Close();
-    /// <summary>What there is to choose from is not the same.</summary>
-    void List();
-    /// <summary>The kinds of pieces are not the same.</summary>
-    void DrawKinds();
-    /// <summary>Another tool, or another thing, is in hand.</summary>
-    void DrawTools();
-    /// <summary>Whether one may paint.</summary>
-    void OfferPaint(bool may);
-    void Say(string words, bool wrong);
-    /// <summary>Whether a yes is waited for.</summary>
-    void Ask(bool waits);
+    /// <summary>Something of it changed.</summary>
+    void Draw();
 }
 
 /// <summary>What build mode is made with.</summary>
@@ -72,8 +58,11 @@ public sealed class BuilderOptions
     public Scene Scene = null;
     /// <summary>Whether the player steers with a finger.</summary>
     public bool Finger;
-    /// <summary>The map one stands on.</summary>
+    /// <summary>What they point with where there is neither a finger nor a mouse, or null.</summary>
+    public Stick? Stick;
+    /// <summary>The map one stands on, and where on it.</summary>
     public Func<Map> Where = null;
+    public Func<LivePlace> Here = null;
     /// <summary>(map, id): whether that is a piece of furniture.</summary>
     public Func<string, string, bool> Has = null;
     /// <summary>Those one may build now, as pieces: none without a parcel.</summary>
@@ -114,6 +103,7 @@ public sealed class Builder
     public const string Look = "Pan", Furnish = "Furnish", Shift = "Move", Erase = "Erase", Ground = "Paint", Fence = "Walls";
     /// <summary>The two kinds that are none of the catalog's.</summary>
     public const string Everything = "Everything", Lots = "Houses";
+    private const string Outside = "Nature", Inside = "Living room";
 
     private static readonly Phrases s_hints = new Phrases(Rows.Of(
         Look, "Choose a piece, then click where it goes. Drag the map to look around.",
@@ -132,11 +122,23 @@ public sealed class Builder
         Ground, "Tap or drag to paint. Press Look to move the map.",
         Fence, "Tap or drag to build. Press Look to move the map."));
 
+    /// <summary>With a stick, by the names of its buttons.</summary>
+    private static Phrases Steered(Stick stick) => new Phrases(Rows.Of(
+        Look, "Look around with the stick. " + stick.No + ": back.",
+        Furnish, stick.Yes + ": put it there. Hold " + stick.Area + " for small steps. " + stick.No + ": back.",
+        Lots, stick.Yes + ": build it there. " + stick.No + ": back.",
+        Shift, stick.Yes + ": take a piece, then put it where it goes. " + stick.No + ": back.",
+        Erase, stick.Yes + ": remove the piece or the wall. " + stick.No + ": back.",
+        Ground, "Hold " + stick.Yes + " to paint, or " + stick.Area + " for a rectangle. " + stick.No + ": back.",
+        Fence, "Hold " + stick.Yes + " to build, or " + stick.Area + " for four walls. " + stick.No + ": back."));
+
     /// <summary>The tools that paint: what the server calls it.</summary>
     private static readonly Phrases s_paints = new Phrases(Rows.Of(Ground, "ground", Fence, "walls"));
 
     private readonly BuilderOptions _options;
-    private readonly IBuildView _view;
+    private readonly IBuildView _panel;
+    private readonly IBuildView? _beside;
+    private readonly Phrases _hints;
     private readonly Engine _engine;
     private readonly Rows<BuildChoice> _catalog;
     /// <summary>What the two tools paint with, and the one each had last.</summary>
@@ -149,23 +151,48 @@ public sealed class Builder
     /// <summary>The house that waits for a yes: some pieces go with it.</summary>
     private HouseQuestion? _pending;
 
-    public Builder(BuilderOptions options, IBuildView view)
+    /// <summary>`beside`: what stands beside the map, where something does.</summary>
+    public Builder(BuilderOptions options, IBuildView panel, IBuildView? beside = null)
     {
         _options = options;
-        _view = view;
+        _panel = panel;
+        _beside = beside;
+        _hints = options.Stick != null ? Steered(options.Stick) : options.Finger ? s_touched : s_hints;
+        Aim = options.Stick == null ? null : new Aim(options);
         _engine = options.Engine;
         _catalog = (options.Scene.BuildCatalog ?? new Rows<Furnishing>()).Map(piece => new BuildChoice(piece));
         Rows<BuildChoice> grounds = Rows.Of(BuildChoice.AsBuilt());
         grounds.AddAll(options.Grounds.Map(ground => new BuildChoice(ground)));
         _paints.Set(Ground, grounds);
         _paints.Set(Fence, (options.Scene.BuildWallSets ?? new Rows<WallSet>()).Map(wall => new BuildChoice(wall)));
-        view.Serve(this);
+        panel.Serve(this);
+        beside?.Serve(this);
+    }
+
+    private void Draw()
+    {
+        _panel.Draw();
+        _beside?.Draw();
     }
 
     public bool IsOpen { get; private set; }
 
-    /// <summary>Whether it can be opened, and is not.</summary>
+    /// <summary>Whether it can be opened, and whether it is there to be: open, or to open.</summary>
     public bool IsOffered => _offered && !IsOpen;
+    public bool IsThere => _offered || IsOpen;
+
+    /// <summary>What a stick points with, or null where there is a pointer.</summary>
+    public Aim? Aim { get; }
+
+    /// <summary>What one does next, or what went wrong.</summary>
+    public string Note { get; private set; } = "";
+    public bool IsWrong { get; private set; }
+
+    /// <summary>A yes is waited for: something goes with it.</summary>
+    public bool IsWaiting => _pending != null;
+
+    /// <summary>Whether one may paint here.</summary>
+    public bool MayPaint { get; private set; }
 
     public string Tool { get; private set; } = Look;
 
@@ -179,8 +206,12 @@ public sealed class Builder
 
     // --- what there is to choose from ---
 
-    /// <summary>With the tool in hand: what is typed is looked for everywhere.</summary>
-    public Rows<BuildChoice> Choices(string typed, string kind)
+    /// <summary>The kind of pieces that is listed, and what is typed to find one: that is looked for everywhere.</summary>
+    public string Kind { get; private set; } = Everything;
+    public string Typed { get; private set; } = "";
+
+    /// <summary>With the tool in hand.</summary>
+    public Rows<BuildChoice> Choices()
     {
         Rows<BuildChoice>? paints = _paints.Get(Tool);
         if (paints != null)
@@ -188,10 +219,32 @@ public sealed class Builder
             return paints;
         }
 
-        string words = Js.Lower(Js.Trim(typed));
+        string words = Js.Lower(Js.Trim(Typed));
         Rows<BuildChoice> all = _lots.Copy();
         all.AddAll(_catalog);
-        return all.Where(one => words != "" ? Js.Holds(Js.Lower(one.Name), words) : kind == Everything || one.Piece?.Category == kind);
+        return all.Where(one => words != "" ? Js.Holds(Js.Lower(one.Name), words) : Kind == Everything || one.Piece?.Category == Kind);
+    }
+
+    /// <summary>The player looks for that.</summary>
+    public void Search(string words)
+    {
+        Typed = words;
+        Draw();
+    }
+
+    /// <summary>The player wants to see the pieces of that kind.</summary>
+    public void List(string kind)
+    {
+        Typed = "";
+        Kind = kind;
+        Draw();
+    }
+
+    /// <summary>That kind where there is one, or another there is.</summary>
+    private void KeepKind(string kind)
+    {
+        Rows<string> kinds = Kinds();
+        Kind = kinds.Has(kind) ? kind : kinds.Has(Outside) ? Outside : Everything;
     }
 
     /// <summary>The kinds of pieces, in order.</summary>
@@ -230,38 +283,72 @@ public sealed class Builder
         return known;
     });
 
-    /// <summary>The player chose that. The same again lets go of it.</summary>
+    /// <summary>The player chose that. The same again lets go of it. With a stick, one is on the map with it.</summary>
     public void Choose(BuildChoice choice)
     {
-        if (IsPainting)
-        {
-            Take(Tool, choice);
-        }
-        else if (choice == Item)
+        if (!IsPainting && choice == Item && Aim == null)
         {
             Take(Look);
+            return;
         }
-        else
-        {
-            Take(Furnish, choice);
-        }
+
+        Take(IsPainting ? Tool : Furnish, choice);
+        GoOut();
     }
 
     // --- the tools ---
 
-    private string Hint() => (_options.Finger ? s_touched : s_hints).Of(Tool);
+    /// <summary>With a stick, what one does on the map is said there.</summary>
+    private string Hint() => Aim == null ? _hints.Of(Tool) : Aim.IsOn ? _hints.Of(Item != null && Item.IsHouse ? Lots : Tool) : IsPainting ? "Choose one, then paint with it on the map." : "Choose a piece, then put it where it goes.";
 
-    private void Wait(HouseQuestion? house)
+    private void Say(string words, bool wrong)
     {
-        _pending = house;
-        _view.Ask(house != null);
+        Note = words;
+        IsWrong = wrong;
     }
 
-    public void Take(string tool, BuildChoice? choice = null)
+    /// <summary>The player took that tool. With a stick, one is on the map with it, once there is nothing more to choose.</summary>
+    public void Pick(string tool)
     {
-        Wait(null);
+        Take(tool);
+        if (!IsPainting)
+        {
+            GoOut();
+        }
+    }
+
+    /// <summary>From the panel to the map, with a stick.</summary>
+    public void GoOut()
+    {
+        if (Aim != null && IsOpen)
+        {
+            Aim.Begin(Tool, Item);
+            Say(Hint(), false);
+            Draw();
+        }
+    }
+
+    /// <summary>And back: what was begun on the map is let go of.</summary>
+    private void ComeBack()
+    {
+        if (Aim != null && Aim.IsOn)
+        {
+            Aim.End();
+            Take(Tool, Item);
+        }
+    }
+
+    /// <summary>That tool is in hand, with that.</summary>
+    private void Take(string tool, BuildChoice? choice = null)
+    {
+        Hold(tool, choice);
+        Draw();
+    }
+
+    private void Hold(string tool, BuildChoice? choice)
+    {
+        _pending = null;
         Rows<BuildChoice>? paints = _paints.Get(tool);
-        bool other = paints != _paints.Get(Tool);
         Tool = tool;
         // One paints with what one had, or with the first there is
         if (paints != null)
@@ -271,17 +358,11 @@ public sealed class Builder
         }
 
         Item = choice;
-        if (other)
-        {
-            _view.List();
-        }
-
         _engine.SetBuildMode(new BuildConfig
         {
             Enabled = IsOpen, Tool = tool, SelectionKey = choice?.Key ?? "", WallSet = choice?.Wall, Definition = tool == Ground ? Brush(choice) : choice?.Piece,
         });
-        _view.DrawTools();
-        _view.Say(Hint(), false);
+        Say(Hint(), false);
         _options.Change?.Invoke();
     }
 
@@ -298,9 +379,11 @@ public sealed class Builder
         IsOpen = true;
         // A house is entered to live in, the village to walk in
         _lots = Houses();
-        _view.Open(_lots.Count > 0 ? Lots : _options.Where().MapKind == "Outdoor" ? "Nature" : "Living room");
-        Take(Look);
+        Typed = "";
+        KeepKind(_lots.Count > 0 ? Lots : _options.Where().MapKind == "Outdoor" ? Outside : Inside);
+        Hold(Look, null);
         OfferPaint();
+        Draw();
     }
 
     public void Close()
@@ -311,14 +394,25 @@ public sealed class Builder
         }
 
         IsOpen = false;
+        Aim?.Forget();
         Take(Look);
-        _view.Close();
     }
 
-    /// <summary>The player steps back: lets go of what they hold, then leaves.</summary>
+    /// <summary>The player steps back: lets go of what they hold, then leaves. With a stick, from the map to the panel first.</summary>
     public void Back()
     {
-        if (Tool != Look)
+        if (Aim != null && Aim.IsOn)
+        {
+            if (_engine.Carried != null)
+            {
+                Pick(Tool);
+            }
+            else
+            {
+                ComeBack();
+            }
+        }
+        else if (Tool != Look && Aim == null)
         {
             Take(Look);
         }
@@ -331,11 +425,11 @@ public sealed class Builder
     /// <summary>The two tools that paint, where one may.</summary>
     private void OfferPaint()
     {
-        bool may = _options.MayPaint();
-        _view.OfferPaint(may);
-        if (!may && IsPainting)
+        MayPaint = _options.MayPaint();
+        if (!MayPaint && IsPainting)
         {
-            Take(Look);
+            Aim?.End();
+            Hold(Look, null);
         }
     }
 
@@ -345,13 +439,15 @@ public sealed class Builder
     private void SayOf(string? error, Func<string?, string> why)
     {
         bool wrong = Js.Truthy(error);
-        _view.Say(wrong ? why(error) : Hint(), wrong);
+        Say(wrong ? why(error) : Hint(), wrong);
+        Draw();
     }
 
     /// <summary>Asks for the house in hand on that tile, or for the one that waits for a yes.</summary>
     private async Task Raise(HouseQuestion house)
     {
-        Wait(null);
+        _pending = null;
+        Draw();
         LiveAnswer answer = await (_options.Server()?.Build(house) ?? LiveAnswer.None());
         if (!IsOpen)
         {
@@ -360,17 +456,22 @@ public sealed class Builder
 
         if (answer.Error == "pieces" && Item != null && Item.Key == house.Look)
         {
-            Wait(HouseQuestion.Cleared(house));
-            _view.Say(WordsOfLoss(answer.Count ?? 0, answer.Walls ?? 0), true);
+            // The yes is on the panel
+            ComeBack();
+            _pending = HouseQuestion.Cleared(house);
+            Say(WordsOfLoss(answer.Count ?? 0, answer.Walls ?? 0), true);
         }
         else if (Js.Truthy(answer.Error))
         {
-            _view.Say(Refusals.WhyNotBuilt(answer.Error), true);
+            Say(Refusals.WhyNotBuilt(answer.Error), true);
         }
         else
         {
-            _view.Say("Your house stands. Press Done, then walk in by its door.", false);
+            ComeBack();
+            Say("Your house stands. Press Done, then walk in by its door.", false);
         }
+
+        Draw();
     }
 
     /// <summary>What goes where a house would stand.</summary>
@@ -435,7 +536,8 @@ public sealed class Builder
 
         if (Tool == Erase && !_options.Has(map, of))
         {
-            _view.Say(_options.IsHouse(of) ? Refusals.Build.Of("standing") : Refusals.Furnish.Of("fixed"), true);
+            Say(_options.IsHouse(of) ? Refusals.Build.Of("standing") : Refusals.Furnish.Of("fixed"), true);
+            Draw();
             return;
         }
 
@@ -450,7 +552,7 @@ public sealed class Builder
         // Somebody else took away the piece one had in hand
         if (answer.Error == "unknown" && Tool == Shift)
         {
-            Take(Shift);
+            Pick(Shift);
         }
 
         SayOf(answer.Error, Refusals.Furnish.Of);
@@ -478,7 +580,7 @@ public sealed class Builder
     public void Offer(bool may)
     {
         _offered = may && _catalog.Count > 0;
-        _view.DrawOffer();
+        Draw();
     }
 
     /// <summary>One may build a house now, or paint, or no longer.</summary>
@@ -491,17 +593,17 @@ public sealed class Builder
 
         OfferPaint();
         Rows<BuildChoice> now = Houses();
-        if (now.Count == _lots.Count)
+        if (now.Count != _lots.Count)
         {
-            return;
+            _lots = now;
+            KeepKind(Kind);
+            if (Item != null && Item.IsHouse && _lots.Count == 0)
+            {
+                Aim?.End();
+                Hold(Look, null);
+            }
         }
 
-        _lots = now;
-        _view.DrawKinds();
-        _view.List();
-        if (Item != null && Item.IsHouse && _lots.Count == 0)
-        {
-            Take(Look);
-        }
+        Draw();
     }
 }

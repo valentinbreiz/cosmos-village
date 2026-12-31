@@ -284,8 +284,8 @@ export class Both {
         return both;
     }
     get sides() { return [this.js, this.cs]; }
-    /** Does that on one side then on the other, lets the promises run out, and compares what each is and what each asked of its page. */
-    async on(name, act) {
+    /** Does that on one side then on the other, and lets the promises run out. */
+    async play(act) {
         const seed = clock.seed;
         for (const own of this.sides) {
             page = own;
@@ -297,6 +297,10 @@ export class Both {
             for (own.tick = 1; own.tick < 48; own.tick++) await null;
         }
         page = null;
+    }
+    /** Does that on one side then on the other, lets the promises run out, and compares what each is and what each asked of its page. */
+    async on(name, act) {
+        await this.play(act);
         const { js, cs } = this;
         const gave = (own) => (own.gave && typeof own.gave === "object" && (own.gave.then || own.gave.continueWith) ? "promise" : own.gave);
         const same = equal(name + ", what it gives", [gave(js), js.failed], [gave(cs), cs.failed]) & equal(name + ", what it asks", js.log.map(([, ...words]) => words), cs.log.map(([, ...words]) => words))

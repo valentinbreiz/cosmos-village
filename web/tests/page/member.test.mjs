@@ -154,31 +154,34 @@ await scenario("land", PLAN, chat, async (it) => {
     await it.at(82, 16); await it.same("another while one has one"); await it.at(110, 16); await it.same("a free one while one has one");
     // Building
     await it.put(58, 22); await it.click("#village-build-open"); await it.same("the panel", { frames: 10 }); await it.pictures("member-build");
-    for (const tool of ["Pan", "Furnish", "Move", "Erase", "Paint", "Walls"]) { await it.run(`void document.querySelector('#village-build [data-tool="${tool}"]')?.click()`); await it.same("tool " + tool); }
-    const kinds = (await it.run(`[...document.getElementById("village-build-kind").options].map((one) => one.value)`))[0];
-    for (const kind of kinds) { await it.run(`void (() => { const one = document.getElementById("village-build-kind"); one.value = ${js(kind)}; one.dispatchEvent(new Event("input", { bubbles: true })); one.dispatchEvent(new Event("change", { bubbles: true })); })()`); await it.same("kind " + kind, { frames: 1 }); }
-    await it.click('#village-build [data-tool="Pan"]');
-    const choose = async (n) => it.run(`void document.querySelectorAll("#village-build-items button")[${n}]?.click()`);
-    for (const word of ["bench", "house", "zzz", ""]) { await it.run(`void (() => { const one = document.getElementById("village-build-search"); one.value = ${js(word)}; one.dispatchEvent(new Event("input", { bubbles: true })); })()`); await it.same("search " + word); await choose(0); await it.same("chosen of " + word); await it.click([700, 460]); await it.step(5); await it.same("placed of " + word, { frames: 5 }); }
+    const takeTool = (name) => it.run(`test.build(${js("tool:" + name)})`);
+    for (const tool of ["Pan", "Furnish", "Move", "Erase", "Paint", "Walls"]) { await takeTool(tool); await it.same("tool " + tool); }
+    await takeTool("Pan");
+    const kinds = (await it.run("test.kinds()"))[0];
+    for (const kind of kinds) { await it.run(`test.build(${js("kind:" + kind)})`); await it.same("kind " + kind, { frames: 1 }); }
+    await it.click("#village-build-tool:Pan");
+    const choose = async (n) => it.run(`test.build(${n})`);
+    for (const word of ["bench", "house", "zzz", ""]) { await it.run(`test.search(${js(word)})`); await it.same("search " + word); await choose(0); await it.same("chosen of " + word); await it.click([700, 460]); await it.step(5); await it.same("placed of " + word, { frames: 5 }); }
     for (const why of ["taken", "refused", "way", "unreachable"]) { await it.run(`void (line.refuses.furnish = ${js(why)})`); await it.click([560, 460]); await it.same("not placed, " + why, { frames: 5 }); }
     await it.run("void (line.refuses = {})");
-    for (const tool of ["Move", "Erase"]) { await it.run(`void document.querySelector('#village-build [data-tool="${tool}"]')?.click()`); for (const at of [[700, 460], [620, 300], [560, 460]]) { await it.click(at); await it.same(`${tool} at ${at}`, { frames: 4 }); } }
+    for (const tool of ["Move", "Erase"]) { await takeTool(tool); for (const at of [[700, 460], [620, 300], [560, 460]]) { await it.click(at); await it.same(`${tool} at ${at}`, { frames: 4 }); } }
     await it.run("document.activeElement.blur()"); const [refusing, refusedToo] = await it.run(`test.paste([["over.png", "image/png"]])`); compare("a paste while one builds", { taken: refusing }, { taken: refusedToo }); await it.run("document.getElementById('village-build-search').focus()"); await it.run(`test.paste([["over.png", "image/png"]])`); await it.same("pasted in the search");
     await it.put(58, 16);
     for (const tool of ["Paint", "Walls"]) {
-        await it.run(`void document.querySelector('#village-build [data-tool="${tool}"]')?.click()`); await choose(1); await it.same(tool + " with the second");
+        await takeTool(tool); await choose(1); await it.same(tool + " with the second");
+        if (tool === "Walls") { const [js, cs] = await it.run("test.walls()"); compare("each wall, to the pixel", { walls: js }, { walls: cs }); if (js.length < 5) throw new Error("no walls to compare"); }
         for (const at of [[600, 500], [660, 500]]) { await it.click(at); await it.same(`${tool} at ${at}`, { frames: 4 }); }
         await Promise.all(it.sides.map(async ({ page }) => { for (const [type, x, y] of [["mousePressed", 560, 520], ["mouseMoved", 620, 540], ["mouseMoved", 700, 560], ["mouseReleased", 700, 560]]) await page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: 1, clickCount: 1 }); }));
         await it.same(tool + " in a stroke", { frames: 6 });
         await it.tell({ t: "painted", map: "1", ground: { "tall-grass": [56, 24, 3] }, walls: {} }); await it.same(tool + " while somebody paints");
     }
-    await it.run(`void document.querySelector('#village-build [data-tool="Erase"]').click()`); for (const at of [[600, 500], [660, 500], [640, 540]]) { await it.click(at); await it.same("a wall taken away at " + at, { frames: 5 }); }
-    await it.run(`void (line.refuses.paint = "theirs")`); await it.run(`void document.querySelector('#village-build [data-tool="Paint"]').click()`); await choose(3); await it.click([600, 460]); await it.same("not painted", { frames: 5 }); await it.run("void (line.refuses = {})");
+    await takeTool("Erase"); for (const at of [[600, 500], [660, 500], [640, 540]]) { await it.click(at); await it.same("a wall taken away at " + at, { frames: 5 }); }
+    await it.run(`void (line.refuses.paint = "theirs")`); await takeTool("Paint"); await choose(3); await it.click([600, 460]); await it.same("not painted", { frames: 5 }); await it.run("void (line.refuses = {})");
     await it.key("Escape"); await it.key("Escape"); await it.same("Escape in the panel"); await it.click("#village-build-close"); await it.same("the panel closed", { frames: 5 });
     // A house: asked once what stands there may go
-    await it.run(`void (line.counts = { count: 3, walls: true })`); await it.put(59, 22); await it.click("#village-build-open");
-    await it.run(`void (() => { const one = document.getElementById("village-build-kind"); one.value = [...one.options].find((o) => /ouse/.test(o.textContent))?.value ?? ""; one.dispatchEvent(new Event("input", { bubbles: true })); one.dispatchEvent(new Event("change", { bubbles: true })); })()`); await choose(0); await it.same("a house chosen");
-    await it.put(58, 16); await it.click([640, 400]); await it.same("a house asked for", { frames: 5 }); await it.click("#village-build-sure button"); await it.same("and sure", { frames: 5 });
+    await it.run(`void (line.counts = { count: 3, walls: 1 })`); await it.put(59, 22); await it.click("#village-build-open");
+    await it.run('test.build("kind:Houses")'); await choose(0); await it.same("a house chosen");
+    await it.put(58, 16); await it.click([640, 400]); await it.same("a house asked for", { frames: 5 }); await it.click("#village-build-sure"); await it.same("and sure", { frames: 5 });
     await it.run("void (line.counts = null)"); await it.click([640, 400]); await it.same("built", { frames: 10 }); await it.click("#village-build-close");
     await it.tell({ t: "houses", houses: { 100714: ["buildings.house-medium", 55, 13], 100715: ["buildings.house-medium.brown", 67, 13] } }); await it.same("both stand", { frames: 10 });
     await it.put(58, 22); await it.at(60, 14); await it.same("one's own house", { frames: 5 }); await it.pictures("member-house");

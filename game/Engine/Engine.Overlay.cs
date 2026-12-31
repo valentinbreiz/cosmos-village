@@ -32,6 +32,7 @@ public sealed partial class Engine
         Piece? piece = picks ? FindBuildObjectAt(map, tileX, tileY) : null;
         if (picks && piece == null)
         {
+            DrawAim(ctx, px);
             ctx.Restore();
             return;
         }

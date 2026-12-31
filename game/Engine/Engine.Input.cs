@@ -218,6 +218,7 @@ public sealed partial class Engine
             _build.Pan.X = e.ClientX;
             _build.Pan.Y = e.ClientY;
             _build.CameraOffset ??= Spot.Of(0, 0);
+            _build.CameraGoal = null;
             TryCapture(e.PointerId);
             return;
         }
@@ -285,9 +286,15 @@ public sealed partial class Engine
         }
 
         UpdateBuildHover(e);
-        _build.PointerId = e.PointerId;
-        _build.LastDragTile = HoveredTile();
         TryCapture(e.PointerId);
+        BeginStroke(e.PointerId, e.ShiftKey);
+    }
+
+    /// <summary>That pointer is down on the tile it was seen on last: with a tool that paints, a stroke begins. `area`: of a whole rectangle.</summary>
+    private void BeginStroke(double pointerId, bool area)
+    {
+        _build.PointerId = pointerId;
+        _build.LastDragTile = HoveredTile();
         Spot? first = _build.LastDragTile;
         if (!IsStrokeBuildTool(_build.Tool) || first == null)
         {
@@ -302,7 +309,7 @@ public sealed partial class Engine
 
         Stroke stroke = new Stroke();
         stroke.SelectionKey = _build.SelectionKey;
-        stroke.Area = e.ShiftKey;
+        stroke.Area = area;
         stroke.Origin = Spot.Of(first.X, first.Y);
         _build.Stroke = stroke;
         AddBuildStrokeCell(map, first.X, first.Y);
@@ -482,10 +489,7 @@ public sealed partial class Engine
             return;
         }
 
-        Stroke? stroke = _build.Stroke;
-        _build.PointerId = null;
-        _build.LastDragTile = null;
-        _build.Stroke = null;
+        Stroke? stroke = EndStroke();
         TryRelease(e.PointerId);
         if (stroke != null)
         {
@@ -511,6 +515,16 @@ public sealed partial class Engine
             _build.HoverY = null;
             Draw();
         }
+    }
+
+    /// <summary>The pointer is up again. The stroke it made, or null.</summary>
+    private Stroke? EndStroke()
+    {
+        Stroke? stroke = _build.Stroke;
+        _build.PointerId = null;
+        _build.LastDragTile = null;
+        _build.Stroke = null;
+        return stroke;
     }
 
     private static HandledPointer HandledAt(PointerEvent e)

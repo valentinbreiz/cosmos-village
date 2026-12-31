@@ -149,15 +149,22 @@ public static class Bases
     /// </summary>
     public static Spot? HeldAt(BuildState build, bool strokes, double x, double y)
     {
-        Furnishing? definition = build.Definition;
-        if (strokes || (definition != null && definition.House != null))
+        if (strokes || (build.Definition != null && build.Definition.House != null))
         {
             return null;
         }
 
-        if (definition == null || !(build.Tool == "Furnish" || (build.Tool == "Move" && build.MovingObject != null)))
+        Spot? middle = MiddleHeld(build);
+        return middle == null ? Spot.Of(x, y) : Spot.Of(Near(x - middle.X), Near(y - middle.Y));
+    }
+
+    /// <summary>The middle of the base of the piece one holds, from the place of that piece. Null when one holds none, or a house.</summary>
+    public static Spot? MiddleHeld(BuildState build)
+    {
+        Furnishing? definition = build.Definition;
+        if (definition == null || definition.House != null || !(build.Tool == "Furnish" || (build.Tool == "Move" && build.MovingObject != null)))
         {
-            return Spot.Of(x, y);
+            return null;
         }
 
         Rows<Box> boxes = BasesAt(definition.Key, 0, 0, definition.FootprintWidth ?? 1, definition.FootprintHeight ?? 1);
@@ -172,7 +179,7 @@ public static class Bases
             bottom = Math.Max(bottom, box.Y + box.Height);
         }
 
-        return Spot.Of(Near(x - ((left + right) / 2)), Near(y - ((top + bottom) / 2)));
+        return Spot.Of((left + right) / 2, (top + bottom) / 2);
     }
 
     private static double Near(double value) => Js.Round(value * Quarters) / Quarters;

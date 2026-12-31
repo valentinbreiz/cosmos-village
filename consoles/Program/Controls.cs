@@ -40,8 +40,19 @@ internal sealed unsafe class Controls
     /// <summary>The player goes their own way, with the stick or a finger.</summary>
     public Action? Steered;
 
-    /// <summary>Reads all that happened. Asked once a frame. `isPanel`: the buttons are for a panel, and nobody walks.</summary>
-    public Pressed Read(bool isPanel)
+    /// <summary>The steps of the stick among what was pressed: -1, 0 or 1 across, and down.</summary>
+    public static (int Across, int Down) StepOf(Pressed pressed) =>
+        (((pressed & Pressed.Right) != 0 ? 1 : 0) - ((pressed & Pressed.Left) != 0 ? 1 : 0), ((pressed & Pressed.Down) != 0 ? 1 : 0) - ((pressed & Pressed.Up) != 0 ? 1 : 0));
+
+    /// <summary>Whether the button is held that says yes on a panel, or the one that erases there.</summary>
+    public bool HoldsYes => (_before & (1 << (SaysYesAtRight ? East : South))) != 0;
+    public bool HoldsErase => (_before & (1 << West)) != 0;
+
+    /// <summary>
+    /// Reads all that happened. Asked once a frame. `isPanel`: the buttons are for a panel, and nobody walks. `isMap`: the
+    /// fingers are for the map all the same, as in build mode.
+    /// </summary>
+    public Pressed Read(bool isPanel, bool isMap = false)
     {
         Pressed pressed = Pressed.None;
         SdlWindow.Event next;
@@ -56,7 +67,7 @@ internal sealed unsafe class Controls
                     SdlWindow.SDL_CloseGamepad(_pad);
                     _pad = 0;
                     break;
-                case SdlWindow.FingerDown when isPanel: Touched?.Invoke(next.X * Stage.Box.Width, next.Y * Stage.Box.Height); break;
+                case SdlWindow.FingerDown when isPanel && !isMap: Touched?.Invoke(next.X * Stage.Box.Width, next.Y * Stage.Box.Height); break;
                 case SdlWindow.FingerDown: Finger("pointerdown", next); break;
                 case SdlWindow.FingerMotion: Finger("pointermove", next); break;
                 case SdlWindow.FingerUp: Finger("pointerup", next); break;

@@ -4,7 +4,7 @@
 // JavaScript and the C#, has a page of its own, made from the same file.
 import fs from "node:fs";
 import path from "node:path";
-import { check, clock, pen, plain, SITE } from "../village.mjs";
+import { check, clock, pen, plain, SITE } from "./village.mjs";
 
 const later = globalThis.setImmediate;
 /** Lets every promise of both sides go as far as it can. */

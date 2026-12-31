@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { browse, serve } from "../../bench/browser.mjs";
-import { shownByPage, shownByPanel } from "../bag-shown.mjs";
+import { builtByPage, builtByPanel, shownByPage, shownByPanel } from "../shown.mjs";
 import { BUNDLE, scratch, TESTS, WEB } from "../scratch.mjs";
 
 const HERE = path.join(TESTS, "page");
@@ -57,7 +57,7 @@ export function compare(label, js, cs) {
 
 /** Opens both with that plan: who is there, and what the servers say. */
 export async function pair(dirs, plan = {}, { width = 1280, height = 800, session = null, own = false, phone = false } = {}) {
-    const script = `${shownByPage}\n${shownByPanel}\n` + fs.readFileSync(path.join(HERE, "in-page.js"), "utf8");
+    const script = [shownByPage, shownByPanel, builtByPage, builtByPanel].join("\n") + "\n" + fs.readFileSync(path.join(HERE, "in-page.js"), "utf8");
     const film = fs.readFileSync(path.join(HERE, "film.txt"), "utf8");
     const sides = [];
     for (const name of ["js", "cs"]) {
@@ -100,8 +100,8 @@ export async function pair(dirs, plan = {}, { width = 1280, height = 800, sessio
         /** A press of the mouse where that element is, or at that place of the page. */
         async click(where, { count = 1 } = {}) {
             // Brought in sight, and nothing over it: a press that lands elsewhere proves nothing
-            const inBag = typeof where === "string" && where.match(/^#village-bag-(?!open)(.+)$/)?.[1];
-            const at = inBag ? await it.run(`test.inBag(${JSON.stringify(inBag)})`) : typeof where === "string" ? (await it.run(`(() => { const one = document.querySelector(${JSON.stringify(where)}); one?.scrollIntoView({ block: "nearest" }); const box = one?.getBoundingClientRect(); if (!box?.width) return null; const x = box.x + box.width / 2, y = box.y + box.height / 2; return one.contains(document.elementFromPoint(x, y)) ? [x, y] : null; })()`)) : [where, where];
+            const inPanel = typeof where === "string" && where.match(/^#village-(bag|build)-(?!open)(.+)$/)?.slice(1);
+            const at = inPanel ? await it.run(`test.inPanel(${inPanel.map((one) => JSON.stringify(one))})`) : typeof where === "string" ? (await it.run(`(() => { const one = document.querySelector(${JSON.stringify(where)}); one?.scrollIntoView({ block: "nearest" }); const box = one?.getBoundingClientRect(); if (!box?.width) return null; const x = box.x + box.width / 2, y = box.y + box.height / 2; return one.contains(document.elementFromPoint(x, y)) ? [x, y] : null; })()`)) : [where, where];
             if (!at[0] || !at[1]) { compare("there to click: " + where, { there: !!at[0] }, { there: !!at[1] }); it.missed.push(where); return false; }
             await Promise.all(sides.map(async ({ page }, n) => {
                 const [x, y] = at[n];

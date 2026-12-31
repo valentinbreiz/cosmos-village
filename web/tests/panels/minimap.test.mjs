@@ -1,7 +1,7 @@
 // minimap.js and Minimap.cs: how large, where everybody is, and the two maps
 // on the page, drawn from the real scene.
 import { check, done, port, same, sameDrawing, scene, site } from "../village.mjs";
-import { Both, chance, enter, Page } from "./page.mjs";
+import { Both, chance, enter, Page } from "../fake-page.mjs";
 enter(new Page("loading"));
 const V = port(), M = await site("minimap.js");
 const world = scene();

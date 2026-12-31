@@ -24,7 +24,7 @@ has. In each: `Village/` is the game, `Check/` plays the reel without a picture,
     Cost/scenes.sh 20                               # instructions a frame, by method, in five scenes (6 minutes)
     ArtistCheck/check.sh drawings|tapes|text|png|jpeg|habits # the artist against Chromium; MOST=512: as the 3DS keeps pictures
 
-In Azahar the steps are the keys of its own map: `s` is B (sprint), `z` X (bag), `x` Y, `q` and `w` L and R, `t` and `g` the cross, `n` Select (weather), `m` Start.
+In Azahar the steps are the keys of its own map: `s` is B (sprint), `z` X (bag, build), `x` Y, `q` and `w` L and R, `t` and `g` the cross, `n` Select (weather), `m` Start.
 
 START is MAP X Y HOUR WEATHER ZOOM (0 fair, 1 rain, 2 storm). With it the game keeps its log, a METER line every 300 frames.
 
@@ -67,10 +67,27 @@ here are only `Program/PanelScreen.cs`, which gives it a sheet and the buttons, 
 Played so on 2026-12-31 on the three, in emulators, against the live server of the site in a lab: picking up, holding, eating, laying down, and
 the server had it all. 110 times open and closed on the 3DS: no picture memory lost, 0.8 MB of 16 less for the runtime.
 
+## Build mode
+
+L and R go from the bag to it and back. A piece, a tool, a ground or a wall is chosen on the panel, which then leaves the screen to the map:
+the stick points there from tile to tile (`../game/Play/Aim.cs`), A puts, takes or removes, and paints while it is held; Y goes by quarters
+of a tile, or paints a rectangle; L and R are the zoom; B goes back to the panel, X closes all of it. The rules and the panel are the game's
+own (`Builder`, `BuildPanel`): here are only the buttons (`Program/Play.cs`) and the line of what one does next (`Program/Caption.cs`).
+
+Played so on 2026-12-31 on the three, in emulators, against the live server of the site in a lab: a house on one's parcel (Switch), a piece put then
+moved, walls, a ground, and the server had it all. On the 3DS 57 to 59 frames a second meanwhile, 0.2 s when the ground is composed
+anew, no memory less after 200 times open and closed. It found two things that were not of build mode:
+
+- The engine left the picture of the ground to the garbage collector when it made another. It is as large as the map: on the Vita, somebody
+  painting was enough for the game to stop, out of memory. It goes at once now, and a texture that finds no room has those of the pictures
+  nobody has any more go first (`SdlArtist.MakeRoom`).
+- A dashed line around the whole map cost a 3DS 13 ms a frame, all of it out of sight: such dashes are passed over (`Nib.Dash`).
+
 ## Not there yet
 
-- Sound and the chat. And building, claiming, feeding an animal, one's skills: the rules are compiled here (`../game/Play`), and want
+- Sound and the chat. And claiming, feeding an animal, one's skills: the rules are compiled here (`../game/Play`), and want
   their panel drawn by the game, as the bag is (`../README.md`). Seen when others do it.
+- Looking for a piece by its name: with a stick, by its kind alone.
 - Nothing ran on a real console, its Wi-Fi neither. The fingers are written, not tried.
 - 7 to 125 KB are allocated a frame by the common code.
 
@@ -83,7 +100,7 @@ program 64 MB, and its GPU draws on 6 MB of its own. So `Textures.KeepsLittle`: 
 
 Checked in Azahar on 2026-12-31, as an old 3DS with 64 MB:
 
-- The reel: 2427 steps, 0 that differ. The drawings: 128, 0 wrong, with Azahar's Vulkan. Its OpenGL gets three wrong (lighten): where
+- The reel: 2427 steps, 0 that differ. The drawings: 128 (two were added since), 0 wrong, with Azahar's Vulkan. Its OpenGL gets three wrong (lighten): where
   the driver has no `blend_minmax_factor` it imitates GPU_BLEND_MAX, and a square of light is around the player at night.
 - Played for 40 seconds, walking, sprinting, zooming, through rain, storm and the hours: 54 to 60 frames a second. 16 MB of the system's memory free.
 - What still shows: a collection of all the memory, 0.17 s, about once in that time (`CollectsAtDoors` does one where a place opens
@@ -100,10 +117,11 @@ Checked in Azahar on 2026-12-31, as an old 3DS with 64 MB:
 - SDL's renderer there took no blend of one's own (the lights of the night need some), read no target back, forgot the clip when it
   changed target and had room for 2 MB of vertices a picture (the first one of the game takes about 5). The patch adds those, and
   one memory for the depth of all targets in the place of one for each: some 50 MB less.
-- Memory, as Vita3K counts it: 105 to 138 MB free of the processor's while one plays, 88 MB of textures of the 112 of the GPU.
+- Memory, as Vita3K counts it: 105 to 138 MB free of the processor's while one plays, 70 MB of textures of the 112 of the GPU.
 - Speed: an emulator has the speed of the PC. `Cost/` counts what the game does before SDL has the frame, in x64 instructions:
   square at night 1.4 million, storm 1.9, seen from afar 2.8, castle 1.7, club 0.4. A guess, not a measure: a Cortex-A9 at 444 MHz
-  spends some 2.6 cycles for each, so 60 frames a second up to about 2.8 million.
+  spends some 2.6 cycles for each, so 60 frames a second up to about 2.8 million. A tool after the zoom (`"1 26 22 13 0 1 Erase"`) begins
+  in build mode.
 - Vita3K gives the pixels of a surface only from the second time they are asked for. `vita/Drawings` asks twice.
 
 ## SDL3 on each

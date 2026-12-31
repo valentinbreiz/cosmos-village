@@ -16,6 +16,10 @@ internal sealed class PanelScreen : IPanelStage
     private bool _isOld;
     private double _scale = 1, _left, _top;
 
+    public PanelScreen(Stick stick) { Stick = stick; }
+
+    public Stick Stick { get; }
+
     public bool IsOpen => _open != null;
 
     public void Show(Panel panel)
@@ -63,8 +67,13 @@ internal sealed class PanelScreen : IPanelStage
             return;
         }
 
-        int across = ((pressed & Controls.Pressed.Right) != 0 ? 1 : 0) - ((pressed & Controls.Pressed.Left) != 0 ? 1 : 0);
-        int down = ((pressed & Controls.Pressed.Down) != 0 ? 1 : 0) - ((pressed & Controls.Pressed.Up) != 0 ? 1 : 0);
+        if ((pressed & (Controls.Pressed.Capitals | Controls.Pressed.Signs)) != 0)
+        {
+            panel.Turn((pressed & Controls.Pressed.Signs) != 0 ? 1 : -1);
+            return;
+        }
+
+        (int across, int down) = Controls.StepOf(pressed);
         if (across != 0 || down != 0)
         {
             panel.Move(across, down);
@@ -84,8 +93,7 @@ internal sealed class PanelScreen : IPanelStage
         y = (y - _top) / _scale;
         if (panel == null || x < 0 || y < 0 || x >= panel.Width || y >= panel.Height)
         {
-            // Beside it: one is done with it
-            panel?.Close();
+            panel?.Beside();
             return;
         }
 

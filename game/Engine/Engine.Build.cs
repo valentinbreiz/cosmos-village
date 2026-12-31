@@ -473,7 +473,12 @@ public sealed partial class Engine
     {
         Bounds rect = EnginePage.BoundsOf(_canvas);
         double px = TilePixelSize();
-        double x = (pointer.ClientX - rect.Left + _renderCameraX) / px, y = (pointer.ClientY - rect.Top + _renderCameraY) / px;
+        HoverOver((pointer.ClientX - rect.Left + _renderCameraX) / px, (pointer.ClientY - rect.Top + _renderCameraY) / px);
+    }
+
+    /// <summary>One points there, in tiles.</summary>
+    private void HoverOver(double x, double y)
+    {
         Spot at = Bases.HeldAt(_build, IsStrokeBuildTool(_build.Tool), x, y)
             ?? Houses.HousePlace(Js.As<Map>(GetCurrentMap()), _build.Definition, Math.Floor(x), Math.Floor(y));
         _build.HoverX = at.X;

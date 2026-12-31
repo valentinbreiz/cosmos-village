@@ -5,7 +5,7 @@
 //
 //     BUNDLE=out.js node body.test.mjs            FEW=1: a part of it, for mutants.mjs
 import { check, done, same } from "../village.mjs";
-import { Both, enter, Page } from "./page.mjs";
+import { Both, enter, Page } from "../fake-page.mjs";
 enter(new Page("loading"));
 const { FEW, KEYS, know, Lot, meet, V, wanted, WORLD } = await import("./sides.mjs"), { site } = await import("../village.mjs");
 const B = await site("body.js"), RULES = WORLD.body;

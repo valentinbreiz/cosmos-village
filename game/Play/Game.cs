@@ -7,9 +7,9 @@ namespace Village;
 public sealed class GameViews
 {
     public IPieceView? Pieces;
-    public IBuildView? Building;
-    /// <summary>Where the panels the game draws itself are shown: the bag. With what stands beside the map for it.</summary>
+    /// <summary>Where the panels the game draws itself are shown: build mode, the bag. With what stands beside the map for each.</summary>
     public IPanelStage? Panels;
+    public IBuildView? Building;
     public IHandView? Hand;
     public IBodyView? Body;
     public IMeetingView? Animals;
@@ -28,8 +28,8 @@ public sealed class GameViews
 /// PlaceCard (a building, a parcel). Company has the player and the connection,
 /// Neighbours the village as its members make it, Rights what one may change.
 ///
-/// A view is drawn here too when it is a Panel (game/Ui): the bag is one. The
-/// others are still of whoever shows the game (Host of the page, Play of a
+/// A view is drawn here too when it is a Panel (game/Ui): build mode and the bag
+/// are. The others are still of whoever shows the game (Host of the page, Play of a
 /// console), who makes one with its views, and hears the events below for the
 /// rest of what it draws.
 /// </summary>
@@ -46,6 +46,9 @@ public sealed class Game : IEngineHost
     /// <summary>How near they looked before they took the binoculars: the engine's own to begin with.</summary>
     private double _nearer = 0.65;
     private Walker? _walker;
+    private readonly Skin _skin;
+    private BagPanel? _bagPanel;
+    private BuildPanel? _buildPanel;
 
     public readonly Scene Scene;
     /// <summary>The maps by their id, the rooms of the houses with them.</summary>
@@ -54,6 +57,8 @@ public sealed class Game : IEngineHost
     public readonly Company Company;
     public readonly Rights Rights;
     public readonly PlaceCard Place;
+    /// <summary>The panels one goes between, with a stick.</summary>
+    public readonly Tabs Tabs = new Tabs();
 
     // What whoever shows the game may do more, each once the thing is done
     public Action<double>? Zoomed;
@@ -90,6 +95,7 @@ public sealed class Game : IEngineHost
         FindPictures(scene);
         _finger = finger;
         _views = views;
+        _skin = new Skin(DrawPanels);
         Near = new Neighbours(scene) { Where = () => Here };
         for (int i = 0; i < scene.Maps.Count; i++)
         {
@@ -121,11 +127,6 @@ public sealed class Game : IEngineHost
         Engine engine = new Engine("village-canvas", host ?? this, Scene, _finger);
         Engine = Near.Engine = engine;
         _walker = new Walker(engine, Scene.Maps, () => Here, () => PiecesChanged?.Invoke(), () => Say(Refusals.Sit.Of("far")));
-        if (_views.Building != null)
-        {
-            Builder = MakeBuilder(engine, _views.Building);
-        }
-
         if (_views.Pieces != null)
         {
             Handling = MakeHandling(engine, _views.Pieces);
@@ -134,6 +135,13 @@ public sealed class Game : IEngineHost
         if (_views.Panels != null && _views.Hand != null)
         {
             Bag = MakeBag(_views.Panels, _views.Hand);
+            Tabs.Add("bag", "Bag", () => Bag.IsOffered, Bag.Open);
+        }
+
+        if (_views.Panels != null)
+        {
+            Builder = MakeBuilder(engine, _views.Panels);
+            Tabs.Add("build", "Build", () => Builder.IsThere, Builder.Open);
         }
 
         if (_views.Body != null)
@@ -178,14 +186,24 @@ public sealed class Game : IEngineHost
         }
     }
 
-    private Builder MakeBuilder(Engine engine, IBuildView view)
+    /// <summary>A picture of the panels came.</summary>
+    private void DrawPanels()
     {
+        _bagPanel?.Draw();
+        _buildPanel?.Draw();
+    }
+
+    private Builder MakeBuilder(Engine engine, IPanelStage stage)
+    {
+        _buildPanel = new BuildPanel(stage, _skin, new BuildArt(Scene, engine.WhenPicture, DrawPanels), Tabs);
         return new Builder(new BuilderOptions
         {
             Engine = engine,
             Scene = Scene,
             Finger = _finger,
+            Stick = stage.Stick,
             Where = () => Js.Sure(MapNow),
+            Here = () => Here,
             Has = Near.Furniture.Has,
             // On the parcel one has, while it has none
             Houses = () =>
@@ -199,7 +217,7 @@ public sealed class Game : IEngineHost
             MayPaint = () => Rights.MayPaint(_map),
             Server = () => Company.Live,
             Change = TakeBuilding,
-        }, view);
+        }, _buildPanel, _views.Building);
     }
 
     private Handling MakeHandling(Engine engine, IPieceView view)
@@ -227,8 +245,7 @@ public sealed class Game : IEngineHost
 
     private BagKeeper MakeBag(IPanelStage stage, IHandView hand)
     {
-        BagPanel? view = null;
-        view = new BagPanel(stage, new Skin(() => view?.Draw()));
+        _bagPanel = new BagPanel(stage, _skin, Tabs);
         return new BagKeeper(new BagOptions
         {
             Room = Scene.Items?.Room ?? 0,
@@ -255,7 +272,7 @@ public sealed class Game : IEngineHost
                 BagChanged?.Invoke();
                 Place.Draw();
             },
-        }, view, hand);
+        }, _bagPanel, hand);
     }
 
     private BodyKeeper MakeBody(IBodyView view)

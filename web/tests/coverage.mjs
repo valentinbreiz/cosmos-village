@@ -9,7 +9,7 @@ const SITE = path.join(WEB, "reference/dist");
 /** Of each part: its tests, the files of the site they are of, and the classes. */
 const PARTS = {
     animals: [["animals", "meet"], /^(animals|meet|fauna-\w+)\.js$/, /^(Animal\w*|Animals\.\w+|Dab|Tended|Meeting\w*|(Butterfly|Cat|Crow|Fish|Frog|Gull|Pigeon|Spider|Worm)(\.\w+)?)$/],
-    panels: [["palette", "objects", "stay", "minimap"], /^(palette|objects|stay|minimap)\.js$/, /^(Builder|BuildPanel|BuildChoice|Handling|PieceBox|PieceOffer|Walker|Notice|FloatingBox|Stay|Minimap)(\.\w+)?$/],
+    panels: [["palette", "sheet", "objects", "stay", "minimap"], /^(palette|objects|stay|minimap)\.js$/, /^(Aim|Builder|BuildArt|BuildBar|BuildPanel|BuildChoice|Handling|PieceBox|PieceOffer|Walker|Notice|FloatingBox|Stay|Minimap)(\.\w+)?$/],
     things: [["items", "acts", "bag", "body"], /^(items|acts|bag|body)\.js$/, /^((Items|Acts|Bag\w*|Body\w*)(\.\w+)?|ActPen|ActSaid|Pose|Rose|Heap|HeapSlide|Deed|Planted)$/],
 };
 const part = process.argv[2];

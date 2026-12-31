@@ -71,6 +71,8 @@ public sealed class BuildState
     public Piece? MovingObject;
     public double? HoverX, HoverY, PointerId;
     public Spot? LastDragTile, CameraOffset;
+    /// <summary>Where a stick points, in tiles, and where the camera goes to for it (Engine.Aim.cs). Null with a pointer.</summary>
+    public Spot? Aim, CameraGoal;
     public Stroke? Stroke;
     public Rollback? OptimisticRollback;
     public double NextOptimisticId = 1, LastSubmitAt;

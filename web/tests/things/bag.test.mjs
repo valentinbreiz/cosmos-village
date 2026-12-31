@@ -8,8 +8,8 @@
 //
 //     BUNDLE=out.js node bag.test.mjs            FEW=1: a part of it, for mutants.mjs
 import { check, clock, done, pen } from "../village.mjs";
-import { Answers, Both, enter, Page } from "./page.mjs";
-import { shownByPage, shownByPanel } from "../bag-shown.mjs";
+import { Answers, Both, enter, Page } from "../fake-page.mjs";
+import { shownByPage, shownByPanel } from "../shown.mjs";
 enter(new Page("loading"));
 const { A, BOOK, FEW, I, KEYS, know, Lot, meet, met, V, wanted, WORLD } = await import("./sides.mjs"), { site } = await import("../village.mjs");
 const B = await site("bag.js"), T = V.Items;
