@@ -44,7 +44,8 @@ members made it: furniture, houses, paint, things on the ground. Without an acco
   link on a 3DS. TLS 1.2. Certificates are always checked, against `Wire/roots.pem` alone (Let's Encrypt): **another authority behind
   the site wants a new package**. A console whose date is wrong is told so.
 - `Platform/Net` stands for `fetch` and `WebSocket` over it. No redirection is followed.
-- `Program/Together.cs` is what `Host` is on the page. `../game/Net/Neighbours.cs`, which both use, puts what the server says in the game.
+- `Program/Together.cs` is the account of this console: in, out, again. The rest is the page's too: `../game/Play/Company.cs` has the
+  player and the connection, `../game/Net/Neighbours.cs` puts what the server says in the game.
 - One account is in the village once: signing in here moves it away from the page, and the other way round.
 
 A lab of the village on this PC, in the emulators, which have no network: `tests/lab.sh OPENSSL SITE_PORT HOME_PORT` stays running, then
@@ -59,8 +60,8 @@ from a console yet.**
 
 ## Not there yet
 
-- Sound, the chat, the panels of the page (bag, palette, places), and what one does oneself (picking up, digging, building): seen
-  when others do it, not to be done from a console.
+- Sound and the chat. And what one does oneself (picking up, digging, building, claiming): the rules are compiled here
+  (`../game/Play`), and want a view of the console's own for each (`../README.md`). Seen when others do it.
 - Nothing ran on a real console, its Wi-Fi neither. The fingers are written, not tried.
 - 7 to 125 KB are allocated a frame by the common code.
 

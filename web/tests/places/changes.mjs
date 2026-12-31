@@ -1,0 +1,27 @@
+// What tests/mutants.mjs changes to see that these tests can fail: [the test that must see it, the class it is in or null, what is there, what comes instead]
+export default [
+    ["club", null, "BeatMs: 500", "BeatMs: 501"],
+    ["club", null, "RigY: -0.7", "RigY: -0.6"],
+    ["club", null, "[11.6, 23]", "[11.6, 22]"],
+    ["club", null, "much * 0.94", "much * 0.95"],
+    ["cinema", null, "MoodMs: 3800", "MoodMs: 3801"],
+    ["cinema", null, "CurtainMs: 1800", "CurtainMs: 1799"],
+    ["cinema", null, "0.55 * dx / half", "0.56 * dx / half"],
+    ["cinema", null, "\"NOW SHOWING\"", "\"NOW PLAYING\""],
+    ["video", null, "[A-Za-z0-9_-]{11}", "[A-Za-z0-9_-]{10,11}"],
+    ["video", null, "id === \"videoseries\"", "id === \"videoserie\""],
+    ["video", null, "Apart: 1.5", "Apart: 1.6"],
+    // What keeps strangers out: who may speak to the page, and what a frame may do
+    ["panels", null, "said.origin !== Village.Music.Site || ", ""],
+    ["panels", null, " || !(said.source === this._frame.contentWindow)", ""],
+    ["panels", null, "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation allow-top-navigation"],
+    ["panels", null, "args: args }), Village.Music.Site)", "args: args }), \"*\")"],
+    ["panels", null, "Tries: 3", "Tries: 4"],
+    ["panels", null, "StartMs: 9000", "StartMs: 9001"],
+    ["panels", null, "GuestMs: 5000", "GuestMs: 4999"],
+    ["panels", null, "\"Only from inside the cinema.\"", "\"Only from inside the Studio.\""],
+    ["arcade", null, "\"allow-scripts allow-same-origin\")", "\"allow-scripts allow-same-origin allow-popups\")"],
+    ["arcade", null, "NothingMs: 1500", "NothingMs: 1499"],
+    ["arcade", null, "Upright: 0.6666666666666666", "Upright: 0.7"],
+    ["arcade", null, "\"#8b8bab\"", "\"#8b8bac\""],
+];
