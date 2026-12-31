@@ -30,20 +30,20 @@ public sealed partial class Host
             _host = host;
             _item = item;
             _video = video;
-            Dom.HTMLButtonElement card = PanelDom.Make<Dom.HTMLButtonElement>("button");
-            Dom.HTMLElement still = PanelDom.Make<Dom.HTMLElement>("span"), name = PanelDom.Make<Dom.HTMLElement>("span");
+            Dom.HTMLButtonElement card = Elements.Make<Dom.HTMLButtonElement>("button");
+            Dom.HTMLElement still = Elements.Make<Dom.HTMLElement>("span"), name = Elements.Make<Dom.HTMLElement>("span");
             card.type = "button";
             card.className = "village-chat-video";
             still.className = "village-chat-video-still";
             name.className = "village-chat-video-name";
             name.textContent = "YouTube video";
             card.title = "Play it here, from YouTube";
-            HostPage.AppendBoth(card, still, name);
+            Elements.AppendBoth(card, still, name);
             _card = card;
             _still = still;
             _name = name;
-            PanelDom.Listen(card, "click", _ => _host.Watch(_item, _card, _video, _name.textContent));
-            HostPage.Append(item, card);
+            Events.Listen(card, "click", _ => _host.Watch(_item, _card, _video, _name.textContent));
+            Elements.Append(item, card);
         }
 
         /// <summary>Asked once, whoever asks.</summary>
@@ -54,7 +54,7 @@ public sealed partial class Host
         {
             _host._seen.Unobserve(_item);
             LiveAnswer said = _host._live != null ? await _host._live.Video(_video.Id) : new LiveAnswer();
-            if (!HostPage.IsThere(_item) || (_host._playing != null && _host._playing.Item == _item))
+            if (!Elements.IsThere(_item) || (_host._playing != null && _host._playing.Item == _item))
             {
                 return null;
             }
@@ -63,7 +63,7 @@ public sealed partial class Host
             // card stays as it is, and plays
             if (said.Error == "unknown")
             {
-                HostPage.Remove(_card);
+                Elements.Remove(_card);
                 return null;
             }
 
@@ -75,12 +75,12 @@ public sealed partial class Host
                 return null;
             }
 
-            Dom.HTMLElement image = PanelDom.Make<Dom.HTMLElement>("img");
-            string address = HostPage.AddressOf(found);
+            Dom.HTMLElement image = Elements.Make<Dom.HTMLElement>("img");
+            string address = Media.AddressOf(found);
             _host._pictures.Set(_item, address);
-            HostPage.SetAlt(image, "");
-            HostPage.SetSource(image, address);
-            HostPage.Append(_still, image);
+            Media.SetAlt(image, "");
+            Media.SetSource(image, address);
+            Elements.Append(_still, image);
             return null;
         }
     }
@@ -96,9 +96,9 @@ public sealed partial class Host
     private void Watch(Dom.HTMLElement item, Dom.HTMLElement card, VideoLink video, string title)
     {
         StopVideo();
-        Dom.HTMLElement box = PanelDom.Make<Dom.HTMLElement>("div"), bar = PanelDom.Make<Dom.HTMLElement>("p"), name = PanelDom.Make<Dom.HTMLElement>("span");
-        Dom.HTMLButtonElement close = PanelDom.Make<Dom.HTMLButtonElement>("button");
-        Dom.HTMLElement frame = PanelDom.Make<Dom.HTMLElement>("iframe");
+        Dom.HTMLElement box = Elements.Make<Dom.HTMLElement>("div"), bar = Elements.Make<Dom.HTMLElement>("p"), name = Elements.Make<Dom.HTMLElement>("span");
+        Dom.HTMLButtonElement close = Elements.Make<Dom.HTMLButtonElement>("button");
+        Dom.HTMLElement frame = Elements.Make<Dom.HTMLElement>("iframe");
         box.className = "village-video";
         frame.title = name.textContent = name.title = title;
         close.type = "button";
@@ -106,29 +106,29 @@ public sealed partial class Host
         close.setAttribute("aria-label", close.title);
         // The cross of a large picture is the same one
         close.className = "village-bare";
-        HostPage.Append(close, HostPage.Copy(HostPage.First(".village-picture-close i")));
-        PanelDom.Listen(close, "click", _ =>
+        Elements.Append(close, Elements.Copy(Elements.First(".village-picture-close i")));
+        Events.Listen(close, "click", _ =>
         {
             StopVideo();
             // The keys stay in the line's box when they are there. From the
             // player, or the map, they go back to walking
-            if (HostPage.Active() != _chatInput)
+            if (Elements.Active() != _chatInput)
             {
                 GiveKeysBack();
             }
         });
-        HostPage.Allow(frame, "autoplay; encrypted-media; fullscreen; picture-in-picture");
+        Media.Allow(frame, "autoplay; encrypted-media; fullscreen; picture-in-picture");
         // YouTube plays nothing for a site that does not say its name. The
         // player may open a tab, and never move this page
-        HostPage.Referrer(frame, "strict-origin-when-cross-origin");
-        HostPage.Sandbox(frame, "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation");
-        HostPage.SetSource(frame, Video.PlayerOf(video));
-        HostPage.AppendBoth(bar, name, close);
-        HostPage.AppendBoth(box, bar, frame);
+        Media.Referrer(frame, "strict-origin-when-cross-origin");
+        Media.Sandbox(frame, "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation");
+        Media.SetSource(frame, Video.PlayerOf(video));
+        Elements.AppendBoth(bar, name, close);
+        Elements.AppendBoth(box, bar, frame);
         card.hidden = true;
-        HostPage.Append(item, box);
-        PanelDom.SetData(item, "playing", "");
-        PanelDom.SetData(_chat, "playing", video.Tall ? "tall" : "wide");
+        Elements.Append(item, box);
+        Elements.SetData(item, "playing", "");
+        Elements.SetData(_chat, "playing", video.Tall ? "tall" : "wide");
         _playing = new PlayingVideo(item, card, box);
     }
 
@@ -141,9 +141,9 @@ public sealed partial class Host
         }
 
         _playing = null;
-        HostPage.DropData(_chat, "playing");
-        HostPage.DropData(playing.Item, "playing");
-        HostPage.Remove(playing.Box);
+        Elements.DropData(_chat, "playing");
+        Elements.DropData(playing.Item, "playing");
+        Elements.Remove(playing.Box);
         playing.Card.hidden = false;
         if (playing.Left)
         {

@@ -107,20 +107,15 @@ public sealed class Stay
     [Template("new Audio(URL.createObjectURL(new Blob([{wave}], { type: \"audio/wav\" })))")] private static extern Dom.HTMLAudioElement Player(es5.ArrayBuffer wave);
     [Template("{sound}.play().catch(() => {})")] private static extern void PlayOn(Dom.HTMLAudioElement sound);
     [Template("({sound}.onplaying = {sound}.onpause = {then})")] private static extern void Follow(Dom.HTMLAudioElement sound, Action then);
-    [Template("document.addEventListener(\"visibilitychange\", {then})")] private static extern void WhenSeen(Action then);
-    [Template("(document.visibilityState === \"visible\")")] private static extern bool IsShown();
-    [Template("localStorage.getItem({key})")] private static extern string? Read(string key);
-    [Template("localStorage.setItem({key}, {value})")] private static extern void Write(string key, string value);
-    [Template("localStorage.removeItem({key})")] private static extern void Erase(string key);
 
     public Stay(StayOptions options)
     {
         _options = options;
-        _wanted = Kept() != "off";
+        _wanted = KeptChoice.IsOn(ChoiceKey);
         _media = MediaKeys.Find();
-        WhenSeen(() =>
+        Screen.WhenSeen(() =>
         {
-            if (IsShown())
+            if (Screen.IsShown())
             {
                 Back();
             }
@@ -133,19 +128,7 @@ public sealed class Stay
         Rows<string> touches = Rows.Of("pointerup", "click", "keydown");
         for (int i = 0; i < touches.Count; i++)
         {
-            PanelDom.ListenAll(touches[i], _ => Touched(), true);
-        }
-    }
-
-    private static string? Kept()
-    {
-        try
-        {
-            return Read(ChoiceKey);
-        }
-        catch (Exception)
-        {
-            return null;
+            Events.ListenAll(touches[i], _ => Touched(), true);
         }
     }
 
@@ -206,7 +189,7 @@ public sealed class Stay
             Follow(_sound, () => _options.Change?.Invoke());
         }
 
-        _sound.muted = IsShown();
+        _sound.muted = Screen.IsShown();
         Play();
     }
 
@@ -319,21 +302,7 @@ public sealed class Stay
     public void Turn(bool next)
     {
         _wanted = next;
-        try
-        {
-            if (_wanted)
-            {
-                Erase(ChoiceKey);
-            }
-            else
-            {
-                Write(ChoiceKey, "off");
-            }
-        }
-        catch (Exception)
-        {
-            // A browser that keeps nothing: the choice lasts as long as the page
-        }
+        KeptChoice.Turn(ChoiceKey, _wanted);
 
         if (_wanted)
         {
@@ -350,7 +319,7 @@ public sealed class Stay
     [Name("on")] public bool On => _wanted;
 
     /// <summary>Whether the page is out of sight and held awake.</summary>
-    [Name("awake")] public bool Awake => _sound != null && !_sound.paused && !IsShown();
+    [Name("awake")] public bool Awake => _sound != null && !_sound.paused && !Screen.IsShown();
 
     /// <summary>What is played, for whoever looks into it.</summary>
     [Name("sound")] public Dom.HTMLAudioElement? Sound => _sound;

@@ -203,6 +203,9 @@ public static partial class Items
         return 1 - ((1 - Small) * Math.Max(0, part));
     }
 
+    /// <summary>Whether that hand holds the thing one sees far with, as the scene has it.</summary>
+    public static bool SeesFar(Outfit worn, ThingBook? things) => things != null && things.Far != null && worn.Hand == things.Far;
+
     /// <summary>Whether what the player holds shows more of the map.</summary>
     public static void LookFar(bool on)
     {

@@ -97,11 +97,9 @@ internal sealed class BagQuestion
     [Template("({ map: {map}, ...{what} })")] public static extern object On(string map, BagQuestion what);
 }
 
-/// <summary>What the bag and the body ask of the page that PanelDom has no word for.</summary>
+/// <summary>What the bag and the body ask of the page that Elements has no word for.</summary>
 internal static class BagPage
 {
-    [Template("{element}.append({child})")] public static extern void Append(object element, object child);
-    [Template("clearTimeout({id})")] public static extern void Forget(int? id);
     /// <summary>A Map as a plain object.</summary>
     [Template("Object.fromEntries({table})")] public static extern object Plain(Table<string, double> table);
 
@@ -109,7 +107,7 @@ internal static class BagPage
     public static string YesNo(bool yes) => yes ? "true" : "false";
 
     /// <summary>Whether whoever presses that key writes, or is in a dialog.</summary>
-    public static bool IsTyping(Dom.KeyboardEvent e) => PanelDom.IsIn(e.target, "input, textarea, select, dialog, [contenteditable]");
+    public static bool IsTyping(Dom.KeyboardEvent e) => Elements.IsIn(e.target, "input, textarea, select, dialog, [contenteditable]");
 }
 
 /// <summary>
@@ -228,29 +226,29 @@ public sealed class BagKeeper
     public BagKeeper(BagOptions options)
     {
         _options = options;
-        _openButton = PanelDom.ById<Dom.HTMLElement>("village-bag-open");
-        _all = PanelDom.ById<Dom.HTMLElement>("village-bag");
-        _close = PanelDom.ById<Dom.HTMLElement>("village-bag-close");
-        _on = PanelDom.ById<Dom.HTMLElement>("village-bag-on");
-        _things = PanelDom.ById<Dom.HTMLElement>("village-bag-things");
-        _name = PanelDom.ById<Dom.HTMLElement>("village-bag-name");
-        _use = PanelDom.ById<Dom.HTMLButtonElement>("village-bag-use");
-        _lay = PanelDom.ById<Dom.HTMLButtonElement>("village-bag-lay");
-        _every = PanelDom.ById<Dom.HTMLButtonElement>("village-bag-every");
-        _note = PanelDom.ById<Dom.HTMLElement>("village-bag-note");
-        _hint = PanelDom.ById<Dom.HTMLElement>("village-bag-hint");
-        _hold = PanelDom.ById<Dom.HTMLButtonElement>("village-bag-hold");
-        _deed = PanelDom.ById<Dom.HTMLElement>("village-deed");
-        _feeling = PanelDom.ById<Dom.HTMLElement>("village-feels");
+        _openButton = Elements.ById<Dom.HTMLElement>("village-bag-open");
+        _all = Elements.ById<Dom.HTMLElement>("village-bag");
+        _close = Elements.ById<Dom.HTMLElement>("village-bag-close");
+        _on = Elements.ById<Dom.HTMLElement>("village-bag-on");
+        _things = Elements.ById<Dom.HTMLElement>("village-bag-things");
+        _name = Elements.ById<Dom.HTMLElement>("village-bag-name");
+        _use = Elements.ById<Dom.HTMLButtonElement>("village-bag-use");
+        _lay = Elements.ById<Dom.HTMLButtonElement>("village-bag-lay");
+        _every = Elements.ById<Dom.HTMLButtonElement>("village-bag-every");
+        _note = Elements.ById<Dom.HTMLElement>("village-bag-note");
+        _hint = Elements.ById<Dom.HTMLElement>("village-bag-hint");
+        _hold = Elements.ById<Dom.HTMLButtonElement>("village-bag-hold");
+        _deed = Elements.ById<Dom.HTMLElement>("village-deed");
+        _feeling = Elements.ById<Dom.HTMLElement>("village-feels");
 
-        PanelDom.Listen(_deed, "click", _ => UseHand());
-        PanelDom.Listen(_openButton, "click", _ => Turn());
-        PanelDom.Listen(_close, "click", _ => Close());
-        PanelDom.Listen(_use, "click", _ => UseChosen());
-        PanelDom.Listen(_hold, "click", _ => HoldChosen());
-        PanelDom.Listen(_lay, "click", _ => LayChosen());
-        PanelDom.Listen(_every, "click", _ => LayEvery());
-        PanelDom.ListenAll("keydown", e => Pressed(Js.As<Dom.KeyboardEvent>(e)), false);
+        Events.Listen(_deed, "click", _ => UseHand());
+        Events.Listen(_openButton, "click", _ => Turn());
+        Events.Listen(_close, "click", _ => Close());
+        Events.Listen(_use, "click", _ => UseChosen());
+        Events.Listen(_hold, "click", _ => HoldChosen());
+        Events.Listen(_lay, "click", _ => LayChosen());
+        Events.Listen(_every, "click", _ => LayEvery());
+        Events.ListenAll("keydown", e => Pressed(Js.As<Dom.KeyboardEvent>(e)), false);
         Draw();
     }
 
@@ -264,11 +262,11 @@ public sealed class BagKeeper
     /// <summary>One place of the panel: a button, or an empty one. `label` says what the place is for.</summary>
     private static Dom.HTMLElement PlaceMade(string tag, string? label)
     {
-        Dom.HTMLElement made = PanelDom.Make<Dom.HTMLElement>(tag);
+        Dom.HTMLElement made = Elements.Make<Dom.HTMLElement>(tag);
         made.className = "village-bag-place";
         if (label != null)
         {
-            PanelDom.SetData(made, "label", label);
+            Elements.SetData(made, "label", label);
         }
 
         return made;
@@ -278,31 +276,31 @@ public sealed class BagKeeper
     private Dom.HTMLElement PlaceOf(string key, double many, string? slot, string? label)
     {
         Dom.HTMLElement made = PlaceMade("button", label);
-        Surface cut = PanelDom.Make<Surface>("canvas");
+        Surface cut = Elements.Make<Surface>("canvas");
         string name = Items.KindOf(key)?.Name ?? "";
         Js.SetField(made, "type", "button");
         made.title = many > 1 ? name + ", " + Js.Text(many) + " of them" : name;
         made.setAttribute("aria-label", made.title + (slot != null ? ", on you" : ""));
         made.setAttribute("aria-pressed", BagPage.YesNo(_chosen != null && _chosen.Key == key && _chosen.Slot == slot));
-        PanelDom.SetData(made, "thing", key);
+        Elements.SetData(made, "thing", key);
         cut.Width = cut.Height = Size;
         Canvas ctx = cut.Pen();
         ctx.ImageSmoothingEnabled = false;
         Items.DrawThing(ctx, key, 0, Size, Size);
-        BagPage.Append(made, cut);
+        Elements.Append(made, cut);
         if (many > 1)
         {
-            Dom.HTMLElement count = PanelDom.Make<Dom.HTMLElement>("b");
+            Dom.HTMLElement count = Elements.Make<Dom.HTMLElement>("b");
             count.textContent = Js.Text(many);
-            BagPage.Append(made, count);
+            Elements.Append(made, count);
         }
 
-        PanelDom.Listen(made, "click", _ =>
+        Events.Listen(made, "click", _ =>
         {
             _chosen = new Picked(key, slot);
             Note("");
             Draw();
-            PanelDom.Focus(_options.Canvas);
+            Elements.Focus(_options.Canvas);
         });
         return made;
     }
@@ -355,8 +353,8 @@ public sealed class BagKeeper
             things.Add(PlaceMade("span", null));
         }
 
-        PanelDom.Fill(_on, places);
-        PanelDom.Fill(_things, things);
+        Elements.Fill(_on, places);
+        Elements.Fill(_things, things);
     }
 
     /// <summary>What the one chosen is for, and what can be done with it.</summary>
@@ -400,7 +398,7 @@ public sealed class BagKeeper
         if (made != null)
         {
             string name = Items.KindOf(made)?.Name ?? "";
-            return new Doable("Make a " + PanelDom.Lower(name), BagQuestion.Make(made));
+            return new Doable("Make a " + NetPage.Lower(name), BagQuestion.Make(made));
         }
 
         // What is held for it, or done somewhere, is done from the hand
@@ -442,7 +440,7 @@ public sealed class BagKeeper
 
         _feeling.hidden = left.Count == 0;
         _feeling.textContent = left.Join(", ");
-        BagPage.Forget(_ticking);
+        Js.Forget(_ticking);
         if (left.Count > 0)
         {
             _ticking = Js.Later(() => DrawDeed(), 500);
@@ -676,7 +674,7 @@ public sealed class BagKeeper
             return;
         }
 
-        string key = PanelDom.Lower(e.key);
+        string key = NetPage.Lower(e.key);
         if (key == OpenKey)
         {
             Turn();

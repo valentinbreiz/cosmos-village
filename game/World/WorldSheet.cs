@@ -8,7 +8,7 @@ internal sealed class WorldSheet
 
     public WorldSheet(double width, double height)
     {
-        Canvas = WorldPage.Offscreen(width, height);
+        Canvas = Surface.Offscreen(width, height);
         Ctx = Canvas.Pen();
     }
 }

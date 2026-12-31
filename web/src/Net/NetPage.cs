@@ -97,7 +97,11 @@ internal static class NetPage
     /// <summary>An address beside the page, as new URL(name, import.meta.url) is for a script beside it.</summary>
     [Template("new URL({name}, document.baseURI)")] public static extern object Beside(string name);
     [Template("Date.parse({text})")] public static extern double DateOf(string? text);
-    [Template("clearTimeout({id})")] public static extern void Forget(int? id);
+
+    /// <summary>That answer, or null once so long has passed without it.</summary>
+    [Template("Promise.race([Transpose.toPromise({asked}), new Promise((resolve) => setTimeout(resolve, {ms}, null))])")]
+    public static extern Task<Identity?> Within(Task<Identity> asked, double ms);
+    [Template("/^https:\\/\\//.test({address})")] public static extern bool IsSafe(string? address);
 
     /// <summary>
     /// Nobody waits for that one. What goes wrong in it is told by the browser,

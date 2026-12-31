@@ -237,10 +237,10 @@ public sealed partial class Host
 
     private void ListenPlace()
     {
-        PanelDom.Listen(_claim, "click", _ => NetPage.Loose(AskParcel(id => _live != null ? _live.Claim(id) : Unreachable())));
-        PanelDom.Listen(_free, "click", _ => AskTwice("free", id => _live != null ? _live.Free(id) : Unreachable()));
-        PanelDom.Listen(_raze, "click", _ => AskTwice("raze", id => _live != null ? _live.Raze(id) : Unreachable()));
-        PanelDom.Listen(_keep, "click", _ =>
+        Events.Listen(_claim, "click", _ => NetPage.Loose(AskParcel(id => _live != null ? _live.Claim(id) : Unreachable())));
+        Events.Listen(_free, "click", _ => AskTwice("free", id => _live != null ? _live.Free(id) : Unreachable()));
+        Events.Listen(_raze, "click", _ => AskTwice("raze", id => _live != null ? _live.Raze(id) : Unreachable()));
+        Events.Listen(_keep, "click", _ =>
         {
             _parcelSure = null;
             DrawPlace();

@@ -47,7 +47,7 @@ public sealed partial class Host
 
         Outfit worn = Items.WornBy(Me());
         ThingBook? things = _scene.Items;
-        bool far = HostPage.HoldsFar(worn, things) && IsOutdoors();
+        bool far = Items.SeesFar(worn, things) && IsOutdoors();
         double was = Items.LeastZoom(), zoom = engine.TargetZoom();
         Items.LookFar(far);
         double least = Items.LeastZoom();

@@ -260,9 +260,7 @@ public sealed partial class Engine
         Surface? image = rendered.Get(frame);
         if (image == null)
         {
-            image = DrawJs.Offscreen(Walls.RoomWallSize, Walls.RoomWallSize + Walls.RoomWallRise);
-            image.Width = Walls.RoomWallSize;
-            image.Height = Walls.RoomWallSize + Walls.RoomWallRise;
+            image = Surface.Offscreen(Walls.RoomWallSize, Walls.RoomWallSize + Walls.RoomWallRise);
             Walls.RenderRoomWall(image.Pen(), Js.As<Photo>(texture.Image), wallSet.OriginX, wallSet.OriginY,
                 Walls.MaskForFrame(frame), DrawJs.Or(wallSet.TopColor, "#f5f5f3"));
             rendered.Set(frame, image);

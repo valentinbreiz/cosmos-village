@@ -137,14 +137,6 @@ internal static class NetPage
     private static bool Whole(string text, int least, int most, out int number) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number) && number >= least && number <= most;
 
-    public static void Forget(int? id)
-    {
-        if (id != null)
-        {
-            Stage.Forget(id.Value);
-        }
-    }
-
     /// <summary>Nobody waits for that one: what goes wrong in it is written down.</summary>
     public static async void Loose(Task task)
     {

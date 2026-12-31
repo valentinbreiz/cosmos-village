@@ -29,7 +29,7 @@ public sealed partial class Host
 
     private static Dom.HTMLOptionElement OptionOf(string value, string words)
     {
-        Dom.HTMLOptionElement made = PanelDom.Make<Dom.HTMLOptionElement>("option");
+        Dom.HTMLOptionElement made = Elements.Make<Dom.HTMLOptionElement>("option");
         made.value = value;
         made.textContent = words;
         return made;
@@ -39,7 +39,7 @@ public sealed partial class Host
     private void FillLink(Rows<LiveChoice> choices, LiveRoom? current)
     {
         Table<string, Dom.HTMLOptGroupElement> groups = new Table<string, Dom.HTMLOptGroupElement>();
-        HostPage.Fill(_linkRoom, OptionOf("", "No room"));
+        Elements.FillWith(_linkRoom, OptionOf("", "No room"));
         for (int i = 0; i < choices.Count; i++)
         {
             LiveChoice choice = choices[i];
@@ -50,16 +50,16 @@ public sealed partial class Host
                 Dom.HTMLOptGroupElement? group = groups.Get(under);
                 if (group == null)
                 {
-                    group = PanelDom.Make<Dom.HTMLOptGroupElement>("optgroup");
+                    group = Elements.Make<Dom.HTMLOptGroupElement>("optgroup");
                     group.label = under;
                     groups.Set(under, group);
-                    HostPage.Append(_linkRoom, group);
+                    Elements.Append(_linkRoom, group);
                 }
 
                 into = group;
             }
 
-            HostPage.Append(into, OptionOf(choice.Room, choice.Name));
+            Elements.Append(into, OptionOf(choice.Room, choice.Name));
         }
 
         // Linked, and not among those offered: by invitation, or gone from the
@@ -68,7 +68,7 @@ public sealed partial class Host
         {
             Dom.HTMLOptionElement kept = OptionOf(current.Room, (Js.Truthy(current.Name) ? current.Name : current.Room) + " (no longer offered)");
             kept.disabled = true;
-            HostPage.Prepend(_linkRoom, kept);
+            Elements.Prepend(_linkRoom, kept);
         }
 
         _linkRoom.value = current?.Room ?? "";
@@ -84,7 +84,7 @@ public sealed partial class Host
 
         string mine = building.Id;
         _linking = mine;
-        HostPage.Empty(_linkRoom);
+        Elements.Empty(_linkRoom);
         _linkRoom.disabled = _linkSave.disabled = true;
         NoteLink("Reading the rooms…");
         DrawPlace();
@@ -103,7 +103,7 @@ public sealed partial class Host
         FillLink(Js.As<Rows<LiveChoice>>(answer.Rooms), RoomOf(Js.As<string>(building.InteriorMapId)));
         _linkRoom.disabled = _linkSave.disabled = false;
         NoteLink("");
-        PanelDom.Focus(_linkRoom);
+        Elements.Focus(_linkRoom);
     }
 
     private async Task SaveLink()
@@ -141,9 +141,9 @@ public sealed partial class Host
 
     private void ListenLink()
     {
-        PanelDom.Listen(_placeLink, "click", _ => NetPage.Loose(OpenLink()));
-        PanelDom.Listen(Find<Dom.HTMLElement>("village-link-cancel"), "click", _ => CloseLink());
-        PanelDom.Listen(_linkForm, "keydown", e =>
+        Events.Listen(_placeLink, "click", _ => NetPage.Loose(OpenLink()));
+        Events.Listen(Find<Dom.HTMLElement>("village-link-cancel"), "click", _ => CloseLink());
+        Events.Listen(_linkForm, "keydown", e =>
         {
             if (Js.As<Dom.KeyboardEvent>(e).key != "Escape")
             {
@@ -153,7 +153,7 @@ public sealed partial class Host
             CloseLink();
             GiveKeysBack();
         });
-        PanelDom.Listen(_linkForm, "submit", e =>
+        Events.Listen(_linkForm, "submit", e =>
         {
             e.preventDefault();
             NetPage.Loose(SaveLink());

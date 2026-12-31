@@ -231,8 +231,8 @@ public sealed partial class Host
         {
             Table<string, string> found = await Atlas.ResolvePreviewImages(Rows.Of<string?>(address));
             Photo image = new Photo();
-            PanelDom.Load(image, found.Get(address));
-            await HostPage.Decode(image);
+            Media.SetSource(image, found.Get(address));
+            await Media.Decode(image);
             Items.ShowThings(image);
             Animals.ShowAnimals(image);
             _bag?.Draw();
@@ -247,7 +247,7 @@ public sealed partial class Host
     /// <summary>The bag or what one is: one at a time, where the card of a place is.</summary>
     private void DrawPanels()
     {
-        PanelDom.Toggle(_canvas.parentElement, "data-bag", _bag?.Opened == true || _body?.Opened == true);
+        Elements.Toggle(_canvas.parentElement, "data-bag", _bag?.Opened == true || _body?.Opened == true);
         if (_bag != null)
         {
             DrawPlace();

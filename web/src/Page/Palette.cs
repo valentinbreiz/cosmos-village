@@ -121,15 +121,15 @@ public sealed partial class Palette
         _engine = options.Engine;
         _scene = options.Scene;
         _catalog = Js.As<Rows<Choice>?>(_scene.BuildCatalog) ?? new Rows<Choice>();
-        _open = PanelDom.ById<Dom.HTMLElement>("village-build-open");
-        _panel = PanelDom.ById<Dom.HTMLElement>("village-build");
-        _note = PanelDom.ById<Dom.HTMLElement>("village-build-note");
-        _kind = PanelDom.ById<Dom.HTMLSelectElement>("village-build-kind");
-        _search = PanelDom.ById<Dom.HTMLInputElement>("village-build-search");
-        _items = PanelDom.ById<Dom.HTMLElement>("village-build-items");
-        _tools = PanelDom.All<Dom.HTMLElement>("#village-build [data-tool]");
-        _sure = PanelDom.ById<Dom.HTMLElement>("village-build-sure");
-        _find = PanelDom.ById<Dom.HTMLElement>("village-build-find");
+        _open = Elements.ById<Dom.HTMLElement>("village-build-open");
+        _panel = Elements.ById<Dom.HTMLElement>("village-build");
+        _note = Elements.ById<Dom.HTMLElement>("village-build-note");
+        _kind = Elements.ById<Dom.HTMLSelectElement>("village-build-kind");
+        _search = Elements.ById<Dom.HTMLInputElement>("village-build-search");
+        _items = Elements.ById<Dom.HTMLElement>("village-build-items");
+        _tools = Elements.All<Dom.HTMLElement>("#village-build [data-tool]");
+        _sure = Elements.ById<Dom.HTMLElement>("village-build-sure");
+        _find = Elements.ById<Dom.HTMLElement>("village-build-find");
 
         Rows<Choice> grounds = Rows.Of(Choice.AsBuilt());
         for (int i = 0; i < options.Grounds.Count; i++)
@@ -152,28 +152,28 @@ public sealed partial class Palette
 
     private void Listen()
     {
-        PanelDom.Listen(_sure, "click", _ =>
+        Events.Listen(_sure, "click", _ =>
         {
             if (_pending != null)
             {
                 Raise(_pending);
             }
         });
-        PanelDom.Listen(_kind, "change", _ =>
+        Events.Listen(_kind, "change", _ =>
         {
             _search.value = "";
             List();
         });
-        PanelDom.Listen(_search, "input", _ => List());
-        PanelDom.Listen(_open, "click", _ => Open());
-        PanelDom.Listen(PanelDom.ById<Dom.HTMLElement>("village-build-close"), "click", _ => Close());
+        Events.Listen(_search, "input", _ => List());
+        Events.Listen(_open, "click", _ => Open());
+        Events.Listen(Elements.ById<Dom.HTMLElement>("village-build-close"), "click", _ => Close());
         for (int i = 0; i < _tools.Count; i++)
         {
             Dom.HTMLElement button = _tools[i];
-            PanelDom.Listen(button, "click", _ => Take(PanelDom.Data(button, "tool")));
+            Events.Listen(button, "click", _ => Take(Elements.Data(button, "tool")));
         }
 
-        PanelDom.ListenAll("keydown", e => Pressed(Js.As<Dom.KeyboardEvent>(e)), false);
+        Events.ListenAll("keydown", e => Pressed(Js.As<Dom.KeyboardEvent>(e)), false);
     }
 
     /// <summary>Escape lets go of what one holds, then leaves. In the line of the room's box it is that box's own.</summary>
@@ -185,7 +185,7 @@ public sealed partial class Palette
         }
 
         object? target = e.target;
-        if (PanelDom.IsIn(target, "form, dialog, input") && target != _search)
+        if (Elements.IsIn(target, "form, dialog, input") && target != _search)
         {
             return;
         }
@@ -206,7 +206,7 @@ public sealed partial class Palette
             Close();
         }
 
-        PanelDom.Focus(_options.Canvas);
+        Elements.Focus(_options.Canvas);
     }
 
     // --- the pieces ---
@@ -237,8 +237,8 @@ public sealed partial class Palette
             // The engine has decoded it already: this is the same address
             Table<string, string> found = await Atlas.ResolvePreviewImages(Rows.Of<string?>(address));
             Photo image = new Photo();
-            PanelDom.Load(image, found.Get(address));
-            await PanelDom.Decode(image).ToTask();
+            Media.SetSource(image, found.Get(address));
+            await Media.Decode(image);
             return image;
         }
         catch (Exception)
@@ -251,7 +251,7 @@ public sealed partial class Palette
     private static void DrawWall(Surface cut, Picture image, WallSet set)
     {
         double height = Walls.RoomWallSize + Walls.RoomWallRise;
-        Surface tile = PanelDom.Make<Surface>("canvas");
+        Surface tile = Elements.Make<Surface>("canvas");
         cut.Width = 3 * Walls.RoomWallSize;
         cut.Height = height;
         Rows<int> masks = Rows.Of(Walls.East, Walls.East | Walls.West, Walls.West);
@@ -271,7 +271,7 @@ public sealed partial class Palette
         if (piece.Key == "")
         {
             cut.Width = cut.Height = 46;
-            PanelDom.SetData(canvas, "none", "");
+            Elements.SetData(canvas, "none", "");
             return;
         }
 
@@ -292,7 +292,7 @@ public sealed partial class Palette
         double width = piece.Width * tile, height = piece.Height * tile;
         if (piece.House != null)
         {
-            PanelDom.SetData(canvas, "house", "");
+            Elements.SetData(canvas, "house", "");
         }
 
         // Whole times its size, or its pixels would not all be as large
@@ -308,17 +308,17 @@ public sealed partial class Palette
     /// <summary>The pieces to choose from: what is typed is looked for everywhere.</summary>
     private Rows<Choice> Found()
     {
-        string words = PanelDom.Searched(_search.value), kind = _kind.value;
+        string words = NetPage.Lower(NetPage.Trim(_search.value)), kind = _kind.value;
         Rows<Choice> all = _lots.Copy();
         all.AddAll(_catalog);
-        return all.Where(piece => words != "" ? PanelDom.Holds(PanelDom.Lower(piece.Name), words) : kind == Every || piece.Category == kind);
+        return all.Where(piece => words != "" ? NetPage.Holds(NetPage.Lower(piece.Name), words) : kind == Every || piece.Category == kind);
     }
 
     private void List()
     {
         Rows<Choice>? paints = _paints.Get(_tool);
         Rows<Choice> pieces = paints ?? Found();
-        PanelDom.Fill(_items, pieces.Map(ButtonOf));
+        Elements.Fill(_items, pieces.Map(ButtonOf));
         _find.hidden = paints != null;
         _items.setAttribute("aria-label", s_lists.Get(_tool) ?? "Furniture");
         if (pieces.Count == 0)
@@ -331,19 +331,19 @@ public sealed partial class Palette
 
     private Dom.HTMLElement ButtonOf(Choice piece)
     {
-        Dom.HTMLButtonElement button = PanelDom.Make<Dom.HTMLButtonElement>("button");
-        Dom.HTMLElement cut = PanelDom.Make<Dom.HTMLElement>("canvas"), name = PanelDom.Make<Dom.HTMLElement>("span");
+        Dom.HTMLButtonElement button = Elements.Make<Dom.HTMLButtonElement>("button");
+        Dom.HTMLElement cut = Elements.Make<Dom.HTMLElement>("canvas"), name = Elements.Make<Dom.HTMLElement>("span");
         button.type = "button";
         button.className = "village-build-item";
         name.textContent = piece.Name;
         button.title = piece.Name;
-        PanelDom.SetData(button, "key", piece.Key);
+        Elements.SetData(button, "key", piece.Key);
         button.setAttribute("aria-pressed", piece == _item ? "true" : "false");
         cut.setAttribute("aria-hidden", "true");
         button.appendChild(cut);
         button.appendChild(name);
         Draw(cut, piece);
-        PanelDom.Listen(button, "click", e => Choose(piece, Js.As<Dom.UIEvent>(e)));
+        Events.Listen(button, "click", e => Choose(piece, Js.As<Dom.UIEvent>(e)));
         return button;
     }
 
@@ -366,7 +366,7 @@ public sealed partial class Palette
         // Clicked, the keys go back to the map; pressed with a key, they stay
         if (Js.Truthy(e.detail))
         {
-            PanelDom.Focus(_options.Canvas);
+            Elements.Focus(_options.Canvas);
         }
     }
 
@@ -377,7 +377,7 @@ public sealed partial class Palette
     private void Say(string words, bool wrong = false)
     {
         _note.textContent = words;
-        PanelDom.Toggle(_note, "data-wrong", wrong);
+        Elements.Toggle(_note, "data-wrong", wrong);
     }
 
     private void Wait(HouseQuestion? house)
@@ -414,13 +414,13 @@ public sealed partial class Palette
         _engine.SetBuildMode(config);
         for (int i = 0; i < _tools.Count; i++)
         {
-            _tools[i].setAttribute("aria-pressed", PanelDom.Data(_tools[i], "tool") == name ? "true" : "false");
+            _tools[i].setAttribute("aria-pressed", Elements.Data(_tools[i], "tool") == name ? "true" : "false");
         }
 
-        Rows<Dom.HTMLElement> buttons = PanelDom.Children(_items);
+        Rows<Dom.HTMLElement> buttons = Elements.Children(_items);
         for (int i = 0; i < buttons.Count; i++)
         {
-            buttons[i].setAttribute("aria-pressed", piece != null && PanelDom.Data(buttons[i], "key") == piece.Key ? "true" : "false");
+            buttons[i].setAttribute("aria-pressed", piece != null && Elements.Data(buttons[i], "key") == piece.Key ? "true" : "false");
         }
 
         Say(Hint());
@@ -440,7 +440,7 @@ public sealed partial class Palette
         Fill(_lots.Count > 0 ? Houses : _options.Where().Outdoors ? "Nature" : "Living room");
         _search.value = "";
         _panel.hidden = false;
-        PanelDom.Toggle(_panel.parentElement, "data-building", true);
+        Elements.Toggle(_panel.parentElement, "data-building", true);
         List();
         Show();
         Take("Pan");
@@ -453,7 +453,7 @@ public sealed partial class Palette
         bool may = _options.MayPaint();
         for (int i = 0; i < _tools.Count; i++)
         {
-            if (s_paints.Has(PanelDom.Data(_tools[i], "tool")))
+            if (s_paints.Has(Elements.Data(_tools[i], "tool")))
             {
                 _tools[i].hidden = !may;
             }
@@ -477,7 +477,7 @@ public sealed partial class Palette
         _panel.parentElement.removeAttribute("data-building");
         Show();
         Take("Pan");
-        PanelDom.Fill(_items, new Rows<Dom.HTMLElement>());
+        Elements.Fill(_items, new Rows<Dom.HTMLElement>());
     }
 
     private void Show()
@@ -498,13 +498,13 @@ public sealed partial class Palette
         }
 
         names.AddAll(InOrder(_catalog.Map(piece => piece.Category)));
-        PanelDom.Fill(_kind, names.Map(OptionOf));
+        Elements.Fill(_kind, names.Map(OptionOf));
         _kind.value = names.Has(kind) ? kind : names.Has("Nature") ? "Nature" : Every;
     }
 
     private static Dom.HTMLElement OptionOf(string name)
     {
-        Dom.HTMLOptionElement option = PanelDom.Make<Dom.HTMLOptionElement>("option");
+        Dom.HTMLOptionElement option = Elements.Make<Dom.HTMLOptionElement>("option");
         option.textContent = name;
         option.value = name;
         return option;

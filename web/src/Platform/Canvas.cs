@@ -29,9 +29,14 @@ public sealed class Surface : Picture
     [Name("height")] public new extern double Height { get; set; }
     /// <summary>What one draws on it with. The same one each time.</summary>
     [Template("{this}.getContext(\"2d\")")] public extern Canvas Pen();
-    /// <summary>A new one, off the page.</summary>
+    /// <summary>A new one, as an element of the page.</summary>
     [Template("Object.assign(document.createElement(\"canvas\"), { width: {width}, height: {height} })")]
     public static extern Surface Make(double width, double height);
+    /// <summary>Whether there are canvases off the page here.</summary>
+    [Template("(typeof OffscreenCanvas !== \"undefined\")")] public static extern bool HasOffscreen();
+    /// <summary>A new one, off the page, by the way that costs least where there is one. Its sizes are read twice: give it plain values.</summary>
+    [Template("(typeof OffscreenCanvas !== \"undefined\" ? new OffscreenCanvas({width}, {height}) : Object.assign(document.createElement(\"canvas\"), { width: {width}, height: {height} }))")]
+    public static extern Surface Offscreen(double width, double height);
 }
 
 /// <summary>The width of a text: TextMetrics.</summary>

@@ -16,7 +16,7 @@ public sealed partial class Host
     private readonly Dom.HTMLButtonElement _chatJoin = Find<Dom.HTMLButtonElement>("village-chat-join");
     private readonly Dom.HTMLInputElement _chatInput = Find<Dom.HTMLInputElement>("village-chat-input");
     /// <summary>Whether the page is steered with a finger: on a phone, or where the main pointer is one.</summary>
-    private readonly bool _finger = HostPage.IsPhone() || HostPage.IsTouched();
+    private readonly bool _finger = Screen.IsPhone() || Screen.IsTouched();
 
     private HostRoom? _room;
     /// <summary>What the last try to write came to, until the next one.</summary>
@@ -28,7 +28,7 @@ public sealed partial class Host
         HostRoom? room = _room;
         bool live = state == "live", open = live && room != null && room.State == "open";
         string name = room == null ? "" : room.Name;
-        PanelDom.SetData(_chat, "state", _member == null ? "alone" : open ? "open" : live ? "live" : "waiting");
+        Elements.SetData(_chat, "state", _member == null ? "alone" : open ? "open" : live ? "live" : "waiting");
         _chatRoom.textContent = live ? name : "";
         _chatRoom.hidden = !Js.Truthy(_chatRoom.textContent);
         if (room != null)
@@ -42,10 +42,10 @@ public sealed partial class Host
         _chatNote.hidden = note == "";
         if (state == "elsewhere")
         {
-            Dom.HTMLAnchorElement back = PanelDom.Make<Dom.HTMLAnchorElement>("a");
+            Dom.HTMLAnchorElement back = Elements.Make<Dom.HTMLAnchorElement>("a");
             back.textContent = "Use it here";
-            back.href = HostPage.Here();
-            HostPage.WriteThen(_chatNote, " ", back);
+            back.href = Screen.Here();
+            Elements.WriteThen(_chatNote, " ", back);
         }
 
         _speechButton.hidden = !(_view.Speech.Offered && open);
@@ -89,7 +89,7 @@ public sealed partial class Host
     private void DrawPrompt()
     {
         string name = _room == null ? "" : _room.Name;
-        bool writing = HostPage.Active() == _chatInput;
+        bool writing = Elements.Active() == _chatInput;
         string what = _held != null && _held.Sending == null ? "Say something with it" : _finger || writing ? "Say something" : "Enter to talk";
         _chatInput.placeholder = what + (name != "" ? " in " + name : "");
     }
@@ -97,23 +97,23 @@ public sealed partial class Host
     /// <summary>What was written, its addresses made into links.</summary>
     private static Dom.HTMLElement WordsOf(string text, Rows<TextLink> links)
     {
-        Dom.HTMLElement words = PanelDom.Make<Dom.HTMLElement>("span");
+        Dom.HTMLElement words = Elements.Make<Dom.HTMLElement>("span");
         Rows<LinePiece> pieces = Links.Pieces(text, links);
         for (int i = 0; i < pieces.Count; i++)
         {
             string? href = pieces[i].Href;
             if (href == null || href == "")
             {
-                HostPage.Write(words, pieces[i].Text);
+                Elements.Write(words, pieces[i].Text);
                 continue;
             }
 
-            Dom.HTMLAnchorElement link = PanelDom.Make<Dom.HTMLAnchorElement>("a");
+            Dom.HTMLAnchorElement link = Elements.Make<Dom.HTMLAnchorElement>("a");
             link.textContent = pieces[i].Text;
             link.href = link.title = href;
             link.target = "_blank";
             link.rel = "noopener noreferrer";
-            HostPage.Append(words, link);
+            Elements.Append(words, link);
         }
 
         return words;
@@ -129,21 +129,21 @@ public sealed partial class Host
         }
 
         _pictures.Drop(item);
-        HostPage.Remove(item);
+        Elements.Remove(item);
     }
 
     private Dom.HTMLElement AddLine(RoomLine said)
     {
-        Dom.HTMLElement item = PanelDom.Make<Dom.HTMLElement>("li"), who = PanelDom.Make<Dom.HTMLElement>("b");
+        Dom.HTMLElement item = Elements.Make<Dom.HTMLElement>("li"), who = Elements.Make<Dom.HTMLElement>("b");
         who.textContent = said.Name;
         SentImage? image = said.Picture;
         if (said.Emote)
         {
-            HostPage.Write(item, "* ");
+            Elements.Write(item, "* ");
         }
 
-        HostPage.Append(item, who);
-        HostPage.WriteThen(item, " ", WordsOf(image != null ? image.Words : said.Text, said.Links));
+        Elements.Append(item, who);
+        Elements.WriteThen(item, " ", WordsOf(image != null ? image.Words : said.Text, said.Links));
         VideoLink? video = image != null ? null : Video.VideoOf(said.Links.Map(link => link.Href));
         if (image != null)
         {
@@ -157,17 +157,17 @@ public sealed partial class Host
 
         if (said.Mine)
         {
-            PanelDom.SetData(item, "mine", "");
+            Elements.SetData(item, "mine", "");
         }
 
         item.title = said.Sender;
-        HostPage.Append(_chatLog, item);
+        Elements.Append(_chatLog, item);
         while (_chatLog.childElementCount > LogLines)
         {
-            DropLine(HostPage.Oldest(_chatLog));
+            DropLine(Elements.Oldest(_chatLog));
         }
 
-        HostPage.ScrollToEnd(_chatLog);
+        Elements.ScrollToEnd(_chatLog);
         return item;
     }
 
@@ -200,7 +200,7 @@ public sealed partial class Host
 
     private void EmptyLog()
     {
-        Rows<Dom.HTMLElement> lines = PanelDom.Children(_chatLog);
+        Rows<Dom.HTMLElement> lines = Elements.Children(_chatLog);
         for (int i = 0; i < lines.Count; i++)
         {
             if (_playing == null || lines[i] != _playing.Item)
@@ -217,12 +217,12 @@ public sealed partial class Host
         }
 
         _playing.Left = true;
-        Rows<object> parts = HostPage.Parts(_playing.Item);
+        Rows<object> parts = Elements.Parts(_playing.Item);
         for (int i = 0; i < parts.Count; i++)
         {
             if (parts[i] != _playing.Box)
             {
-                HostPage.Remove(parts[i]);
+                Elements.Remove(parts[i]);
             }
         }
     }
@@ -230,7 +230,7 @@ public sealed partial class Host
     private RoomWatchOptions WatchOf(HostRoom mine, Identity member)
     {
         RoomWatchOptions options = new RoomWatchOptions();
-        options.Visible = HostPage.IsShown;
+        options.Visible = Screen.IsShown;
         // Its lines are still heard while another tab or app is in front
         options.Awake = () => _speech != null && _speech.On && _speech.Ready;
         options.Known = Rows.Of(Rows.Of(member.UserId ?? "", member.Name ?? ""));
@@ -329,7 +329,7 @@ public sealed partial class Host
         string text = _chatInput.value;
         HostRoom? target = _room;
         HeldPicture? picture = _held != null && _held.Sending == null ? _held : null;
-        if (target == null || !(picture != null || HostPage.Trim(text) != ""))
+        if (target == null || !(picture != null || NetPage.Trim(text) != ""))
         {
             return;
         }
@@ -339,7 +339,7 @@ public sealed partial class Host
         // The line's box keeps the keys, as in Valour: the next line is typed
         // without a click. Escape, or a click on the map, gives them back to
         // walking
-        PanelDom.Focus(_chatInput);
+        Elements.Focus(_chatInput);
         HostSent sent = picture != null ? await SendHeld(picture, target, text) : SentOf(await target.Watch.Send(text));
         if (sent.Ok)
         {
@@ -389,37 +389,37 @@ public sealed partial class Host
 
     private void ListenChat()
     {
-        PanelDom.Listen(_chatForm, "submit", e =>
+        Events.Listen(_chatForm, "submit", e =>
         {
             e.preventDefault();
             NetPage.Loose(SendLine());
         });
-        PanelDom.Listen(_chatInput, "keydown", e =>
+        Events.Listen(_chatInput, "keydown", e =>
         {
             if (Js.As<Dom.KeyboardEvent>(e).key == "Escape")
             {
                 GiveKeysBack();
             }
         });
-        PanelDom.Listen(_chatInput, "focus", _ => DrawPrompt());
-        PanelDom.Listen(_chatInput, "blur", _ => DrawPrompt());
+        Events.Listen(_chatInput, "focus", _ => DrawPrompt());
+        Events.Listen(_chatInput, "blur", _ => DrawPrompt());
         // A press on the arrow sends the line and leaves the focus where it is:
         // on a phone the keyboard would close and open again
-        PanelDom.Listen(Find<Dom.HTMLElement>("village-chat-send"), "mousedown", e => e.preventDefault());
-        PanelDom.Listen(_chatJoin, "click", _ => NetPage.Loose(JoinRoom()));
+        Events.Listen(Find<Dom.HTMLElement>("village-chat-send"), "mousedown", e => e.preventDefault());
+        Events.Listen(_chatJoin, "click", _ => NetPage.Loose(JoinRoom()));
         // Enter starts a line, from the map
-        HostPage.ListenAll("keydown", e =>
+        Events.ListenAll("keydown", e =>
         {
             Dom.KeyboardEvent press = Js.As<Dom.KeyboardEvent>(e);
-            object? target = HostPage.Aim(e);
-            bool busy = HostPage.IsOne(target, "input, textarea, select, button, a, [contenteditable]");
-            if (press.key != "Enter" || busy || _chatForm.hidden || HostPage.IsShortcut(press))
+            object? target = Events.Aim(e);
+            bool busy = Elements.IsOne(target, "input, textarea, select, button, a, [contenteditable]");
+            if (press.key != "Enter" || busy || _chatForm.hidden || Events.IsShortcut(press))
             {
                 return;
             }
 
             e.preventDefault();
-            HostPage.FocusAndShow(_chatInput);
+            Elements.FocusAndShow(_chatInput);
         });
     }
 }

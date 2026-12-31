@@ -45,7 +45,7 @@ public sealed class MusicPlayer
     private string? _first;
     private double _began, _sent, _said;
     private bool _started;
-    private double? _calling, _late;
+    private int? _calling, _late;
     private string _trouble = "";
     private double? _triedK;
     private double _triedTimes;
@@ -59,7 +59,7 @@ public sealed class MusicPlayer
         _volume = volume;
         _lasts = lasts;
         _change = change;
-        _make = make ?? (() => PlacesPage.Make<Dom.HTMLIFrameElement>("iframe"));
+        _make = make ?? (() => Elements.Make<Dom.HTMLIFrameElement>("iframe"));
         _origin = origin ?? Origin();
         _now = now ?? (() => Js.Now());
     }
@@ -113,8 +113,8 @@ public sealed class MusicPlayer
     /// <summary>It is given a while to start: a browser may hold the sound back until one presses play in the player itself.</summary>
     private void Wait()
     {
-        PlacesPage.Forget(_late);
-        _late = PlacesPage.Later(
+        Js.Forget(_late);
+        _late = Js.Later(
             () =>
             {
                 if (_frame != null && _trouble == "" && _heard.State != Music.Playing)
@@ -127,7 +127,7 @@ public sealed class MusicPlayer
 
     private void Failed(object? code, PanelTrack track)
     {
-        PlacesPage.Forget(_late);
+        Js.Forget(_late);
         if (!Js.IsNumber(code) || Js.As<double>(code) != Stumbled)
         {
             Wrong("refused");
@@ -147,7 +147,7 @@ public sealed class MusicPlayer
         }
 
         _triedTimes++;
-        _late = PlacesPage.Later(Again, RetryMs);
+        _late = Js.Later(Again, RetryMs);
         Wrong("stumbled");
     }
 
@@ -192,15 +192,15 @@ public sealed class MusicPlayer
             _frame = frame;
             _first = next.Id;
             frame.title = "YouTube player";
-            frame.Allow("autoplay; encrypted-media");
+            Media.Allow(frame, "autoplay; encrypted-media");
             // As for the videos of the chat (the page)
-            frame.Referrer("strict-origin-when-cross-origin");
-            frame.Sandbox("allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation");
+            Media.Referrer(frame, "strict-origin-when-cross-origin");
+            Media.Sandbox(frame, "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation");
             frame.src = Music.PlayerFor(next.Id, Into(next), _origin);
-            _holder.Append(frame);
+            Elements.Append(_holder, frame);
             // It answers once its own script runs: called until it does
-            PlacesPage.Stop(_calling);
-            _calling = PlacesPage.Every(Call, 300);
+            Js.Stop(_calling);
+            _calling = Js.Every(Call, 300);
         }
 
         Wait();
@@ -222,8 +222,8 @@ public sealed class MusicPlayer
 
     public void Stop()
     {
-        PlacesPage.Stop(_calling);
-        PlacesPage.Forget(_late);
+        Js.Stop(_calling);
+        Js.Forget(_late);
         _calling = null;
         if (_frame != null)
         {
@@ -266,7 +266,7 @@ public sealed class MusicPlayer
         PanelTrack track = _track;
         if (_calling != null)
         {
-            PlacesPage.Stop(_calling);
+            Js.Stop(_calling);
             _calling = null;
             Tell("addEventListener", Rows.Of<object>("onError"));
             Loud(_volume);
@@ -367,7 +367,7 @@ public sealed class MusicPlayer
         {
             _trouble = "";
             _triedTimes = 0;
-            PlacesPage.Forget(_late);
+            Js.Forget(_late);
         }
         else if (heard.State == Paused)
         {

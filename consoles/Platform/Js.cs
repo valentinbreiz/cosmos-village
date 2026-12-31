@@ -197,9 +197,10 @@ public static class Js
     // --- later ---
 
     public static int Later(Action then, double ms) => Stage.Later(then, ms, false);
-    public static void Forget(int id) => Stage.Forget(id);
+    public static void Forget(int? id) => Stage.Forget(id ?? 0);
     public static int Every(Action then, double ms) => Stage.Later(then, ms, true);
-    public static void Stop(int id) => Stage.Forget(id);
+    public static void Stop(int? id) => Stage.Forget(id ?? 0);
+    public static object Any(double x) => x;
     public static void Warn(string words, object? what) => Stage.Say("warning: " + words + " " + what);
     public static void Error(string words) => Stage.Say("error: " + words);
     public static bool LessMovement() => Stage.LessMovement;

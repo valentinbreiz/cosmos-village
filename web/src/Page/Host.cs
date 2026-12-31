@@ -77,7 +77,7 @@ public sealed partial class Host : IEngineHost
     /// <summary>The map made small, in the corner.</summary>
     private Minimap? _minimap;
 
-    private static T Find<T>(string id) => PanelDom.ById<T>(id);
+    private static T Find<T>(string id) => Elements.ById<T>(id);
 
     /// <summary>What the module does as it is read.</summary>
     public void Run()
@@ -85,9 +85,9 @@ public sealed partial class Host : IEngineHost
         // Apart from the village itself: one that did not start may be what a
         // newer one repairs
         Dom.HTMLElement update = Find<Dom.HTMLElement>("village-update");
-        Update.WatchBuild(HostPage.Build(), newer => { update.hidden = !newer; });
-        PanelDom.Listen(Find<Dom.HTMLElement>("village-update-reload"), "click", _ => HostPage.Reload());
-        PanelDom.Listen(Find<Dom.HTMLElement>("village-update-later"), "click", _ => { update.hidden = true; });
+        Update.WatchBuild(Screen.Build(), newer => { update.hidden = !newer; });
+        Events.Listen(Find<Dom.HTMLElement>("village-update-reload"), "click", _ => Screen.Reload());
+        Events.Listen(Find<Dom.HTMLElement>("village-update-later"), "click", _ => { update.hidden = true; });
         NetPage.Loose(Begin());
     }
 
@@ -99,7 +99,7 @@ public sealed partial class Host : IEngineHost
         }
         catch (Exception error)
         {
-            HostPage.Complain(error);
+            Screen.Complain(error);
             Show(error.Message == "" ? "The village did not start." : error.Message);
         }
     }
@@ -121,16 +121,16 @@ public sealed partial class Host : IEngineHost
         bool member = who.State == "member";
         Rows<string> said = member ? Rows.Of(who.Name ?? "", who.UserId ?? "") : s_guest.Get(who.State) ?? Rows.Of("", "");
         string? way = member ? (own ? Account.Login : null) : who.State == "unreachable" ? null : Account.ChatOpens() ? Account.Chat : Account.Login;
-        Dom.HTMLElement text = PanelDom.Make<Dom.HTMLElement>(way != null ? "a" : "span");
+        Dom.HTMLElement text = Elements.Make<Dom.HTMLElement>(way != null ? "a" : "span");
         text.textContent = said[0];
         if (way != null)
         {
             Js.As<Dom.HTMLAnchorElement>(text).href = way;
         }
 
-        HostPage.Fill(box, text);
+        Elements.FillWith(box, text);
         box.title = said[1];
-        PanelDom.SetData(box, "state", who.State);
+        Elements.SetData(box, "state", who.State);
         box.hidden = false;
     }
 
@@ -152,19 +152,19 @@ public sealed partial class Host : IEngineHost
 
     private void FollowAccount()
     {
-        HostPage.ListenAll("storage", e =>
+        Events.ListenAll("storage", e =>
         {
-            string? key = HostPage.KeptKey(e);
+            string? key = Events.KeptKey(e);
             if ((key == null || key == Account.AccountsKey || key == Account.OwnKey) && IsSomebodyElse())
             {
-                HostPage.Reload();
+                Screen.Reload();
             }
         });
-        HostPage.ListenAll("pageshow", e =>
+        Events.ListenAll("pageshow", e =>
         {
-            if (HostPage.IsPersisted(e) && IsSomebodyElse())
+            if (Events.IsPersisted(e) && IsSomebodyElse())
             {
-                HostPage.Reload();
+                Screen.Reload();
             }
         });
     }
@@ -218,7 +218,7 @@ public sealed partial class Host : IEngineHost
         // The homeserver has answered before the world is read, as a rule, and
         // the player starts as themselves. A slow one does not hold the village
         // up: they start as a guest and change when it answers
-        Identity? early = await HostPage.Within(asked, AccountWaitMs);
+        Identity? early = await NetPage.Within(asked, AccountWaitMs);
         if (early != null)
         {
             Become(early);
@@ -321,10 +321,10 @@ public sealed partial class Host : IEngineHost
 
     private void ListenPage(Engine engine)
     {
-        PanelDom.Listen(Find<Dom.HTMLElement>("village-zoom-in"), "click", _ => engine.ZoomIn());
-        PanelDom.Listen(Find<Dom.HTMLElement>("village-zoom-out"), "click", _ => engine.ZoomOut());
-        PanelDom.Listen(Find<Dom.HTMLElement>("village-zoom-reset"), "click", _ => engine.ResetZoom());
-        PanelDom.Listen(Find<Dom.HTMLElement>("village-place-enter"), "click", _ =>
+        Events.Listen(Find<Dom.HTMLElement>("village-zoom-in"), "click", _ => engine.ZoomIn());
+        Events.Listen(Find<Dom.HTMLElement>("village-zoom-out"), "click", _ => engine.ZoomOut());
+        Events.Listen(Find<Dom.HTMLElement>("village-zoom-reset"), "click", _ => engine.ResetZoom());
+        Events.Listen(Find<Dom.HTMLElement>("village-place-enter"), "click", _ =>
         {
             Building? building = BuildingOf(_view.Building);
             if (building != null && Js.Truthy(building.InteriorMapId))
@@ -336,10 +336,10 @@ public sealed partial class Host : IEngineHost
         // leaves the focus on it, where Space and Enter would press it again.
         // Not those of the line to write: the focus stays in its box. Nor the
         // one of a large picture, which gives it back to where it was
-        Rows<Dom.HTMLElement> buttons = PanelDom.All<Dom.HTMLElement>("button[type=button]:not(dialog *, .village-chat-held *)");
+        Rows<Dom.HTMLElement> buttons = Elements.All<Dom.HTMLElement>("button[type=button]:not(dialog *, .village-chat-held *)");
         for (int i = 0; i < buttons.Count; i++)
         {
-            PanelDom.Listen(buttons[i], "click", _ => GiveKeysBack());
+            Events.Listen(buttons[i], "click", _ => GiveKeysBack());
         }
 
         GiveKeysBack();
@@ -348,6 +348,6 @@ public sealed partial class Host : IEngineHost
     /// <summary>The keys walk again.</summary>
     private void GiveKeysBack()
     {
-        PanelDom.Focus(_canvas);
+        Elements.Focus(_canvas);
     }
 }

@@ -8,7 +8,7 @@ public sealed partial class Host
     {
         _view.Live = "connecting";
         _stay?.Begin();
-        _live = _near.Live = new Live(Js.As<Session>(_session), HostPage.LiveAddress(), LivePlace.Of(_view.MapId, _view.X, _view.Y, _view.Facing), Handlers());
+        _live = _near.Live = new Live(Js.As<Session>(_session), Screen.LiveAddress(), LivePlace.Of(_view.MapId, _view.X, _view.Y, _view.Facing), Handlers());
         _server = ServerOf(_live);
         _global.Live = _live;
         DrawChat();

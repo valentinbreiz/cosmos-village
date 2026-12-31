@@ -29,7 +29,7 @@ public sealed partial class Host
     {
         bool sending = _held != null && _held.Sending != null;
         _heldBox.hidden = _held == null || _chatForm.hidden;
-        PanelDom.Toggle(_heldBox, "data-sending", sending);
+        Elements.Toggle(_heldBox, "data-sending", sending);
         _heldNote.textContent = sending ? "Sending…" : _finger ? "Ready to send" : "Enter to send it";
     }
 
@@ -49,7 +49,7 @@ public sealed partial class Host
     private async Task Hold(PastedFile file, string name, bool others)
     {
         LetGo();
-        HeldPicture mine = new HeldPicture(file, name, HostPage.AddressOf(file));
+        HeldPicture mine = new HeldPicture(file, name, Media.AddressOf(file));
         _held = mine;
         _notice = others ? Said(s_notHeld, "others") : "";
         _heldName.textContent = _heldName.title = _heldImage.alt = name;
@@ -58,7 +58,7 @@ public sealed partial class Host
         // Its size, for the pages that keep its place before it comes. What is
         // no picture under its name is found out here
         Dom.HTMLImageElement image = _heldImage;
-        Task<Rows<double>?> size = HostPage.SizeOf(image);
+        Task<Rows<double>?> size = Media.SizeOf(image);
         mine.Size = size;
         if (await size != null || _held != mine)
         {
@@ -98,21 +98,21 @@ public sealed partial class Host
 
     private void TakePaste(Dom.Event e)
     {
-        object? target = HostPage.Aim(e);
-        object? box = HostPage.Closest(target, "input, textarea, select, [contenteditable]");
+        object? target = Events.Aim(e);
+        object? box = Elements.Closest(target, "input, textarea, select, [contenteditable]");
         if (_chatForm.hidden || _large.open || (box != null ? box != _chatInput : _palette?.Opened == true))
         {
             return;
         }
 
-        PastedPicture? found = Clipboard.Pasted(HostPage.Clipboard(e));
+        PastedPicture? found = Clipboard.Pasted(Events.Clipboard(e));
         if (found == null)
         {
             return;
         }
 
         e.preventDefault();
-        PanelDom.Focus(_chatInput);
+        Elements.Focus(_chatInput);
         if (found.File != null && (_held == null || _held.Sending == null))
         {
             NetPage.Loose(Hold(found.File, found.Name ?? "", found.Others));
@@ -126,10 +126,10 @@ public sealed partial class Host
     private void ListenHeld()
     {
         // From the line's box, or from the map, where nothing else takes a paste
-        HostPage.ListenAll("paste", TakePaste);
+        Events.ListenAll("paste", TakePaste);
         // The keys stay in the line's box, as with the arrow that sends
-        PanelDom.Listen(_heldDrop, "mousedown", e => e.preventDefault());
-        PanelDom.Listen(_heldDrop, "click", _ =>
+        Events.Listen(_heldDrop, "mousedown", e => e.preventDefault());
+        Events.Listen(_heldDrop, "click", _ =>
         {
             if (_held != null && _held.Sending != null)
             {
@@ -141,7 +141,7 @@ public sealed partial class Host
             }
 
             _notice = "";
-            PanelDom.Focus(_chatInput);
+            Elements.Focus(_chatInput);
             DrawChat();
         });
     }

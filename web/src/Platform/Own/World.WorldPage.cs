@@ -2,13 +2,9 @@ using Transpose;
 
 namespace Village;
 
-/// <summary>What the files of the world ask of the page: a canvas off it, and whether to hold still.</summary>
+/// <summary>What the files of the world ask of the page: whether to hold still.</summary>
 internal static class WorldPage
 {
-    /// <summary>A canvas off the page: an OffscreenCanvas where there is one. Its sizes are read twice: give it plain values.</summary>
-    [Template("(typeof OffscreenCanvas !== \"undefined\" ? new OffscreenCanvas({width}, {height}) : Object.assign(document.createElement(\"canvas\"), { width: {width}, height: {height} }))")]
-    public static extern Surface Offscreen(double width, double height);
-
     /// <summary>Whether whoever is there asked for less movement. It is asked once and stays right: `Matches` follows their system.</summary>
     [Template("(typeof matchMedia === \"function\" ? matchMedia(\"(prefers-reduced-motion: reduce)\") : { matches: false })")]
     public static extern WorldQuery LessMovement();

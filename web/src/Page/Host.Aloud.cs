@@ -27,7 +27,7 @@ public sealed partial class Host
         {
             Speech speech = new Speech((who, text) => _live?.Speak(who, text), DrawSpeech);
             _speech = speech;
-            PanelDom.Listen(_speechButton, "click", _ => speech.Turn(!speech.On));
+            Events.Listen(_speechButton, "click", _ => speech.Turn(!speech.On));
             _global.Speech = speech;
         }
 
@@ -51,12 +51,12 @@ public sealed partial class Host
             _stay = new Stay(options);
         }
 
-        PanelDom.Listen(_stayButton, "click", _ => _stay?.Turn(!_stay.On));
+        Events.Listen(_stayButton, "click", _ => _stay?.Turn(!_stay.On));
         DrawStay();
         // Shown again: what was said meanwhile, at once
-        HostPage.WhenSeen(() =>
+        Screen.WhenSeen(() =>
         {
-            if (HostPage.IsShown())
+            if (Screen.IsShown())
             {
                 _room?.Watch.Poke();
             }

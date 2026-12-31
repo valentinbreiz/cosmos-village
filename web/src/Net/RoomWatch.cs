@@ -122,7 +122,7 @@ public sealed class RoomWatch
 
     private void Later(double wait)
     {
-        NetPage.Forget(_timer);
+        Js.Forget(_timer);
         if (!_stopped)
         {
             _timer = Js.Later(Turn, wait);
@@ -334,13 +334,13 @@ public sealed class RoomWatch
         }
 
         _poked = true;
-        NetPage.Forget(_timer);
+        Js.Forget(_timer);
         Turn();
     }
 
     public void Stop()
     {
         _stopped = true;
-        NetPage.Forget(_timer);
+        Js.Forget(_timer);
     }
 }

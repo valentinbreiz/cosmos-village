@@ -30,7 +30,8 @@ internal sealed class HudPiece
 internal sealed class Watcher
 {
     private extern Watcher();
-    [Name("observe")] public extern void Observe(Surface canvas);
+    [Name("observe")] public extern void Observe(object element);
+    [Name("unobserve")] public extern void Unobserve(object element);
     [Name("disconnect")] public extern void Disconnect();
 }
 

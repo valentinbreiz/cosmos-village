@@ -23,7 +23,7 @@ public sealed partial class Host
     /// <summary>A line with a picture -> what asks for it, once, and gives its image.</summary>
     private readonly Notes<object, Func<Task<CamePicture?>>> _waiting = new Notes<object, Func<Task<CamePicture?>>>();
     /// <summary>A picture is asked for once its line shows: of the history, most lines have left by the top before anyone sees them.</summary>
-    private HostWatcher _seen = null;
+    private Watcher _seen = null;
     /// <summary>What plays the films that came before the first key or click.</summary>
     private Action<Dom.Event> _playFilms = null;
 
@@ -49,16 +49,16 @@ public sealed partial class Host
     /// <summary>What shows a picture: an image, or for a film what plays it, without a sound, over and over.</summary>
     private static Dom.HTMLElement FrameOf(SentImage picture)
     {
-        Dom.HTMLElement frame = PanelDom.Make<Dom.HTMLElement>(picture.Film ? "video" : "img");
+        Dom.HTMLElement frame = Elements.Make<Dom.HTMLElement>(picture.Film ? "video" : "img");
         string name = picture.Name != "" ? picture.Name : "Picture";
         if (picture.Film)
         {
-            HostPage.Loop(frame);
+            Media.Loop(frame);
             frame.setAttribute("aria-label", name);
         }
         else
         {
-            HostPage.SetAlt(frame, name);
+            Media.SetAlt(frame, name);
         }
 
         return frame;
@@ -67,15 +67,15 @@ public sealed partial class Host
     /// <summary>Puts there what is at an address: whether it can be drawn.</summary>
     private static Task<bool> Load(object frame, string address)
     {
-        HostPage.SetSource(frame, address);
-        if (HostPage.CanDecode(frame))
+        Media.SetSource(frame, address);
+        if (Media.CanDecode(frame))
         {
-            return HostPage.Decoded(frame);
+            return Media.Decoded(frame);
         }
 
         TaskCompletionSource<bool> done = new TaskCompletionSource<bool>();
-        HostPage.Once(frame, "loadeddata", () => done.TrySetResult(true));
-        HostPage.Once(frame, "error", () => done.TrySetResult(false));
+        Events.Once(frame, "loadeddata", () => done.TrySetResult(true));
+        Events.Once(frame, "error", () => done.TrySetResult(false));
         return done.Task;
     }
 
@@ -88,21 +88,21 @@ public sealed partial class Host
     /// </summary>
     private void PlayFilms(Dom.Event e)
     {
-        if (HostPage.IsUntouched())
+        if (Screen.IsUntouched())
         {
             return;
         }
 
         for (int i = 0; i < s_touches.Count; i++)
         {
-            HostPage.UnlistenFirst(s_touches[i], _playFilms);
+            Events.UnlistenFirst(s_touches[i], _playFilms);
         }
 
-        Rows<object> films = HostPage.Films(".village-chat-picture video, .village-moving video");
+        Rows<object> films = Elements.All<object>(".village-chat-picture video, .village-moving video");
         for (int i = 0; i < films.Count; i++)
         {
             object film = films[i];
-            HostPage.PlayOn(film);
+            Media.PlayOn(film);
         }
     }
 
@@ -126,19 +126,19 @@ public sealed partial class Host
             bool sized = Js.Truthy(picture.Width);
             double w = sized ? Js.As<double>(picture.Width) : UnsaidWide, h = sized ? Js.As<double>(picture.Height) : UnsaidHigh;
             double scale = Math.Min(1, Math.Min(PictureWide / w, PictureHigh / h));
-            Dom.HTMLButtonElement button = PanelDom.Make<Dom.HTMLButtonElement>("button");
+            Dom.HTMLButtonElement button = Elements.Make<Dom.HTMLButtonElement>("button");
             Dom.HTMLElement frame = FrameOf(picture);
             button.type = "button";
             button.className = "village-chat-picture";
             button.title = picture.Name;
             // Its place is kept before it comes: the lines do not move when it does
-            HostPage.SetWidth(frame, Math.Max(1, Js.Round(w * scale)));
-            HostPage.SetHeight(frame, Math.Max(1, Js.Round(h * scale)));
-            HostPage.Append(button, frame);
+            Media.SetWidth(frame, Math.Max(1, Js.Round(w * scale)));
+            Media.SetHeight(frame, Math.Max(1, Js.Round(h * scale)));
+            Elements.Append(button, frame);
             _button = button;
             _frame = frame;
-            PanelDom.Listen(button, "click", _ => NetPage.Loose(_host.OpenPicture(_picture, _host._pictures.Get(_item), _whole)));
-            HostPage.Append(item, button);
+            Events.Listen(button, "click", _ => NetPage.Loose(_host.OpenPicture(_picture, _host._pictures.Get(_item), _whole)));
+            Elements.Append(item, button);
         }
 
         /// <summary>Asked once, whoever asks.</summary>
@@ -149,7 +149,7 @@ public sealed partial class Host
             _host._seen.Unobserve(_item);
             // No homeserver makes a small one of a film
             string? address = await Account.SentPicture(Js.As<Session>(_host._session), _picture.Mxc, false, _picture.Film, _picture.Film);
-            if (!HostPage.IsThere(_item))
+            if (!Elements.IsThere(_item))
             {
                 if (address != null)
                 {
@@ -162,7 +162,7 @@ public sealed partial class Host
             // One the homeserver does not hand out is named, as a file is
             if (address == null)
             {
-                HostPage.Replace(_button, _picture.Words != "" ? " [picture]" : WordsOf(_said.Text, _said.Links));
+                Elements.Replace(_button, _picture.Words != "" ? " [picture]" : WordsOf(_said.Text, _said.Links));
                 return null;
             }
 
@@ -178,7 +178,7 @@ public sealed partial class Host
             string? address = await Account.SentPicture(Js.As<Session>(_host._session), _picture.Mxc, false, true);
             // Read before it is shown: the line does not blink
             bool ready = address != null && await Load(new Photo(), address);
-            if (address == null || !ready || !HostPage.IsThere(_item))
+            if (address == null || !ready || !Elements.IsThere(_item))
             {
                 if (address != null)
                 {
@@ -191,7 +191,7 @@ public sealed partial class Host
             NetPage.LetGo(Js.As<string>(_host._pictures.Get(_item)));
             _host._pictures.Set(_item, address);
             _whole = true;
-            HostPage.SetSource(_frame, address);
+            Media.SetSource(_frame, address);
             return true;
         }
     }
@@ -227,12 +227,12 @@ public sealed partial class Host
         {
             if (!_drawn)
             {
-                HostPage.Remove(_frame);
+                Elements.Remove(_frame);
                 return;
             }
 
             _drawn = false;
-            HostPage.NextFrame(_follow);
+            Screen.NextFrame(_follow);
         }
 
         public void Place(double left, double top, double width, double height)
@@ -240,31 +240,31 @@ public sealed partial class Host
             _drawn = true;
             // Two that meet are one over the other as their bubbles are: the
             // clock stands still while a frame is drawn
-            double? now = HostPage.FrameTime();
+            double? now = Screen.FrameTime();
             _host._placedCount = _host._placedAt == now ? _host._placedCount + 1 : 0;
             _host._placedAt = now;
-            HostPage.Lay(_frame, "translate(" + Js.Text(left) + "px, " + Js.Text(top) + "px)", Js.Text(width) + "px", Js.Text(height) + "px", _host._placedCount);
-            if (HostPage.IsThere(_frame))
+            Screen.Lay(_frame, "translate(" + Js.Text(left) + "px, " + Js.Text(top) + "px)", Js.Text(width) + "px", Js.Text(height) + "px", _host._placedCount);
+            if (Elements.IsThere(_frame))
             {
                 return;
             }
 
-            HostPage.Append(_behind, _frame);
-            HostPage.NextFrame(_follow);
+            Elements.Append(_behind, _frame);
+            Screen.NextFrame(_follow);
         }
     }
 
     private async Task<Bubbles.Shown?> Behind(SentImage picture, string? address)
     {
         Dom.HTMLElement frame = FrameOf(picture);
-        HostPage.DrawAtOnce(frame);
+        Media.DrawAtOnce(frame);
         if (address == null || !await Load(frame, address))
         {
             return null;
         }
 
         MovingPicture moving = new MovingPicture(this, frame);
-        return new Bubbles.Shown { NaturalWidth = HostPage.WidthOf(frame), NaturalHeight = HostPage.HeightOf(frame), Place = moving.Place };
+        return new Bubbles.Shown { NaturalWidth = Media.WidthOf(frame), NaturalHeight = Media.HeightOf(frame), Place = moving.Place };
     }
 
     /// <summary>
@@ -316,11 +316,11 @@ public sealed partial class Host
         _largeImage.hidden = film;
         if (film)
         {
-            HostPage.After(_largeImage, image);
+            Elements.After(_largeImage, image);
         }
         else
         {
-            HostPage.SetAlt(image, picture.Name != "" ? picture.Name : "Picture");
+            Media.SetAlt(image, picture.Name != "" ? picture.Name : "Picture");
         }
 
         _largeName.textContent = picture.Name;
@@ -328,14 +328,14 @@ public sealed partial class Host
         if (Js.Truthy(picture.Width))
         {
             double width = Js.As<double>(picture.Width), height = Js.As<double>(picture.Height);
-            double scale = Math.Min(1, Math.Min(HostPage.Wide() * 0.94 / width, HostPage.High() * 0.82 / height));
-            HostPage.SetWidth(image, Math.Max(1, Js.Round(width * scale)));
-            HostPage.SetHeight(image, Math.Max(1, Js.Round(height * scale)));
+            double scale = Math.Min(1, Math.Min(Screen.Wide() * 0.94 / width, Screen.High() * 0.82 / height));
+            Media.SetWidth(image, Math.Max(1, Js.Round(width * scale)));
+            Media.SetHeight(image, Math.Max(1, Js.Round(height * scale)));
         }
 
         if (small != null)
         {
-            HostPage.SetSource(image, small);
+            Media.SetSource(image, small);
         }
 
         _large.showModal();
@@ -359,7 +359,7 @@ public sealed partial class Host
         if (address != null)
         {
             mine.Address = address;
-            HostPage.SetSource(image, address);
+            Media.SetSource(image, address);
         }
     }
 
@@ -372,7 +372,7 @@ public sealed partial class Host
 
         if (_opened != null && _opened.Film != null)
         {
-            HostPage.Remove(_opened.Film);
+            Elements.Remove(_opened.Film);
         }
 
         _largeImage.hidden = false;
@@ -384,7 +384,7 @@ public sealed partial class Host
 
     private void ListenPictures()
     {
-        _seen = HostPage.WatchSight(line =>
+        _seen = Screen.WatchSight(line =>
         {
             Func<Task<CamePicture?>>? ask = _waiting.Get(line);
             if (ask != null)
@@ -395,18 +395,18 @@ public sealed partial class Host
         _playFilms = PlayFilms;
         for (int i = 0; i < s_touches.Count; i++)
         {
-            HostPage.ListenFirst(s_touches[i], _playFilms);
+            Events.ListenAll(s_touches[i], _playFilms, true);
         }
 
-        PanelDom.Listen(_large, "close", _ => ClosedPicture());
+        Events.Listen(_large, "close", _ => ClosedPicture());
         // A click anywhere closes it, and Escape, which is the browser's own. The
         // keys pressed meanwhile do not walk: the engine listens to the window.
         // It still hears a key let go, or the player would walk on
-        PanelDom.Listen(_large, "click", _ => _large.close());
-        PanelDom.Listen(_large, "keydown", e => e.stopPropagation());
+        Events.Listen(_large, "click", _ => _large.close());
+        Events.Listen(_large, "keydown", e => e.stopPropagation());
         // A press on a link or a picture leaves the keys where they are, in the
         // line's box or on the map
-        PanelDom.Listen(_chatLog, "mousedown", e =>
+        Events.Listen(_chatLog, "mousedown", e =>
         {
             if (Js.As<Dom.MouseEvent>(e).button == 0)
             {

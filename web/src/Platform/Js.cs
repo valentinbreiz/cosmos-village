@@ -53,9 +53,11 @@ public static class Js
     [Template("Array.from({text})")] public static extern Rows<string> Letters(string text);
     [Template("{letter}.codePointAt(0)")] public static extern int Code(string letter);
     [Template("setTimeout({then}, {ms})")] public static extern int Later(Action then, double ms);
-    [Template("clearTimeout({id})")] public static extern void Forget(int id);
+    [Template("clearTimeout({id})")] public static extern void Forget(int? id);
     [Template("setInterval({then}, {ms})")] public static extern int Every(Action then, double ms);
-    [Template("clearInterval({id})")] public static extern void Stop(int id);
+    [Template("clearInterval({id})")] public static extern void Stop(int? id);
+    /// <summary>A number as it is, for what takes anything: C# would wrap it in an object of its own.</summary>
+    [Template("{x}")] public static extern object Any(double x);
     [Template("console.warn({words}, {what})")] public static extern void Warn(string words, object? what);
     [Template("console.error({words})")] public static extern void Error(string words);
     /// <summary>Whether whoever is there asked their system for less movement. False where there is no window.</summary>

@@ -71,6 +71,8 @@ public sealed class Surface : Picture
     public Canvas Pen() => _pen ??= Stage.Artist.PenFor(this);
 
     public static Surface Make(double width, double height) => new Surface(width, height);
+    public static bool HasOffscreen() => true;
+    public static Surface Offscreen(double width, double height) => new Surface(width, height);
 }
 
 /// <summary>The width of a text.</summary>

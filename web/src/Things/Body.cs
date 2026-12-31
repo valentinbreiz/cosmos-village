@@ -216,17 +216,17 @@ public sealed class BodyKeeper
     public BodyKeeper(BodyEvents on)
     {
         _events = on;
-        _openButton = PanelDom.ById<Dom.HTMLElement>("village-you-open");
-        _all = PanelDom.ById<Dom.HTMLElement>("village-you");
-        _close = PanelDom.ById<Dom.HTMLElement>("village-you-close");
-        _name = PanelDom.ById<Dom.HTMLElement>("village-you-name");
-        _rows = PanelDom.ById<Dom.HTMLElement>("village-you-rows");
-        _note = PanelDom.ById<Dom.HTMLElement>("village-you-note");
-        _skills = PanelDom.ById<Dom.HTMLElement>("village-you-skills");
+        _openButton = Elements.ById<Dom.HTMLElement>("village-you-open");
+        _all = Elements.ById<Dom.HTMLElement>("village-you");
+        _close = Elements.ById<Dom.HTMLElement>("village-you-close");
+        _name = Elements.ById<Dom.HTMLElement>("village-you-name");
+        _rows = Elements.ById<Dom.HTMLElement>("village-you-rows");
+        _note = Elements.ById<Dom.HTMLElement>("village-you-note");
+        _skills = Elements.ById<Dom.HTMLElement>("village-you-skills");
 
-        PanelDom.Listen(_openButton, "click", _ => Turn());
-        PanelDom.Listen(_close, "click", _ => Close());
-        PanelDom.ListenAll("keydown", e => Pressed(Js.As<Dom.KeyboardEvent>(e)), false);
+        Events.Listen(_openButton, "click", _ => Turn());
+        Events.Listen(_close, "click", _ => Close());
+        Events.ListenAll("keydown", e => Pressed(Js.As<Dom.KeyboardEvent>(e)), false);
         Draw();
     }
 
@@ -255,7 +255,7 @@ public sealed class BodyKeeper
     /// <summary>A row of five, of which so many are full: a canvas.</summary>
     private static Dom.HTMLElement RowOf(Rows<string> lines, double full)
     {
-        Surface cut = PanelDom.Make<Surface>("canvas");
+        Surface cut = Elements.Make<Surface>("canvas");
         Canvas ctx = cut.Pen();
         cut.Width = (Many * Step) - 1;
         cut.Height = lines.Count;
@@ -291,9 +291,9 @@ public sealed class BodyKeeper
     /// <summary>A line of the panel: its picture, its name, its level, how far to the next, and what it is good for.</summary>
     private static Dom.HTMLElement LineOf(BodySkill skill)
     {
-        Dom.HTMLElement made = PanelDom.Make<Dom.HTMLElement>("li"), called = PanelDom.Make<Dom.HTMLElement>("strong"), at = PanelDom.Make<Dom.HTMLElement>("span");
-        Dom.HTMLElement bar = PanelDom.Make<Dom.HTMLElement>("i"), done = PanelDom.Make<Dom.HTMLElement>("b"), good = PanelDom.Make<Dom.HTMLElement>("p");
-        Surface picture = PanelDom.Make<Surface>("canvas");
+        Dom.HTMLElement made = Elements.Make<Dom.HTMLElement>("li"), called = Elements.Make<Dom.HTMLElement>("strong"), at = Elements.Make<Dom.HTMLElement>("span");
+        Dom.HTMLElement bar = Elements.Make<Dom.HTMLElement>("i"), done = Elements.Make<Dom.HTMLElement>("b"), good = Elements.Make<Dom.HTMLElement>("p");
+        Surface picture = Elements.Make<Surface>("canvas");
         picture.Width = picture.Height = Size;
         Canvas ctx = picture.Pen();
         ctx.ImageSmoothingEnabled = false;
@@ -302,13 +302,13 @@ public sealed class BodyKeeper
         at.textContent = Js.Text(skill.Level);
         at.setAttribute("aria-label", "level " + Js.Text(skill.Level));
         done.style.width = Js.Text(Js.Round(100 * skill.Part)) + "%";
-        BagPage.Append(bar, done);
+        Elements.Append(bar, done);
         good.textContent = skill.Says;
-        BagPage.Append(made, picture);
-        BagPage.Append(made, called);
-        BagPage.Append(made, at);
-        BagPage.Append(made, bar);
-        BagPage.Append(made, good);
+        Elements.Append(made, picture);
+        Elements.Append(made, called);
+        Elements.Append(made, at);
+        Elements.Append(made, bar);
+        Elements.Append(made, good);
         return made;
     }
 
@@ -327,7 +327,7 @@ public sealed class BodyKeeper
         {
             BodyBook rules = Body.Rules;
             string words = "Hearts: " + Js.Text(now.Hearts / 2) + " of " + Js.Text(rules.Hearts / 2) + ". Food: " + Js.Text(now.Food) + " of " + Js.Text(rules.Full);
-            PanelDom.Fill(_openButton, RowsOf(now, rules));
+            Elements.Fill(_openButton, RowsOf(now, rules));
             _openButton.title = words;
             _openButton.setAttribute("aria-label", words);
             if (_opened)
@@ -343,10 +343,10 @@ public sealed class BodyKeeper
     {
         BodySkills all = Body.SkillsOf(now.Done);
         _name.textContent = "You, level " + Js.Text(all.Level);
-        PanelDom.Fill(_rows, RowsOf(now, rules));
+        Elements.Fill(_rows, RowsOf(now, rules));
         _note.textContent = Body.WordsOf(now.Food, now.Hearts);
-        PanelDom.Toggle(_note, "data-wrong", now.Food == 0);
-        PanelDom.Fill(_skills, all.Skills.Map(skill => LineOf(skill)));
+        Elements.Toggle(_note, "data-wrong", now.Food == 0);
+        Elements.Fill(_skills, all.Skills.Map(skill => LineOf(skill)));
     }
 
     public void Open()

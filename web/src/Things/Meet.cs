@@ -159,29 +159,19 @@ public sealed class Meeting
         _name = Dom.document.getElementById("village-animal-name");
         _note = Dom.document.getElementById("village-animal-note");
         _does = Dom.document.getElementById("village-animal-do");
-        Page.OnKey(key =>
+        Events.ListenAll("keydown", e =>
         {
-            if (key == "Escape")
+            if (Js.As<Dom.KeyboardEvent>(e).key == "Escape")
             {
                 Close();
             }
         });
-        Page.OnResize(Close);
+        Events.ListenAll("resize", Close);
     }
 
     /// <summary>What the page has that the bindings have not, or not so.</summary>
     private static class Page
     {
-        [Template("addEventListener(\"keydown\", (event) => ({then})(event.key))")] internal static extern void OnKey(Action<string> then);
-        [Template("addEventListener(\"resize\", () => ({then})())")] internal static extern void OnResize(Action then);
-        [Template("{button}.addEventListener(\"click\", () => ({then})())")] internal static extern void OnClick(Dom.HTMLElement button, Action then);
-        [Template("{box}.replaceChildren(...{children})")] internal static extern void Fill(Dom.HTMLElement box, Rows<Dom.HTMLElement> children);
-        [Template("[...{box}.children]")] internal static extern Rows<Dom.HTMLElement> Children(Dom.HTMLElement box);
-        [Template("({box}.dataset.deed = {deed})")] internal static extern void SetDeed(Dom.HTMLElement box, string deed);
-        [Template("{box}.dataset.deed")] internal static extern string Deed(Dom.HTMLElement box);
-        [Template("{text}.toLowerCase()")] internal static extern string Lower(string text);
-        [Template("{canvas}.focus({ preventScroll: true })")] internal static extern void Focus(Dom.HTMLCanvasElement canvas);
-        [Template("{canvas}.getBoundingClientRect()")] internal static extern Box Room(Dom.HTMLCanvasElement canvas);
         [Template("new Promise((then) => setTimeout(then, {ms}))")] internal static extern es5.Promise<object> Wait(double ms);
     }
 
@@ -210,7 +200,7 @@ public sealed class Meeting
 
         bool eats = Js.Has(kind.Deeds, "feed");
         string wary = Animals.IsWary(one) && eats ? "It does not know you yet." : "";
-        string likes = hungry && eats && !kind.Likes.Any(_has) ? "It likes: " + Page.Lower(kind.Likes.Map(_named).Join(", ")) + "." : "";
+        string likes = hungry && eats && !kind.Likes.Any(_has) ? "It likes: " + NetPage.Lower(kind.Likes.Map(_named).Join(", ")) + "." : "";
         // Or whoever holds its food out to it wonders why it does not come
         string full = kind.Likes.Has(Raw.Sure(_held())) && !Animals.IsHungry(one) ? Why("fed") : "";
         return Joined(Rows.Of(line, wary, likes, full));
@@ -330,16 +320,16 @@ public sealed class Meeting
         Dom.HTMLElement button = Dom.document.createElement("button");
         Js.SetField(button, "type", "button");
         button.textContent = label;
-        Page.SetDeed(button, deed);
+        Elements.SetData(button, "deed", deed);
         if (isFirst)
         {
             button.className = "village-main";
         }
 
-        Page.OnClick(button, () =>
+        Events.Listen(button, "click", () =>
         {
             _ = Go(one, deed);
-            Page.Focus(_canvas);
+            Elements.Focus(_canvas);
         });
         return button;
     }
@@ -368,11 +358,11 @@ public sealed class Meeting
             buttons.Add(ButtonOf(one, deeds[n], Raw.Sure(Js.Field<AnimalDeed>(kind.Deeds, deeds[n])).Label, n == 0));
         }
 
-        Page.Fill(_does, buttons);
+        Elements.Fill(_does, buttons);
         _does.hidden = deeds.Count == 0;
         _box.hidden = false;
         double width = _box.offsetWidth, height = _box.offsetHeight;
-        Box room = Page.Room(_canvas);
+        Bounds room = Elements.Room(_canvas);
         double above = top - (size * 0.6) - Gap - height;
         _box.style.left = Js.Text(Js.Round(Math.Max(Edge, Math.Min(left - (width / 2), room.Width - width - Edge)))) + "px";
         _box.style.top = Js.Text(Js.Round(above >= Edge ? above : Math.Min(top + (size * 0.6) + Gap, room.Height - height - Edge))) + "px";
@@ -388,7 +378,7 @@ public sealed class Meeting
                 return null;
             }
 
-            return new MeetingState { Id = _shown, Name = _name.textContent, Note = _note.textContent, Deeds = Page.Children(_does).Map(button => Page.Deed(button)) };
+            return new MeetingState { Id = _shown, Name = _name.textContent, Note = _note.textContent, Deeds = Elements.Children(_does).Map(button => Elements.Data(button, "deed")) };
         }
     }
 }

@@ -140,7 +140,6 @@ public sealed partial class Engine
         public static string PaneId(string? id, double x, double y) => id == null ? "NaN" : id + Js.Text(x) + Js.Text(y);
         public static Piece InHand(string key, double x, double y, double width, double height, double zIndex) =>
             new Piece { Id = null!, DefinitionKey = key, X = x, Y = y, Width = width, Height = height, ZIndex = zIndex };
-        public static Surface Offscreen(double width, double height) => new Surface(width, height);
         public static T? For<T>(object? book, string key) => book == null ? default : Js.Field<T>(book, key);
         public static Rows<string> Words(string text) => new Rows<string>(text.Split((char[]?)null));
     }
@@ -192,12 +191,6 @@ public static partial class Castle
 public static partial class Ghosts
 {
     private static double Sure(double? x) => x.GetValueOrDefault();
-
-    private static class Offscreen
-    {
-        public static bool Is() => true;
-        public static Surface Make(double width, double height) => new Surface(width, height);
-    }
 }
 
 public static partial class Bases

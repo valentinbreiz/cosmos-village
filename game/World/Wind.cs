@@ -117,7 +117,7 @@ public static partial class Wind
     private static Surface Lean(Sprite sprite, Rows<Band> parts)
     {
         double width = sprite.Sw + (2 * Beside), height = sprite.Sh;
-        Surface canvas = WorldPage.Offscreen(width, height);
+        Surface canvas = Surface.Offscreen(width, height);
         Canvas ctx = canvas.Pen();
         for (int i = 0; i < parts.Count; i++)
         {

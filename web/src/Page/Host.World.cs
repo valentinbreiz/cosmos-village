@@ -64,10 +64,10 @@ public sealed partial class Host
                 continue;
             }
 
-            Dom.HTMLAnchorElement link = PanelDom.Make<Dom.HTMLAnchorElement>("a");
+            Dom.HTMLAnchorElement link = Elements.Make<Dom.HTMLAnchorElement>("a");
             link.textContent = "Art by " + credit.Author;
             link.title = credit.Name;
-            if (HostPage.IsSafe(credit.Url))
+            if (NetPage.IsSafe(credit.Url))
             {
                 link.href = credit.Url;
                 link.target = "_blank";
@@ -75,7 +75,7 @@ public sealed partial class Host
             }
 
             Dom.HTMLElement art = Find<Dom.HTMLElement>("village-art");
-            HostPage.Append(art, link);
+            Elements.Append(art, link);
             art.hidden = false;
         }
     }
@@ -106,7 +106,7 @@ public sealed partial class Host
             me: () => _member?.UserId,
             may: () => _view.Live == "live",
             ask: change => Js.As<Task<MusicAnswer>>(_live != null ? _live.Music(change) : Unreachable()),
-            lasts: (k, seconds) => _live?.Lasts(HostPage.Raw(k), seconds),
+            lasts: (k, seconds) => _live?.Lasts(Js.Any(k), seconds),
             look: () => LookAt("live?music"),
             called: id => Js.As<Task<string?>?>(_live?.Called(id)),
             back: GiveKeysBack,
@@ -120,7 +120,7 @@ public sealed partial class Host
             me: () => _member?.UserId,
             may: () => _view.Live == "live",
             ask: change => Js.As<Task<MusicAnswer>>(_live != null ? _live.Film(change) : Unreachable()),
-            lasts: (k, seconds) => _live?.FilmLasts(HostPage.Raw(k), seconds),
+            lasts: (k, seconds) => _live?.FilmLasts(Js.Any(k), seconds),
             look: () => LookAt("live?film"),
             called: id => Js.As<Task<string?>?>(_live?.Called(id)),
             back: GiveKeysBack,
@@ -128,6 +128,6 @@ public sealed partial class Host
         return new Film(page, Hall, () => _view.Manager,
             zoom: () => _engine == null ? 1 : _engine.TargetZoom(),
             zoomTo: to => _engine?.ZoomTo(to),
-            scale: () => (_maps.Get(Hall)?.TileSize ?? 0) * Tiles.GetVillageRenderScale(PanelDom.Room(_canvas).Width, "Interior"));
+            scale: () => (_maps.Get(Hall)?.TileSize ?? 0) * Tiles.GetVillageRenderScale(Elements.Room(_canvas).Width, "Interior"));
     }
 }

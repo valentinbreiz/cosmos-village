@@ -4,8 +4,7 @@ using Transpose.Core;
 
 namespace Village;
 
-// What the engine and the world ask of a page (src/Platform/Own/Engine.EnginePage.cs, World.WorldPage.cs,
-// Places/PlacesPage.cs): here, of the Stage.
+// What the engine and the world ask of a page (src/Platform/Own/Engine.EnginePage.cs, World.WorldPage.cs): here, of the Stage.
 
 /// <summary>Where the canvas is on the screen.</summary>
 public sealed class Bounds
@@ -95,7 +94,6 @@ internal static class EnginePage
 
 internal static class WorldPage
 {
-    public static Surface Offscreen(double width, double height) => new Surface(width, height);
     public static WorldQuery LessMovement() => new WorldQuery();
     public static T There<T>(T? item) where T : class => item!;
     public static T Field<T>(object item, string key) => Js.Field<T>(item, key)!;
@@ -104,12 +102,6 @@ internal static class WorldPage
 internal sealed class WorldQuery
 {
     public bool Matches => Stage.LessMovement;
-}
-
-internal static class PlacesPage
-{
-    public static bool HasOffscreen() => true;
-    public static Surface Offscreen(double width, double height) => new Surface(width, height);
 }
 
 /// <summary>The bytes of a picture seen four at a time, a pixel each.</summary>

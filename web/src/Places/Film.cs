@@ -62,23 +62,23 @@ public sealed class Film
         _zoom = zoom;
         _zoomTo = zoomTo;
         _scale = scale;
-        _screen = PlacesPage.Find<Dom.HTMLElement>("village-film-screen");
-        _watch = PlacesPage.Find<Dom.HTMLElement>("village-film-watch");
-        _full = PlacesPage.Find<Dom.HTMLElement>("village-film-full");
-        _box = PlacesPage.Find<Dom.HTMLElement>("village-film");
-        _fold = PlacesPage.Find<Dom.HTMLElement>("village-film-fold");
-        _title = PlacesPage.First(".village-topbar > *");
-        _ways = PlacesPage.First(".village-ways");
+        _screen = Elements.ById<Dom.HTMLElement>("village-film-screen");
+        _watch = Elements.ById<Dom.HTMLElement>("village-film-watch");
+        _full = Elements.ById<Dom.HTMLElement>("village-film-full");
+        _box = Elements.ById<Dom.HTMLElement>("village-film");
+        _fold = Elements.ById<Dom.HTMLElement>("village-film-fold");
+        _title = Elements.First(".village-topbar > *");
+        _ways = Elements.First(".village-ways");
         _panel = Music.MakePanel(HallPlace(), page);
 
         Cinema.OpenHall(hall, Put, Sits);
-        PlacesPage.On("resize", Fit);
-        _watch.Hears("click", () =>
+        Events.ListenAll("resize", Fit);
+        Events.Listen(_watch, "click", () =>
         {
             _panel.Turn();
             _page.Back();
         });
-        _full.Hears("click", () => _screen.FillScreen());
+        Events.Listen(_full, "click", () => Elements.FillScreen(_screen));
     }
 
     private PanelPlace HallPlace()
@@ -124,7 +124,7 @@ public sealed class Film
         Cinema.Announce(playing == null ? null : playing.Title ?? "", playing != null && playing.Seconds == 0);
         bool listening = _panel.Listening;
         _watch.hidden = listening;
-        _full.hidden = !PlacesPage.MayFillScreen() || playing == null || !listening;
+        _full.hidden = !Screen.MayFillScreen() || playing == null || !listening;
         if (playing == null || _page.Where() != _hall)
         {
             Put(null);
@@ -148,12 +148,12 @@ public sealed class Film
             return;
         }
 
-        _screen.Style("left", Js.Text(place.Left) + "px");
-        _screen.Style("top", Js.Text(place.Top) + "px");
-        _screen.Style("width", Js.Text(place.Width) + "px");
-        _screen.Style("height", Js.Text(place.Height) + "px");
+        Elements.Style(_screen, "left", Js.Text(place.Left) + "px");
+        Elements.Style(_screen, "top", Js.Text(place.Top) + "px");
+        Elements.Style(_screen, "width", Js.Text(place.Width) + "px");
+        Elements.Style(_screen, "height", Js.Text(place.Height) + "px");
         // Not `hidden`: the player loads meanwhile
-        _screen.Style("visibility", place.Open ? "" : "hidden");
+        Elements.Style(_screen, "visibility", place.Open ? "" : "hidden");
     }
 
     /// <summary>
@@ -162,19 +162,19 @@ public sealed class Film
     /// </summary>
     private HallTaken Taken()
     {
-        Dom.DOMRect under = _ways.Rect();
-        double bottom = under.height != 0 ? PlacesPage.InnerHeight() - under.top + 4 : 0;
+        Bounds under = Elements.Room(_ways);
+        double bottom = under.Height != 0 ? Screen.High() - under.Top + 4 : 0;
         if (_box.hidden)
         {
             return new HallTaken(0, 0, bottom, 0);
         }
 
-        if (PlacesPage.InnerWidth() <= Narrow)
+        if (Screen.Wide() <= Narrow)
         {
-            return new HallTaken(_fold.Rect().bottom + 12, 0, bottom, 0);
+            return new HallTaken(Elements.Room(_fold).Bottom + 12, 0, bottom, 0);
         }
 
-        return new HallTaken(0, PlacesPage.InnerWidth() - _box.Rect().left + 8, bottom, _title.Rect().bottom + 6);
+        return new HallTaken(0, Screen.Wide() - Elements.Room(_box).Left + 8, bottom, Elements.Room(_title).Bottom + 6);
     }
 
     /// <summary>As near as the whole screen fits in the window.</summary>
@@ -182,7 +182,7 @@ public sealed class Film
     {
         if (_row != null)
         {
-            _zoomTo(Cinema.SizeFor(PlacesPage.InnerWidth(), PlacesPage.InnerHeight(), Js.As<double>(_row), Taken()) / _scale());
+            _zoomTo(Cinema.SizeFor(Screen.Wide(), Screen.High(), Js.As<double>(_row), Taken()) / _scale());
         }
     }
 

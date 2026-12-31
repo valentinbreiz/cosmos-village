@@ -159,29 +159,29 @@ public sealed partial class Objects
             _catalog.Set(catalog[i].Key, catalog[i]);
         }
 
-        _box = PanelDom.ById<Dom.HTMLElement>("village-object");
-        _name = PanelDom.ById<Dom.HTMLElement>("village-object-name");
-        _use = PanelDom.ById<Dom.HTMLButtonElement>("village-object-use");
-        _move = PanelDom.ById<Dom.HTMLButtonElement>("village-object-move");
-        _remove = PanelDom.ById<Dom.HTMLButtonElement>("village-object-delete");
-        _note = PanelDom.ById<Dom.HTMLElement>("village-object-note");
-        _bar = PanelDom.ById<Dom.HTMLElement>("village-hand");
-        _barNote = PanelDom.ById<Dom.HTMLElement>("village-hand-note");
-        _cancel = PanelDom.ById<Dom.HTMLElement>("village-hand-cancel");
+        _box = Elements.ById<Dom.HTMLElement>("village-object");
+        _name = Elements.ById<Dom.HTMLElement>("village-object-name");
+        _use = Elements.ById<Dom.HTMLButtonElement>("village-object-use");
+        _move = Elements.ById<Dom.HTMLButtonElement>("village-object-move");
+        _remove = Elements.ById<Dom.HTMLButtonElement>("village-object-delete");
+        _note = Elements.ById<Dom.HTMLElement>("village-object-note");
+        _bar = Elements.ById<Dom.HTMLElement>("village-hand");
+        _barNote = Elements.ById<Dom.HTMLElement>("village-hand-note");
+        _cancel = Elements.ById<Dom.HTMLElement>("village-hand-cancel");
 
-        PanelDom.Listen(_use, "click", _ => Used());
-        PanelDom.Listen(_move, "click", _ => Lift());
-        PanelDom.Listen(_remove, "click", _ => Remove());
-        PanelDom.Listen(_cancel, "click", _ => Drop());
-        PanelDom.ListenAll("keydown", e => Pressed(Js.As<Dom.KeyboardEvent>(e)), false);
-        PanelDom.Listen(options.Canvas, "pointerdown", _ => Head(null));
-        PanelDom.ListenAll("resize", _ => Close(), false);
+        Events.Listen(_use, "click", _ => Used());
+        Events.Listen(_move, "click", _ => Lift());
+        Events.Listen(_remove, "click", _ => Remove());
+        Events.Listen(_cancel, "click", _ => Drop());
+        Events.ListenAll("keydown", e => Pressed(Js.As<Dom.KeyboardEvent>(e)), false);
+        Events.Listen(options.Canvas, "pointerdown", _ => Head(null));
+        Events.ListenAll("resize", _ => Close(), false);
     }
 
     private void Pressed(Dom.KeyboardEvent e)
     {
         // A key is the player's own way: they no longer go where they clicked
-        if (PanelDom.IsIn(e.target, "form, dialog, input, select"))
+        if (Elements.IsIn(e.target, "form, dialog, input, select"))
         {
             return;
         }
@@ -194,7 +194,7 @@ public sealed partial class Objects
 
         Drop();
         Close();
-        PanelDom.Focus(_options.Canvas);
+        Elements.Focus(_options.Canvas);
     }
 
     // --- what is said ---
@@ -221,7 +221,7 @@ public sealed partial class Objects
     {
         StopTimer();
         _barNote.textContent = words;
-        PanelDom.Toggle(_barNote, "data-wrong", wrong);
+        Elements.Toggle(_barNote, "data-wrong", wrong);
         if (_hand == null)
         {
             _timer = Js.Later(
@@ -372,7 +372,7 @@ public sealed partial class Objects
     private void PlaceBox(Piece piece, Furnishing kind, ObjectsClick at)
     {
         double width = _box.offsetWidth, height = _box.offsetHeight;
-        Box room = PanelDom.Room(_options.Canvas);
+        Bounds room = Elements.Room(_options.Canvas);
         double foot = piece.Y + piece.Height;
         double middle = at.Left + ((piece.X + (piece.Width / 2) - at.X) * at.Size);
         double above = at.Top + (Math.Max(foot - kind.Height - at.Y, -Clear) * at.Size) - Gap - height;
