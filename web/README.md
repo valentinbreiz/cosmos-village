@@ -29,6 +29,5 @@ site since is not here.
 ## Not done
 
 - Nothing ran against the real servers (Matrix, `live.py`), nor with the real YouTube player.
-- The consoles still compile `../src/Village`, the first demo. For this source to serve them, what uses the browser
-  (`Platform/`, `Page/`, `Net/`, the `Dom.` of `Engine/`) needs a console side.
+- On a console: `native/README.md`. The Switch runs this source (in an emulator); the Vita and the 3DS still run `../src/Village`, the first demo.
 - The bundle carries the library of Transpose, unminified.

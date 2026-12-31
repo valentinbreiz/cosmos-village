@@ -97,9 +97,11 @@ public sealed unsafe class Play : IEngineHost
             artist.Begin();
             Stage.Frame(began);
             Overlay(Stage.Screen.Pen(), began);
+            double drawn = Stage.Now();
             artist.Show();
-            meter.Frame(began, Stage.Now(), artist);
+            double sent = Stage.Now();
             SdlWindow.SDL_RenderPresent(renderer);
+            meter.Frame(began, drawn, sent, Stage.Now(), artist);
         }
     }
 
@@ -223,6 +225,7 @@ public sealed unsafe class Play : IEngineHost
     public bool OnMapChanged(string mapId, double x, double y)
     {
         Say(PlaceName(mapId));
+        _controls.PressAgain();
         return true;
     }
 

@@ -70,6 +70,9 @@ internal sealed unsafe class Controls
         return pressed;
     }
 
+    /// <summary>A door makes the engine let go of all keys. A keyboard repeats the one still held; here it is pressed again.</summary>
+    public void PressAgain() => Array.Clear(_held);
+
     private bool Is(int button) => SdlWindow.SDL_GetGamepadButton(_pad, button) != 0;
 
     /// <summary>The stick, or the cross, as the keys a player would hold. The nearest of eight ways, as for a finger.</summary>
