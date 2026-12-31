@@ -24,6 +24,9 @@ obj/
 !/web/tests/
 !/web/bench/
 !/web/work/
+!/web/reference/
+/web/reference/*
+!/web/reference/COMMIT
 /web/bench/*
 !/web/bench/*.mjs
 !/web/bench/*.js
