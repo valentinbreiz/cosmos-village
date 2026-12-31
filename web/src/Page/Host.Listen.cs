@@ -57,7 +57,11 @@ public sealed partial class Host
         {
             KnowCompany();
             _chat.ReadySpeech(info.Speech);
-            _global.Speech = _chat.Speech;
+            if (_chat.Speech != null)
+            {
+                _global.Speech = _chat.Speech;
+            }
+
             _music.Tell(info.Music);
             _film.Tell(info.Film);
             _chat.OpenRoom();

@@ -33,7 +33,18 @@ async function check(label, wait = 250) {
     console.log(`DIFFERENT ${label}\n  js …${a.slice(Math.max(0, at - 100), at + 160)}\n  cs …${b.slice(Math.max(0, at - 100), at + 160)}`);
     return a;
 }
-const open = async (label) => { await Promise.all(sides.map(({ site, page }) => page.go(site.url + "login.html"))); return check(label, 900); };
+/** One of its two halves is shown once its script ran. Now and then the browser never runs it, on either side: the page is asked for again. */
+async function load({ site, page }) {
+    for (let n = 0; n < 5; n++) {
+        await page.go(site.url + "login.html");
+        for (const end = Date.now() + 3000; Date.now() < end; await new Promise((r) => setTimeout(r, 50))) {
+            if (await page.run(`location.pathname.endsWith("/login.html") && !!globalThis.world && !!document.querySelector("#form:not([hidden]), #signed-in:not([hidden])")`).catch(() => false)) return;
+        }
+        console.log("asked for again: " + site.url);
+    }
+    throw new Error("the page to sign in never came");
+}
+const open = async (label) => { await Promise.all(sides.map(load)); return check(label, 900); };
 const type = (id, words) => run(`(() => { const o = document.getElementById("${id}"); o.value = ${JSON.stringify(words)}; o.dispatchEvent(new Event("input", { bubbles: true })); })()`);
 const send = () => run(`document.getElementById("form").requestSubmit()`);
 const solve = () => run(`(() => { const o = Object.assign(document.createElement("input"), { type: "hidden", name: "altcha", value: "solved" }); document.getElementById("form").append(o); })()`);
