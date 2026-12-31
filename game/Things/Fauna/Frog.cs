@@ -128,7 +128,7 @@ internal sealed class Frog : AnimalScript
         double flat = Math.Max(1, Js.Round(r * 0.45));
         for (double down = -flat; down <= flat; down++)
         {
-            double x = Js.Round(r * Math.Sqrt(1 - Raw.Squared(down / (flat + 0.6))));
+            double x = Js.Round(r * Math.Sqrt(1 - Js.Squared(down / (flat + 0.6))));
             if (Math.Abs(down) == flat)
             {
                 pen.Dot(-x, y + down, (2 * x) + 1, 1, Rings, alpha);
@@ -177,7 +177,7 @@ internal sealed class Frog : AnimalScript
         }
 
         // Under its eyes, which stay seen
-        Rows<string> throat = Raw.Sure(s_throats.Get(one.Look));
+        Rows<string> throat = Js.Sure(s_throats.Get(one.Look));
         string pale = throat[0], shade = throat[1];
         if (full == 1)
         {

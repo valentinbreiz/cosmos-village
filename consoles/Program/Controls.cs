@@ -28,7 +28,7 @@ internal sealed unsafe class Controls
     [Flags]
     public enum Pressed
     {
-        None = 0, Weather = 1, Earlier = 2, Later = 4, RealSky = 8, Closer = 16, Further = 32, Leave = 64, Account = 128,
+        None = 0, Weather = 1, Earlier = 2, Later = 4, Use = 8, Closer = 16, Further = 32, Leave = 64, Account = 128, Bag = 524288,
         // On a panel
         Up = 256, Down = 512, Left = 1024, Right = 2048, Yes = 4096, No = 8192, Erase = 16384, Space = 32768, Capitals = 65536, Signs = 131072, Next = 262144,
     }
@@ -37,9 +37,22 @@ internal sealed unsafe class Controls
     public bool SaysYesAtRight = true;
     /// <summary>Who is told of a finger while a panel is open: where, in units of the canvas.</summary>
     public Action<double, double>? Touched;
+    /// <summary>The player goes their own way, with the stick or a finger.</summary>
+    public Action? Steered;
 
-    /// <summary>Reads all that happened. Asked once a frame. `isPanel`: the buttons are for a panel, and nobody walks.</summary>
-    public Pressed Read(bool isPanel)
+    /// <summary>The steps of the stick among what was pressed: -1, 0 or 1 across, and down.</summary>
+    public static (int Across, int Down) StepOf(Pressed pressed) =>
+        (((pressed & Pressed.Right) != 0 ? 1 : 0) - ((pressed & Pressed.Left) != 0 ? 1 : 0), ((pressed & Pressed.Down) != 0 ? 1 : 0) - ((pressed & Pressed.Up) != 0 ? 1 : 0));
+
+    /// <summary>Whether the button is held that says yes on a panel, or the one that erases there.</summary>
+    public bool HoldsYes => (_before & (1 << (SaysYesAtRight ? East : South))) != 0;
+    public bool HoldsErase => (_before & (1 << West)) != 0;
+
+    /// <summary>
+    /// Reads all that happened. Asked once a frame. `isPanel`: the buttons are for a panel, and nobody walks. `isMap`: the
+    /// fingers are for the map all the same, as in build mode.
+    /// </summary>
+    public Pressed Read(bool isPanel, bool isMap = false)
     {
         Pressed pressed = Pressed.None;
         SdlWindow.Event next;
@@ -54,7 +67,7 @@ internal sealed unsafe class Controls
                     SdlWindow.SDL_CloseGamepad(_pad);
                     _pad = 0;
                     break;
-                case SdlWindow.FingerDown when isPanel: Touched?.Invoke(next.X * Stage.Box.Width, next.Y * Stage.Box.Height); break;
+                case SdlWindow.FingerDown when isPanel && !isMap: Touched?.Invoke(next.X * Stage.Box.Width, next.Y * Stage.Box.Height); break;
                 case SdlWindow.FingerDown: Finger("pointerdown", next); break;
                 case SdlWindow.FingerMotion: Finger("pointermove", next); break;
                 case SdlWindow.FingerUp: Finger("pointerup", next); break;
@@ -93,7 +106,7 @@ internal sealed unsafe class Controls
 
         _pushed = 0;
         Walk(x, y, Is(South));
-        return pressed | If(fresh, North, Pressed.Weather) | If(fresh, LeftShoulder, Pressed.Earlier) | If(fresh, RightShoulder, Pressed.Later) | If(fresh, Back, Pressed.RealSky) | If(fresh, West, Pressed.Account)
+        return pressed | If(fresh, North, Pressed.Bag) | If(fresh, East, Pressed.Use) | If(fresh, LeftShoulder, Pressed.Earlier) | If(fresh, RightShoulder, Pressed.Later) | If(fresh, Back, Pressed.Weather) | If(fresh, West, Pressed.Account)
             | ((fresh & Closer) != 0 ? Pressed.Closer : 0) | ((fresh & Further) != 0 ? Pressed.Further : 0) | If(fresh, Start, Pressed.Leave);
     }
 
@@ -143,6 +156,11 @@ internal sealed unsafe class Controls
             if (held != _held[i])
             {
                 _held[i] = held;
+                if (held)
+                {
+                    Steered?.Invoke();
+                }
+
                 Stage.Fire(Stage.Window, held ? "keydown" : "keyup", new KeyEvent { Key = s_ways[i], ShiftKey = sprints });
             }
         }
@@ -156,6 +174,11 @@ internal sealed unsafe class Controls
 
     private void Finger(string type, in SdlWindow.Event next)
     {
+        if (type == "pointerdown")
+        {
+            Steered?.Invoke();
+        }
+
         // The engine counts them from one: SDL's numbers are of any size
         int at = _fingers.IndexOf(next.Finger);
         if (at < 0)

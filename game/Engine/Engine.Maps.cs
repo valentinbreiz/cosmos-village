@@ -37,6 +37,19 @@ public sealed partial class Engine
         return Tiles.LoadTexture(_textureCache, url, onLoaded);
     }
 
+    /// <summary>That picture of the village once it is there: the very one the maps are drawn with, asked for once.</summary>
+    public void WhenPicture(string address, Action<Photo> then)
+    {
+        Texture? texture = null;
+        texture = LoadTexture(address, () =>
+        {
+            if (texture != null && texture.Loaded && texture.Image != null)
+            {
+                then(texture.Image);
+            }
+        });
+    }
+
     private void PrimeMapTextures()
     {
         for (int i = 0; i < _scene.Maps.Count; i++)
@@ -114,11 +127,11 @@ public sealed partial class Engine
         }
 
         WallSet wallSet = Js.Copy(raw);
-        wallSet.TileSize = Math.Max(1, EnginePage.NumberOr(raw.TileSize, 16));
-        wallSet.Columns = Math.Max(1, EnginePage.NumberOr(raw.Columns, 8));
-        wallSet.Rows = Math.Max(1, EnginePage.NumberOr(raw.Rows, 7));
-        wallSet.OriginX = Math.Max(0, EnginePage.NumberOr(raw.OriginX, 0));
-        wallSet.OriginY = Math.Max(0, EnginePage.NumberOr(raw.OriginY, 0));
+        wallSet.TileSize = Math.Max(1, Js.NumberOr(raw.TileSize, 16));
+        wallSet.Columns = Math.Max(1, Js.NumberOr(raw.Columns, 8));
+        wallSet.Rows = Math.Max(1, Js.NumberOr(raw.Rows, 7));
+        wallSet.OriginX = Math.Max(0, Js.NumberOr(raw.OriginX, 0));
+        wallSet.OriginY = Math.Max(0, Js.NumberOr(raw.OriginY, 0));
         _wallSets.Set(raw.Key, wallSet);
         if (Js.Truthy(wallSet.ImageUrl))
         {
@@ -162,7 +175,7 @@ public sealed partial class Engine
             _tilesets.Set(key, tileset);
             // Whatever was worked out while the file was on its way did without it
             _collisionByMap.Clear();
-            _staticLayer = null;
+            DropGround();
             if (image != null)
             {
                 LoadTexture(image, () => Draw());
@@ -321,7 +334,7 @@ public sealed partial class Engine
     private void AddDecoration(Marks blocked, Map map, Piece decoration)
     {
         TileDefinition? definition = ResolveDefinition(map, decoration.DefinitionKey);
-        if (decoration.DefinitionKey != null && Js.Starts(EnginePage.Lower(decoration.DefinitionKey), "buildings."))
+        if (decoration.DefinitionKey != null && Js.Starts(Js.Lower(decoration.DefinitionKey), "buildings."))
         {
             if (definition == null || definition.Collision == null)
             {

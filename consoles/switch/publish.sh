@@ -19,11 +19,12 @@ if [[ "$name" == Check ]]; then
 elif [[ "$name" == Village ]]; then
     files="$consoles/out/romfs"
     rm -rf "$files"
-    mkdir -p "$files/media" "$files/tilesets" "$files/fonts"
+    mkdir -p "$files/media" "$files/tilesets" "$files/fonts" "$files/gui"
     cp "$site/scene.json" "$files/"
     cp "$site/media/library-atlas.vtex.bin" "$files/media/"
     cp "$site/tilesets/exterior-tileset-0.json" "$files/tilesets/"
     cp "$consoles"/fonts/* "$files/fonts/"
+    cp "$site"/gui/*.png "$files/gui/"
     cp "${LAB:-$consoles/Wire}"/roots.pem "$files/"
     if [[ -n "${LAB:-}" ]]; then cp "$LAB/site.txt" "$files/"; fi
     "$consoles/Wire/ready.sh" switch

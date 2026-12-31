@@ -303,7 +303,7 @@ public sealed partial class Live
         {
             if (step && _trail != null && _trail.Count < TrailLength)
             {
-                _trail.Add(LiveStep.Of(x, y, f));
+                _trail.Add(new LiveStep { X = x, Y = y, F = f });
             }
             else
             {
@@ -481,7 +481,7 @@ public sealed partial class Live
     /// </summary>
     private void Left()
     {
-        NetPage.Forget(_timer);
+        Js.Forget(_timer);
         _timer = null;
         if (_over || _socket == null)
         {
@@ -507,7 +507,7 @@ public sealed partial class Live
     {
         if (LivePage.IsShown() && _timer != null && _socket == null)
         {
-            NetPage.Forget(_timer);
+            Js.Forget(_timer);
             OpenNow();
         }
     }
@@ -538,7 +538,7 @@ public sealed partial class Live
     public void Stop()
     {
         _over = true;
-        NetPage.Forget(_timer);
+        Js.Forget(_timer);
         LivePage.UnlistenPage("visibilitychange", _seen);
         LivePage.Unlisten("pagehide", _left);
         LivePage.Unlisten("pageshow", _back);

@@ -105,4 +105,5 @@ public sealed class Bytes
     [Template("new Uint8ClampedArray({size})")] public extern Bytes(int size);
     [Name("length")] public extern int Count { get; }
     public extern double this[int index] { get; set; }
+    [Template("{this}.set([{r}, {g}, {b}, {a}], {at})")] public extern void SetPixel(double at, double r, double g, double b, double a);
 }

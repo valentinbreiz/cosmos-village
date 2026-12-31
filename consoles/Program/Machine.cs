@@ -13,6 +13,10 @@ public sealed class Machine
     public ulong WindowFlags;
     /// <summary>What the buttons do, for whoever starts.</summary>
     public string Hints = "";
+    /// <summary>What the button at the right is called: it picks up, and uses what is in the hand.</summary>
+    public string UseButton = "A";
+    /// <summary>And those of the panels, and of what one builds.</summary>
+    public Stick Stick = new Stick();
     /// <summary>And on the panel one signs in from.</summary>
     public string PanelHints = "";
     /// <summary>Where the account signed in to is kept, or "": the token in it is the whole account, as in the storage of a browser.</summary>

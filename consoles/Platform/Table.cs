@@ -302,6 +302,15 @@ public sealed class Bytes
         }
     }
 
+    public void SetPixel(double at, double r, double g, double b, double a)
+    {
+        int from = (int)at;
+        this[from] = r;
+        this[from + 1] = g;
+        this[from + 2] = b;
+        this[from + 3] = a;
+    }
+
     /// <summary>As the browser: halves go to the even one, and what is no number is 0.</summary>
     internal static byte Clamped(double value) => !(value > 0) ? (byte)0 : value >= 255 ? (byte)255 : (byte)Math.Round(value, MidpointRounding.ToEven);
 }

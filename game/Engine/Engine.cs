@@ -114,6 +114,7 @@ public sealed partial class Engine
         if (_canvasVisible && !EnginePage.IsHidden())
         {
             UpdateZoom(delta);
+            GlideCamera(delta);
             UpdateCamera();
             Draw();
         }
@@ -170,6 +171,12 @@ public sealed partial class Engine
         Table<string, Person> localPlayerByMap = _localPlayerByMap, remotes = _remotes;
         double renderCameraX = _renderCameraX, renderCameraY = _renderCameraY, viewportWidth = _viewportWidth, viewportHeight = _viewportHeight;
         StaticLayer? staticLayer = _staticLayer;
+        if (staticLayer != null && (staticLayer.MapId != map.Id || staticLayer.Px != px))
+        {
+            // Out of the way: it is the one of where one stands
+            _staticLayer = null;
+        }
+
         try
         {
             _currentMapId = null;
@@ -207,7 +214,11 @@ public sealed partial class Engine
             _renderCameraY = renderCameraY;
             _viewportWidth = viewportWidth;
             _viewportHeight = viewportHeight;
-            _staticLayer = staticLayer;
+            if (_staticLayer != staticLayer)
+            {
+                DropGround();
+                _staticLayer = staticLayer;
+            }
         }
     }
 
@@ -247,6 +258,7 @@ public sealed partial class Engine
         if (!_build.Enabled)
         {
             _build.CameraOffset = Spot.Of(0, 0);
+            _build.CameraGoal = _build.Aim = null;
         }
 
         _build.Pan = null;
@@ -314,7 +326,7 @@ public sealed partial class Engine
         }
 
         _collisionByMap.Drop(map.Id);
-        _staticLayer = null;
+        DropGround();
         Draw();
     }
 

@@ -43,8 +43,14 @@ internal sealed partial class SdlCanvas : Canvas
 
     protected override void Resized()
     {
-        // Its plate stays: the same size comes again at every change of the window
+        // Its plate stays: the same size comes again at every change of the window. But for one of no size, which is how a
+        // surface is given back at once: its memory would wait for a collection, and a 3DS has none to wait with
         _print.IsBlank = true;
+        if (WideOf(Surface) == 0 || HighOf(Surface) == 0)
+        {
+            _artist.Empty(_print);
+        }
+
         _artist.DrawOutReaders(_print);
         _path.Clear();
         Understand();

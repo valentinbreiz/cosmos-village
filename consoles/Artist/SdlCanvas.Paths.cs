@@ -161,7 +161,7 @@ internal sealed partial class SdlCanvas
         bool isDashed = false;
         if (Set.Dash != null)
         {
-            _artist.Nib.Dash(path, _artist.Dashed, Set.Dash, Set.A, Set.B, Set.C, Set.D);
+            _artist.Nib.Dash(path, _artist.Dashed, Set.Dash, Set.A, Set.B, Set.C, Set.D, _brush, reach);
             isDashed = _artist.Dashed.Contours > 0;
         }
 

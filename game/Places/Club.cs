@@ -201,7 +201,7 @@ public static partial class Club
         Sheet? kept = s_sheets.Get(name);
         if (kept == null || kept.Canvas.Width != width || kept.Canvas.Height != height)
         {
-            kept = new Sheet(PlacesPage.HasOffscreen() ? PlacesPage.Offscreen(width, height) : Surface.Make(width, height));
+            kept = new Sheet(Surface.Offscreen(width, height));
             s_sheets.Set(name, kept);
         }
 

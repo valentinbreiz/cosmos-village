@@ -26,13 +26,13 @@ public static class Houses
         return feet.X < cell.X + 1 && feet.X + feet.Width > cell.X && feet.Y < cell.Y + 1 && feet.Y + feet.Height > cell.Y;
     }
 
-    private static bool Within(Plot plot, double x, double y)
+    public static bool Within(Plot plot, double x, double y)
     {
         return x >= plot.X && y >= plot.Y && x < plot.X + plot.Width && y < plot.Y + plot.Height;
     }
 
     /// <summary>The player's own parcel on that map, or null.</summary>
-    private static Plot? OwnOn(Map? map)
+    public static Plot? OwnOn(Map? map)
     {
         Rows<Plot>? plots = map == null ? null : map.Plots;
         for (int i = 0; plots != null && i < plots.Count; i++)

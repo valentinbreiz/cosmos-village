@@ -43,13 +43,6 @@ public sealed class PanelChange
     [Name("id")] public string? Id;
 }
 
-/// <summary>What it answers: {} or { error }.</summary>
-[ObjectLiteral]
-public sealed class MusicAnswer
-{
-    [Name("error")] public string? Error;
-}
-
 /// <summary>What the page may be told of a panel, and a test read: a plain object.</summary>
 [ObjectLiteral]
 public class PanelState
@@ -125,7 +118,7 @@ public sealed class PanelPage
     /// <summary>Whether the live server is there to be asked.</summary>
     public readonly Func<bool> May;
     /// <summary>Asks it for a change.</summary>
-    public readonly Func<PanelChange, Task<MusicAnswer>> Ask;
+    public readonly Func<PanelChange, Task<LiveAnswer>> Ask;
     /// <summary>Tells it how long that one is (s), 0 for a live one.</summary>
     public readonly Action<double, double> Lasts;
     /// <summary>What a guest reads of the music: the plain object of the live server, or null.</summary>
@@ -137,7 +130,7 @@ public sealed class PanelPage
     /// <summary>Something of it changed.</summary>
     public readonly Action Change;
 
-    public PanelPage(Func<string?> where, Func<string?> me, Func<bool> may, Func<PanelChange, Task<MusicAnswer>> ask, Action<double, double> lasts,
+    public PanelPage(Func<string?> where, Func<string?> me, Func<bool> may, Func<PanelChange, Task<LiveAnswer>> ask, Action<double, double> lasts,
         Func<Task<object?>> look, Func<string, Task<string?>?> called, Action back, Action change)
     {
         Where = where;
@@ -175,7 +168,7 @@ public sealed class MusicPanel
     private bool? _listening;
     private bool _asking;
     private string _words = "", _drawn = "";
-    private double? _polling;
+    private int? _polling;
     /// <summary>A member's id -> their name, once known.</summary>
     private readonly Table<string, string?> _names = new Table<string, string?>();
     private bool _lit;
@@ -201,23 +194,23 @@ public sealed class MusicPanel
         _note = Part<Dom.HTMLElement>("-note");
         _lights = Part<Dom.HTMLElement>("-lights");
 
-        _open = !PlacesPage.Media("(max-width: 760px)").matches;
+        _open = !Screen.Asks("(max-width: 760px)").matches;
         // Unless they chose, nothing moves for who asked their system for less movement
         _lit = IsLitAtFirst(place.LightsKey);
-        double first = Js.Number(Kept(place.VolumeKey) ?? Js.Text(place.Volume));
+        double first = Js.Number(KeptChoice.Read(place.VolumeKey) ?? Js.Text(place.Volume));
         _volume.value = Js.Text(Js.IsFinite(first) ? Math.Min(100, Math.Max(0, Js.Round(first))) : place.Volume);
 
         _player = new MusicPlayer(_holder, Js.Number(_volume.value), page.Lasts, Draw);
-        PlacesPage.OnMessage(_player.Hear);
+        Events.ListenMessages(_player.Hear);
         // A click in the player takes the keys, which it has no use for: they go
         // back to the map, once the click is over. Whoever came there with the
         // Tab key stays
-        PlacesPage.On("blur", () => PlacesPage.Later(GiveBack, 250));
+        Events.ListenAll("blur", () => Js.Later(GiveBack, 250));
         Listen();
     }
 
     [IgnoreGeneric]
-    private T Part<T>(string id) => PlacesPage.Find<T>(_as.Box + id);
+    private T Part<T>(string id) => Elements.ById<T>(_as.Box + id);
 
     private static bool IsLitAtFirst(string? key)
     {
@@ -226,44 +219,13 @@ public sealed class MusicPanel
             return true;
         }
 
-        string? kept = Kept(key);
-        return kept != null ? kept == "on" : !PlacesPage.Media("(prefers-reduced-motion: reduce)").matches;
-    }
-
-    [Template("localStorage.getItem({key})")]
-    private static extern string? Read(string key);
-
-    [Template("localStorage.setItem({key}, {value})")]
-    private static extern void Write(string key, string value);
-
-    private static string? Kept(string key)
-    {
-        try
-        {
-            return Read(key);
-        }
-        catch
-        {
-            // A browser that keeps nothing
-            return null;
-        }
-    }
-
-    private static void Keep(string key, string value)
-    {
-        try
-        {
-            Write(key, value);
-        }
-        catch
-        {
-            // The choice lasts as long as the page
-        }
+        string? kept = KeptChoice.Read(key);
+        return kept != null ? kept == "on" : !Screen.Asks("(prefers-reduced-motion: reduce)").matches;
     }
 
     private void GiveBack()
     {
-        if (_player.Frame != null && PlacesPage.Active() == _player.Frame && _holder.matches(":hover"))
+        if (_player.Frame != null && Elements.Active() == _player.Frame && _holder.matches(":hover"))
         {
             _page.Back();
         }
@@ -312,26 +274,26 @@ public sealed class MusicPanel
     /// <summary>One that waits, with a cross to take it off for whoever may.</summary>
     private Dom.HTMLElement Row(PanelTrack track)
     {
-        Dom.HTMLElement item = PlacesPage.Make<Dom.HTMLElement>("li"), name = PlacesPage.Make<Dom.HTMLElement>("span"), added = PlacesPage.Make<Dom.HTMLElement>("small");
+        Dom.HTMLElement item = Elements.Make<Dom.HTMLElement>("li"), name = Elements.Make<Dom.HTMLElement>("span"), added = Elements.Make<Dom.HTMLElement>("small");
         name.textContent = item.title = NameOf(track);
         added.textContent = By(track);
-        name.Append(added);
-        item.Append(name);
+        Elements.Append(name, added);
+        Elements.Append(item, name);
         if (MayTake(track))
         {
-            Dom.HTMLButtonElement off = PlacesPage.Make<Dom.HTMLButtonElement>("button");
+            Dom.HTMLButtonElement off = Elements.Make<Dom.HTMLButtonElement>("button");
             off.type = "button";
             off.title = "Take it off the list";
             off.setAttribute("aria-label", "Take " + NameOf(track) + " off the list");
             off.disabled = _asking || !_page.May();
             off.className = "village-bare";
-            off.Append(PlacesPage.First(".village-picture-close i").cloneNode(true));
-            off.Hears("click", () =>
+            Elements.Append(off, Elements.First(".village-picture-close i").cloneNode(true));
+            Events.Listen(off, "click", () =>
             {
                 _page.Back();
                 Send(new PanelChange { Do = "drop", K = track.K });
             });
-            item.Append(off);
+            Elements.Append(item, off);
         }
 
         return item;
@@ -408,7 +370,7 @@ public sealed class MusicPanel
         string trouble = _listening == true ? WhyNot(_player.Trouble) : "";
         _note.textContent = _words != "" ? _words : trouble != "" ? trouble : member ? "" : _as.Guest;
         _note.hidden = !Js.Truthy(_note.textContent);
-        _note.Toggle("data-wrong", _words != "");
+        Elements.Toggle(_note, "data-wrong", _words != "");
         DrawList(state);
         if (_as.Drawn != null)
         {
@@ -426,23 +388,23 @@ public sealed class MusicPanel
         if (list != _drawn)
         {
             _drawn = list;
-            _waiting.Refill(next == null ? new Rows<Dom.HTMLElement>() : next.Map(Row));
+            Elements.Fill(_waiting, next == null ? new Rows<Dom.HTMLElement>() : next.Map(Row));
         }
 
         _waiting.hidden = _waiting.childElementCount == 0;
     }
 
-    private async Task<MusicAnswer> Request(PanelChange what)
+    private async Task<LiveAnswer> Request(PanelChange what)
     {
         if (_asking)
         {
-            return new MusicAnswer { Error = "slow down" };
+            return new LiveAnswer { Error = "slow down" };
         }
 
         _asking = true;
         _words = "";
         Draw();
-        MusicAnswer answer = await _page.Ask(what);
+        LiveAnswer answer = await _page.Ask(what);
         _asking = false;
         // Somebody else did it first: what one wanted is done
         if (Js.Truthy(answer.Error) && answer.Error != "gone")
@@ -485,7 +447,7 @@ public sealed class MusicPanel
 
     private async void Poll()
     {
-        PlacesPage.Forget(_polling);
+        Js.Forget(_polling);
         object? read = await _page.Look();
         if (Js.Truthy(_page.Me()))
         {
@@ -498,15 +460,15 @@ public sealed class MusicPanel
             Tell(read);
         }
 
-        PlacesPage.Forget(_polling);
+        Js.Forget(_polling);
         _polling = null;
         if (IsHere())
         {
-            _polling = PlacesPage.Later(Poll, GuestMs);
+            _polling = Js.Later(Poll, GuestMs);
         }
         else if (_as.Outside != null)
         {
-            _polling = PlacesPage.Later(Poll, Js.As<double>(_as.Outside));
+            _polling = Js.Later(Poll, Js.As<double>(_as.Outside));
         }
     }
 
@@ -514,41 +476,41 @@ public sealed class MusicPanel
 
     private void Listen()
     {
-        _fold.Hears("click", () =>
+        Events.Listen(_fold, "click", () =>
         {
             _open = !_open;
             Draw();
         });
-        _listen.Hears("click", Turn);
-        _skip.Hears("click", () =>
+        Events.Listen(_listen, "click", Turn);
+        Events.Listen(_skip, "click", () =>
         {
             if (_state != null && _state.Now != null)
             {
                 Send(new PanelChange { Do = "skip", K = _state.Now.K });
             }
         });
-        _volume.Hears("input", () =>
+        Events.Listen(_volume, "input", () =>
         {
             _player.Volume = Js.Number(_volume.value);
-            Keep(_as.VolumeKey, _volume.value);
+            KeptChoice.Write(_as.VolumeKey, _volume.value);
         });
-        _volume.Hears("change", () => _page.Back());
+        Events.Listen(_volume, "change", () => _page.Back());
         if (_lights != null)
         {
-            _lights.Hears("click", () =>
+            Events.Listen(_lights, "click", () =>
             {
                 _lit = !_lit;
-                Keep(Js.As<string>(_as.LightsKey), _lit ? "on" : "off");
+                KeptChoice.Write(Js.As<string>(_as.LightsKey), _lit ? "on" : "off");
                 Draw();
             });
         }
 
-        _form.HearsEvent("submit", e =>
+        Events.Listen(_form, "submit", e =>
         {
             e.preventDefault();
             Submit();
         });
-        _link.Hears("input", () =>
+        Events.Listen(_link, "input", () =>
         {
             if (_words == "")
             {
@@ -558,7 +520,7 @@ public sealed class MusicPanel
             _words = "";
             Draw();
         });
-        _box.HearsKeys(e =>
+        Events.ListenKeys(_box, e =>
         {
             if (e.key == "Escape")
             {
@@ -570,7 +532,7 @@ public sealed class MusicPanel
     private async void Submit()
     {
         string? id = Music.TrackOf(_link.value);
-        if (PlacesPage.Trim(_link.value) == "")
+        if (Js.Trim(_link.value) == "")
         {
             return;
         }
@@ -582,7 +544,7 @@ public sealed class MusicPanel
             return;
         }
 
-        MusicAnswer answer = await Request(new PanelChange { Do = "add", Id = id });
+        LiveAnswer answer = await Request(new PanelChange { Do = "add", Id = id });
         if (Js.Truthy(answer.Error))
         {
             return;

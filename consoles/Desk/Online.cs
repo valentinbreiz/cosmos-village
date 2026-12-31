@@ -10,25 +10,46 @@ namespace Village;
 /// The village without a picture, on a network: what is typed is done, and what comes of it written. For tests/net.py, and to
 /// be somebody else in a village one looks at from a console. SITE WORLD ROOTS KEPT.
 /// </summary>
-internal sealed class Online : IEngineHost
+internal sealed class Online
 {
-    private readonly Scene _scene;
-    private readonly Engine _engine;
+    private readonly Game _game;
     private readonly Together _together;
-    private string _map;
-    private double _x, _y, _facing;
+    private readonly BlindStage _stage = new BlindStage();
+
+    /// <summary>The panel that is open, or none, without a picture.</summary>
+    private sealed class BlindStage : IPanelStage, IHandView
+    {
+        public Panel? Open;
+        public Stick Stick { get; } = new Stick();
+        public string TakeKey => "A";
+        public string UseKey => "A";
+        public void Show(Panel panel)
+        {
+            bool isNew = Open != panel;
+            Open = panel;
+            panel.Fit(Stage.Screen.Pen(), 396, 236, false);
+            if (isNew)
+            {
+                panel.Begin();
+            }
+        }
+
+        public void Hide(Panel panel) => Open = Open == panel ? null : Open;
+        public void Serve(BagKeeper bag) { }
+        public void Draw() { }
+    }
 
     private Online(string world)
     {
-        _scene = Js.As<Scene>(Json.Read(File.ReadAllBytes(Path.Combine(world, "scene.json"))));
-        Character? me = _scene.Characters.Find(one => one.IsLocalPlayer);
-        _map = _scene.StartingMapId;
-        _x = me?.X ?? 0;
-        _y = me?.Y ?? 0;
-        _together = new Together(_scene, () => LivePlace.Of(_map, _x, _y, _facing));
+        _game = new Game(Js.As<Scene>(Json.Read(File.ReadAllBytes(Path.Combine(world, "scene.json")))), false, new GameViews { Panels = _stage, Hand = _stage })
+        {
+            Told = words => Say("told " + words),
+            Arrived = () => Say(FormattableString.Invariant($"map {_game!.MapId} {_game.Here.X} {_game.Here.Y}")),
+        };
+        _game.Near.Redrawn = map => Say("redrawn " + map);
+        _together = new Together(_game);
         _together.Changed = () => Say($"state {_together.State} | {_together.Name} | {_together.UserId} | {_together.People}");
-        _together.Near.Redrawn = map => Say("redrawn " + map);
-        _engine = new Engine("village-canvas", this, _scene, false);
+        _game.Start();
     }
 
     private static void Say(string line)
@@ -67,7 +88,7 @@ internal sealed class Online : IEngineHost
             Stage.Turn();
         }
 
-        NetPage.Loose(online._together.Begin(online._engine));
+        NetPage.Loose(online._together.Begin());
         Say("ready");
         while (true)
         {
@@ -97,50 +118,49 @@ internal sealed class Online : IEngineHost
             case "out": NetPage.Loose(Tell("out", _together.SignOut())); break;
             case "again": _together.Again(); break;
             case "people":
-                foreach (LivePerson one in (_together.Near.Live?.People ?? new Rows<LivePerson>()).Span)
+                foreach (LivePerson one in (_game.Near.Live?.People ?? new Rows<LivePerson>()).Span)
                 {
                     Say(FormattableString.Invariant($"person {one.UserId} | {one.Name} | {one.X} {one.Y} {one.Facing} | {(one.AvatarUrl == "" ? "no" : "a")} picture | {Js.Json(one.Worn)} | {(one.Ghost ? "ghost" : "alive")}"));
                 }
 
                 Say("people.");
                 break;
-            case "map": NetPage.Loose(_engine.SetMap(words[1])); break;
-            case "step": Say("step " + _engine.Step(words[1])); break;
-            case "where": Say(FormattableString.Invariant($"where {_map} {_x} {_y} {_facing}")); break;
+            case "map": NetPage.Loose(_game.Engine!.SetMap(words[1])); break;
+            case "step": Say("step " + _game.Engine!.Step(words[1])); break;
+            case "where": Say(FormattableString.Invariant($"where {_game.MapId} {_game.Here.X} {_game.Here.Y} {_game.Here.F}")); break;
             case "piece":
-                Piece? piece = _together.Near.Furniture.PieceOf(words[1], words[2]);
+                Piece? piece = _game.Near.Furniture.PieceOf(words[1], words[2]);
                 Say(piece == null ? "piece none" : FormattableString.Invariant($"piece {piece.DefinitionKey} {piece.X} {piece.Y}"));
                 break;
-            case "house": Say("house " + _together.Near.Houses.On(words[1])); break;
+            // The panels: the bag open or closed, build mode, a step of the stick, the button that says yes, and the one of the hand
+            case "bag": _game.Bag!.Turn(); Shown(); break;
+            case "tab": _stage.Open?.Turn(int.Parse(words[1])); Shown(); break;
+            case "close": _stage.Open?.Close(); Shown(); break;
+            case "stick": _stage.Open?.Move(int.Parse(words[1]), int.Parse(words[2])); Shown(); break;
+            case "yes": _stage.Open?.Yes(); Shown(); break;
+            case "hand": _game.Bag!.TakeOrUse(); break;
+            case "shown": Shown(); break;
+            // What one points at in build mode: a step, the button that puts it there or the one of a rectangle, which "up" lets go, and back
+            case "aim": _game.Builder?.Aim?.Move(int.Parse(words[1]), int.Parse(words[2]), words.Length > 3); break;
+            case "down": _game.Builder?.Aim?.Press(words.Length > 1); break;
+            case "up": _game.Builder?.Aim?.Release(); break;
+            case "back": _game.Builder?.Back(); Shown(); break;
+            case "note": Say("note " + _game.Builder?.Aim?.IsOn + " | " + _game.Builder?.Note); break;
+            case "house": Say("house " + _game.Near.Houses.On(words[1])); break;
         }
+    }
+
+    private void Shown()
+    {
+        Panel? panel = _stage.Open;
+        string parts = "";
+        foreach (PartState part in (panel?.State ?? new Rows<PartState>()).Span)
+        {
+            parts += part.Press && !part.Key.StartsWith("room") || part.Key == "note" ? " | " + part.Words + (part.On ? "*" : "") + (part.Off ? " (off)" : "") : "";
+        }
+
+        Say(panel == null ? "bag closed" : panel.Name + " on " + panel.WordsOn + parts);
     }
 
     private static async Task Tell(string what, Task<string> asked) => Say(what + ": " + await asked);
-
-    public bool OnMapChanged(string mapId, double x, double y)
-    {
-        if (!_together.Near.Houses.Open(mapId))
-        {
-            return false;
-        }
-
-        (_map, _x, _y) = (mapId, x, y);
-        _together.At(mapId, x, y, _facing);
-        Say(FormattableString.Invariant($"map {mapId} {x} {y}"));
-        return true;
-    }
-
-    public void OnLocalMoved(double x, double y, double facing, string? buildingId, string mapId)
-    {
-        (_map, _x, _y, _facing) = (mapId, x, y, facing);
-        _together.At(mapId, x, y, facing);
-    }
-
-    public void OnZoomChanged(double percent) { }
-    public void OnObjectSelected(string? objectId, string mapId, double left, double top, double x, double y, double size) { }
-    public void OnBuildingSelected(string? buildingId, string mapId) { }
-    public void OnPlotSelected(string? plotId, string mapId) { }
-    public Task OnBuildTileSelected(double x, double y, string? objectId) => Task.CompletedTask;
-    public Task OnBuildTerrainStrokeSelected(Rows<Spot> tiles, string key) => Task.CompletedTask;
-    public Task OnBuildWallStrokeSelected(Rows<Spot> tiles, string key) => Task.CompletedTask;
 }

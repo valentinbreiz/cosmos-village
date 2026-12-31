@@ -75,22 +75,22 @@ public sealed partial class Arcade
         _canvas = canvas;
         _say = say;
         _change = change;
-        _box = PlacesPage.Find<Dom.HTMLDialogElement>("village-arcade");
-        _room = PlacesPage.Find<Dom.HTMLElement>("village-arcade-room");
-        _cabinet = PlacesPage.Find<Surface>("village-arcade-cabinet");
-        _sign = PlacesPage.Find<Dom.HTMLElement>("village-arcade-sign");
-        _name = PlacesPage.Find<Dom.HTMLElement>("village-arcade-name");
-        _by = PlacesPage.Find<Dom.HTMLElement>("village-arcade-by");
-        _page = PlacesPage.Find<Dom.HTMLAnchorElement>("village-arcade-page");
-        _screen = PlacesPage.Find<Dom.HTMLElement>("village-arcade-screen");
-        _note = PlacesPage.Find<Dom.HTMLElement>("village-arcade-note");
-        _panel = PlacesPage.Find<Dom.HTMLElement>("village-arcade-panel");
-        _menu = PlacesPage.Find<Dom.HTMLElement>("village-arcade-menu");
-        _search = PlacesPage.Find<Dom.HTMLInputElement>("village-arcade-search");
-        _grid = PlacesPage.Find<Dom.HTMLElement>("village-arcade-games");
-        _none = PlacesPage.Find<Dom.HTMLElement>("village-arcade-none");
-        _back = PlacesPage.Find<Dom.HTMLElement>("village-arcade-back");
-        _touch = PlacesPage.Media("(hover: none) or (pointer: coarse)");
+        _box = Elements.ById<Dom.HTMLDialogElement>("village-arcade");
+        _room = Elements.ById<Dom.HTMLElement>("village-arcade-room");
+        _cabinet = Elements.ById<Surface>("village-arcade-cabinet");
+        _sign = Elements.ById<Dom.HTMLElement>("village-arcade-sign");
+        _name = Elements.ById<Dom.HTMLElement>("village-arcade-name");
+        _by = Elements.ById<Dom.HTMLElement>("village-arcade-by");
+        _page = Elements.ById<Dom.HTMLAnchorElement>("village-arcade-page");
+        _screen = Elements.ById<Dom.HTMLElement>("village-arcade-screen");
+        _note = Elements.ById<Dom.HTMLElement>("village-arcade-note");
+        _panel = Elements.ById<Dom.HTMLElement>("village-arcade-panel");
+        _menu = Elements.ById<Dom.HTMLElement>("village-arcade-menu");
+        _search = Elements.ById<Dom.HTMLInputElement>("village-arcade-search");
+        _grid = Elements.ById<Dom.HTMLElement>("village-arcade-games");
+        _none = Elements.ById<Dom.HTMLElement>("village-arcade-none");
+        _back = Elements.ById<Dom.HTMLElement>("village-arcade-back");
+        _touch = Screen.Asks("(hover: none) or (pointer: coarse)");
         Listen();
     }
 
@@ -101,12 +101,6 @@ public sealed partial class Arcade
 
     [Template("{words}.normalize(\"NFKD\").toLowerCase().replace({signs}, \"\")")]
     private static extern string Bare(string words, es5.RegExp signs);
-
-    [Template("{text}.split(/\\s+/)")]
-    private static extern Rows<string> Words(string text);
-
-    [Template("{text}.includes({word})")]
-    private static extern bool Includes(string text, string word);
 
     private static readonly es5.RegExp s_signs = new es5.RegExp("[^\\p{L}\\p{N}\\s]", "gu");
 
@@ -123,7 +117,7 @@ public sealed partial class Arcade
     public static bool Meant(Rows<string> game, string typed)
     {
         string said = Plain(Js.TextOf(game[1]) + " " + Js.TextOf(game[2]));
-        return Words(Plain(typed)).All(word => Includes(said, word));
+        return Js.Words(Plain(typed)).All(word => Js.Holds(said, word));
     }
 
     /// <summary>Where an arrow leads from the game `at`, among `count` in rows of `columns`.</summary>
@@ -148,14 +142,14 @@ public sealed partial class Arcade
     /// <summary>The address of wasm4.org's player for a game, as its own pages write it.</summary>
     public static string PlayerOf(Rows<string> game)
     {
-        return Site + "/embed/#?url=" + PlacesPage.Encode("/carts/" + game[0] + ".wasm") + "&disk-prefix=" + PlacesPage.Encode(game[0]);
+        return Site + "/embed/#?url=" + NetPage.Encoded("/carts/" + game[0] + ".wasm") + "&disk-prefix=" + NetPage.Encoded(game[0]);
     }
 
     /// <summary>The picture wasm4.org shows of a game.</summary>
-    public static string PictureOf(Rows<string> game) => Site + "/carts/" + PlacesPage.Encode(game[0]) + ".png";
+    public static string PictureOf(Rows<string> game) => Site + "/carts/" + NetPage.Encoded(game[0]) + ".png";
 
     /// <summary>The page wasm4.org has for a game.</summary>
-    public static string PageOf(Rows<string> game) => Site + "/play/" + PlacesPage.Encode(game[0]);
+    public static string PageOf(Rows<string> game) => Site + "/play/" + NetPage.Encoded(game[0]);
 
     [Template("fetch({address})")]
     private static extern es5.Promise<Dom.Response> Fetch(Dom.URL address);
@@ -167,7 +161,7 @@ public sealed partial class Arcade
     {
         try
         {
-            Dom.Response answer = await Fetch(PlacesPage.Beside("games.json")).ToTask();
+            Dom.Response answer = await Fetch(Screen.Beside("games.json")).ToTask();
             if (answer.ok)
             {
                 object said = await Read(answer).ToTask();
@@ -187,28 +181,28 @@ public sealed partial class Arcade
             }
         }
 
-        _grid.AppendAll(_tiles.Values());
+        Elements.AppendAll(_grid, _tiles.Values());
     }
 
     private Dom.HTMLElement Tile(Rows<string> each)
     {
-        Dom.HTMLElement element = PlacesPage.Make<Dom.HTMLElement>("div");
-        Dom.HTMLImageElement picture = PlacesPage.Make<Dom.HTMLImageElement>("img");
-        Dom.HTMLElement title = PlacesPage.Make<Dom.HTMLElement>("strong"), authors = PlacesPage.Make<Dom.HTMLElement>("span");
+        Dom.HTMLElement element = Elements.Make<Dom.HTMLElement>("div");
+        Dom.HTMLImageElement picture = Elements.Make<Dom.HTMLImageElement>("img");
+        Dom.HTMLElement title = Elements.Make<Dom.HTMLElement>("strong"), authors = Elements.Make<Dom.HTMLElement>("span");
         element.id = "village-arcade-game-" + each[0];
         element.className = "village-arcade-game";
         element.setAttribute("role", "option");
         element.title = each[1] + ", by " + each[2];
         // Asked for once it is about to be seen
-        picture.Lazy();
-        picture.Referrer("no-referrer");
+        Media.Lazy(picture);
+        Media.Referrer(picture, "no-referrer");
         picture.alt = "";
         picture.draggable = false;
         picture.src = PictureOf(each);
         title.textContent = each[1];
         authors.textContent = each[2];
-        element.AppendAll(Rows.Of(picture, title, authors));
-        element.Hears("click", () => Start(each));
+        Elements.AppendAll(element, Rows.Of(picture, title, authors));
+        Events.Listen(element, "click", () => Start(each));
         return element;
     }
 
@@ -269,7 +263,7 @@ public sealed partial class Arcade
         Rows<string>? game = _game;
         _menu.hidden = game != null;
         _back.hidden = _note.hidden = game == null;
-        _box.Toggle("data-playing", game != null);
+        Elements.Toggle(_box, "data-playing", game != null);
         _name.textContent = _name.title = game != null ? game[1] : "Choose a game";
         _by.textContent = _by.title = game != null ? "by " + game[2] + ", on" : Js.Text(GamesThere.Count) + " games, on";
         _page.href = game != null ? PageOf(game) : Site + "/play/";
@@ -291,7 +285,7 @@ public sealed partial class Arcade
         Dress();
         Choose(_chosen);
         // A finger would get the keyboard of the phone over the games
-        (_touch.matches ? _grid : _search).FocusInPlace();
+        Elements.Focus((_touch.matches ? _grid : _search));
         Changed();
     }
 
@@ -302,17 +296,17 @@ public sealed partial class Arcade
     {
         Choose(next);
         _game = next;
-        Dom.HTMLIFrameElement frame = PlacesPage.Make<Dom.HTMLIFrameElement>("iframe");
+        Dom.HTMLIFrameElement frame = Elements.Make<Dom.HTMLIFrameElement>("iframe");
         _frame = frame;
         frame.title = next[1];
         // Sound without a click in it, and a pad plugged in. Not the full
         // screen: it takes it at the first touch, and hides the way out
-        frame.Allow("autoplay; gamepad");
-        frame.Referrer("no-referrer");
+        Media.Allow(frame, "autoplay; gamepad");
+        Media.Referrer(frame, "no-referrer");
         // It may neither move this page nor open another
-        frame.Sandbox("allow-scripts allow-same-origin");
+        Media.Sandbox(frame, "allow-scripts allow-same-origin");
         _note.textContent = Loading;
-        frame.Hears("load", () =>
+        Events.Listen(frame, "load", () =>
         {
             if (frame != _frame)
             {
@@ -324,7 +318,7 @@ public sealed partial class Arcade
                 frame.focus();
             }
 
-            PlacesPage.Later(
+            Js.Later(
                 () =>
                 {
                     if (frame == _frame)
@@ -335,7 +329,7 @@ public sealed partial class Arcade
                 NothingMs);
         });
         frame.src = PlayerOf(next);
-        _screen.Append(frame);
+        Elements.Append(_screen, frame);
         Dress();
         frame.focus();
         Changed();
@@ -343,10 +337,10 @@ public sealed partial class Arcade
 
     private static void Put(Dom.HTMLElement element, ArcadeBox place)
     {
-        element.Style("left", Js.Text(place.Left) + "px");
-        element.Style("top", Js.Text(place.Top) + "px");
-        element.Style("width", Js.Text(place.Width) + "px");
-        element.Style("height", Js.Text(place.Height) + "px");
+        Elements.Style(element, "left", Js.Text(place.Left) + "px");
+        Elements.Style(element, "top", Js.Text(place.Top) + "px");
+        Elements.Style(element, "width", Js.Text(place.Width) + "px");
+        Elements.Style(element, "height", Js.Text(place.Height) + "px");
     }
 
     /// <summary>All of it, for the window as it is. The frame stays: made again, the game would start over.</summary>
@@ -357,8 +351,8 @@ public sealed partial class Arcade
             return;
         }
 
-        ArcadePlan plan = Fit(_room.clientWidth, _room.clientHeight, _touch.matches, PlacesPage.PixelRatio());
-        _box.Toggle("data-touch", plan.Touch);
+        ArcadePlan plan = Fit(_room.clientWidth, _room.clientHeight, _touch.matches, Screen.PixelRatio());
+        Elements.Toggle(_box, "data-touch", plan.Touch);
         Put(Js.As<Dom.HTMLElement>(_cabinet), plan.Cabinet);
         Put(_sign, plan.Sign);
         Put(_screen, plan.Screen);
@@ -366,30 +360,30 @@ public sealed partial class Arcade
         Draw(_cabinet, plan, _look);
         if (_frame != null)
         {
-            _frame.Style("width", Js.Text(100 / plan.Shrink) + "%");
-            _frame.Style("height", Js.Text(100 / plan.Shrink) + "%");
-            _frame.Style("transform", plan.Shrink < 1 ? "scale(" + Js.Text(plan.Shrink) + ")" : "");
+            Elements.Style(_frame, "width", Js.Text(100 / plan.Shrink) + "%");
+            Elements.Style(_frame, "height", Js.Text(100 / plan.Shrink) + "%");
+            Elements.Style(_frame, "transform", plan.Shrink < 1 ? "scale(" + Js.Text(plan.Shrink) + ")" : "");
         }
 
         // As large as it goes: the font is drawn at 12 or at 24
         _name.removeAttribute("data-small");
-        _name.Toggle("data-small", _name.scrollWidth > _name.clientWidth);
+        Elements.Toggle(_name, "data-small", _name.scrollWidth > _name.clientWidth);
     }
 
     // --- what one does ---
 
     private void Listen()
     {
-        PlacesPage.On("resize", Lay);
-        _box.Hears("close", () =>
+        Events.ListenAll("resize", Lay);
+        Events.Listen(_box, "close", () =>
         {
             End();
-            _canvas.FocusInPlace();
+            Elements.Focus(_canvas);
             Changed();
         });
         // Escape, when the keys are not the game's, and the way back of a phone:
         // from the game to the others, then out
-        _box.HearsEvent("cancel", e =>
+        Events.Listen(_box, "cancel", e =>
         {
             if (_game == null)
             {
@@ -399,30 +393,30 @@ public sealed partial class Arcade
             e.preventDefault();
             Offer();
         });
-        _back.Hears("click", Offer);
-        PlacesPage.Find<Dom.HTMLElement>("village-arcade-quit").Hears("click", () => _box.close());
-        _box.HearsEvent("click", Clicked);
-        _box.HearsEvent("mousedown", e =>
+        Events.Listen(_back, "click", Offer);
+        Events.Listen(Elements.ById<Dom.HTMLElement>("village-arcade-quit"), "click", () => _box.close());
+        Events.Listen(_box, "click", Clicked);
+        Events.Listen(_box, "mousedown", e =>
         {
-            _pressed = e.Aim();
-            if (_game != null && e.Aim().closest("a, button") == null)
+            _pressed = Events.Aim(e);
+            if (_game != null && Events.Aim(e).closest("a, button") == null)
             {
                 e.preventDefault();
             }
         });
-        _search.Hears("input", () =>
+        Events.Listen(_search, "input", () =>
         {
             Sift();
             Choose(_shown[0]);
         });
         // Nobody walks meanwhile: the engine listens to the window. It still
         // hears a key let go, or the player would walk on
-        PlacesPage.OnKeyFirst(Pressed);
+        Events.ListenKeysFirst(Pressed);
     }
 
     private void Clicked(Dom.Event e)
     {
-        Dom.HTMLElement target = e.Aim();
+        Dom.HTMLElement target = Events.Aim(e);
         if (target == _box || target == _room)
         {
             // Not where a hand that scrolled the games let go
@@ -438,7 +432,7 @@ public sealed partial class Arcade
         }
         else if (_box.open && !_touch.matches)
         {
-            _search.FocusInPlace();
+            Elements.Focus(_search);
         }
     }
 
@@ -462,13 +456,13 @@ public sealed partial class Arcade
         {
             e.preventDefault();
             int at = _chosen == null ? -1 : _shown.IndexOf(_chosen);
-            Choose(_shown[Step(Js.Int(Math.Max(0, at)), e.key, _shown.Count, PlacesPage.Columns(_grid))]);
+            Choose(_shown[Step(Js.Int(Math.Max(0, at)), e.key, _shown.Count, Elements.Columns(_grid))]);
         }
-        else if (e.key == "Enter" && !e.repeat && e.Aim().closest("a, button") == null)
+        else if (e.key == "Enter" && !e.repeat && Events.Aim(e).closest("a, button") == null)
         {
             e.preventDefault();
             // The keyboard of a phone lies over the games it found
-            if (_touch.matches && e.Aim() == _search)
+            if (_touch.matches && Events.Aim(e) == _search)
             {
                 _search.blur();
             }

@@ -4,8 +4,8 @@
 //     WHOLE=1 BUNDLE=out.js node consoles/tests/reel.mjs consoles/out
 import fs from "node:fs";
 import path from "node:path";
-import { clock, dice, done, scene, site } from "../../web/work/engine/tests/village.mjs";
-import { Both, V, WHOLE } from "../../web/work/engine/tests/both.mjs";
+import { clock, dice, done, scene, site } from "../../web/tests/village.mjs";
+import { Both, V, WHOLE } from "../../web/tests/engine/both.mjs";
 if (!WHOLE) throw new Error("WHOLE=1 and a bundle of every part");
 const OUT = path.resolve(process.argv[2]), said = scene(), steps = [], text = [];
 fs.mkdirSync(OUT, { recursive: true });

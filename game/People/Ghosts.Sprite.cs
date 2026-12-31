@@ -220,7 +220,7 @@ public static partial class Ghosts
         ctx.ImageSmoothingEnabled = false;
         double left = at.Across(WindowLeft), top = at.Down(WindowTop);
         double width = at.Across(WindowRight) - left, height = at.Down(WindowTop + s_window.Count) - top;
-        if (Offscreen.Is())
+        if (Surface.HasOffscreen())
         {
             ctx.DrawImage(InPixels(picture), 0, 0, Face, Face, left, top, width, height);
         }
@@ -242,7 +242,7 @@ public static partial class Ghosts
         Surface? made = s_smaller.Get(picture);
         if (made == null)
         {
-            made = Offscreen.Make(Face, Face);
+            made = Surface.Offscreen(Face, Face);
             Canvas ctx = made.Pen();
             ctx.ImageSmoothingEnabled = true;
             ctx.ImageSmoothingQuality = "high";

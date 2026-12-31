@@ -337,9 +337,56 @@ def member(game):
     line.tell({"t": "indoors", "indoors": {"5": [CY]}})
     time.sleep(0.4)
     check("nobody there", people(game) == {})
+    before_bag = game.ask("bag", "bag")
+    check("a bag with nothing in it", before_bag == "bag on Bag | Bag* | Build | Close", before_bag)
+    line.tell({"t": "bag", "bag": {"apple": 3, "stick": 1}, "on": {}})
+    time.sleep(0.3)
+    game.ask("bag", "bag")
+    game.ask("bag", "bag")
+    game.ask("yes", "bag on")
+    while (asked := line.next(1)) is not None and asked["t"] != "item":
+        pass
+    check("what is in it is asked for", game.ask("shown", "bag on").startswith("bag on Eat | Bag* | Build | Close | Apple, 3 of them* | Stick | Eat"), game.seen[-1])
+    game.ask("yes", "bag on")
+    asked = line.next()
+    check("a thing is used: the question says what it is", asked == {"t": "item", "map": "2", "do": "use", "key": "apple", "n": asked and asked.get("n")} and asked["n"] > 0, asked)
+    check("   and one waits for the answer", "Eat (off)" in game.ask("shown", "bag on"), game.seen[-1])
+    line.tell({"t": "bag", "bag": {"apple": 2, "stick": 1}, "on": {}})
+    line.tell({"t": "item", "n": asked["n"]})
+    time.sleep(0.3)
+    check("   which says what is left", "Apple, 2 of them* | Stick | Eat | " in game.ask("shown", "bag on"), game.seen[-1])
+    check("it closes", game.ask("bag", "bag") == "bag closed", game.seen[-1])
+    build(game, line)
     errors = [text for text in game.seen if "error" in text]
     check("no error on the way but the one asked for", len(errors) == 1 and "System.Double" in errors[0], errors[:3])
     return line
+
+
+def build(game, line):
+    """Build mode, with a stick: from the bag to the tools, a piece, the map, and back."""
+    game.ask("bag", "bag on")
+    panel = game.ask("tab 1", "build on")
+    check("from the bag to build mode", panel is not None and " | Bag | Build* | Done | Look* | Move | Remove | " in panel, panel)
+    game.ask("yes", "bag closed")
+    note = game.ask("note", "note")
+    check("a piece, then the map", note == "note True | A: put it there. Hold Y for small steps. B: back.", note)
+    asked = None
+    for step in ("aim 1 0", "aim 1 0", "aim 0 1", "aim 0 1", "aim -1 0", "aim -1 0"):
+        for word in (step, "down", "up"):
+            game.type(word)
+        asked = line.next(1)
+        if asked is not None:
+            break
+    piece = panel.split(" on ", 1)[1].split(" | ")[0]
+    with open(os.path.join(WORLD, "scene.json"), encoding="utf-8") as scene:
+        named = next((one["name"] for one in json.load(scene)["buildCatalog"] if asked and one["key"] == asked.get("key")), None)
+    check("it is asked for, where one points", named == piece and (asked["t"], asked["map"]) == ("furnish", "2") and asked["n"] > 0, (piece, asked))
+    line.tell({"t": "furnish", "n": asked["n"], "error": "taken"})
+    time.sleep(0.3)
+    note = game.ask("note", "note")
+    check("   and a no is said on the map", note is not None and note.startswith("note True | ") and "A: put" not in note, note)
+    check("back to the panel", (game.ask("back", "build on") or "").startswith("build on " + piece), game.seen[-1])
+    check("   and out", game.ask("back", "bag") == "bag closed", game.seen[-1])
 
 
 def ups_and_downs(game, line):

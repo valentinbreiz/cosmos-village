@@ -34,6 +34,12 @@ public sealed unsafe partial class SdlArtist : IArtist
     internal readonly Brush Brush;
     /// <summary>The indices of a call whose drawings came apart.</summary>
     internal int[] Gathered = new int[1024];
+    /// <summary>
+    /// What the largest plate that was given up waited in, for the next one: a panel that opens and closes would have
+    /// arrays too large to be moved made each time, and a 3DS gives the runtime more and more of its memory for them.
+    /// </summary>
+    internal Sdl.Vertex[] SpareVertices = Array.Empty<Sdl.Vertex>();
+    internal int[] SpareIndices = Array.Empty<int>();
 
     /// <summary>The artwork in use, and the grounds, where little is kept (Textures.KeepsLittle).</summary>
     private Patches? _artwork, _grounds;
@@ -78,14 +84,30 @@ public sealed unsafe partial class SdlArtist : IArtist
         for (int i = 0; i < LookedAtEachFrame && _prints.Count > 0; i++)
         {
             _looked = _looked + 1 < _prints.Count ? _looked + 1 : 0;
-            Print print = _prints[_looked];
-            if (print.Owner.Target == null)
-            {
-                print.Owner.Free();
-                _prints[_looked] = _prints[_prints.Count - 1];
-                _prints.RemoveAt(_prints.Count - 1);
-                Empty(print);
-            }
+            EmptyIfLeft(_looked);
+        }
+    }
+
+    /// <summary>Gives back what that print has when nobody has its picture any more.</summary>
+    private void EmptyIfLeft(int index)
+    {
+        Print print = _prints[index];
+        if (print.Owner.Target == null)
+        {
+            print.Owner.Free();
+            _prints[index] = _prints[_prints.Count - 1];
+            _prints.RemoveAt(_prints.Count - 1);
+            Empty(print);
+        }
+    }
+
+    /// <summary>There is no room for one more texture: those of the pictures nobody has any more go now, however long that takes.</summary>
+    internal void MakeRoom()
+    {
+        GC.Collect();
+        for (int i = _prints.Count - 1; i >= 0; i--)
+        {
+            EmptyIfLeft(i);
         }
     }
 

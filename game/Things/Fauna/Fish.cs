@@ -141,7 +141,7 @@ internal sealed class Fish : AnimalScript
         if (doing == "flee")
         {
             // Where it was, not where it is
-            Known was = Raw.Sure(_known.Get(one.Id));
+            Known was = Js.Sure(_known.Get(one.Id));
             double x = (was.X - state.X) * 16, y = ((was.Y - state.Y) * 16) + Middle;
             Ring(pen, x, y, now - was.Since, 6, 700);
             Splash(pen, x, y, now - was.Since, seed);

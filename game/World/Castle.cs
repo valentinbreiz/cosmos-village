@@ -12,12 +12,12 @@ namespace Village;
 /// whole pixels a few times a second: it is put together again only then, and
 /// laid on the screen in between.
 /// </summary>
-public static partial class Castle
+public static class Castle
 {
     private const double Grid = 16;
     private const string Itself = "buildings.castle", GreatWall = "castle.wall";
 
-    private static readonly WorldQuery s_still = WorldPage.LessMovement();
+    private static readonly WorldQuery s_still = EnginePage.LessMovement();
 
     // --- the door ---
 
@@ -40,7 +40,7 @@ public static partial class Castle
     /// <summary>Which of its pictures: a hand unlocks it, it opens, and what is behind it turns; and it shuts behind whoever leaves.</summary>
     private static DoorPicture DoorAt(object frames, double spent)
     {
-        Frames unlock = WorldPage.Field<Frames>(frames, Unlock);
+        Frames unlock = Js.SureField<Frames>(frames, Unlock);
         if (s_near == null)
         {
             return new DoorPicture(unlock, 0);
@@ -48,7 +48,7 @@ public static partial class Castle
 
         if (s_near == false)
         {
-            Frames shut = WorldPage.Field<Frames>(frames, Shut);
+            Frames shut = Js.SureField<Frames>(frames, Shut);
             double n = Math.Floor(spent / shut.Ms);
             return n < shut.Count ? new DoorPicture(shut, n) : new DoorPicture(unlock, 0);
         }
@@ -59,14 +59,14 @@ public static partial class Castle
         }
 
         spent -= unlock.Count * unlock.Ms;
-        Frames open = WorldPage.Field<Frames>(frames, Open);
+        Frames open = Js.SureField<Frames>(frames, Open);
         if (spent < open.Count * open.Ms)
         {
             return new DoorPicture(open, Math.Floor(spent / open.Ms));
         }
 
         spent -= open.Count * open.Ms;
-        Frames swirl = WorldPage.Field<Frames>(frames, Swirl);
+        Frames swirl = Js.SureField<Frames>(frames, Swirl);
         return new DoorPicture(swirl, s_still.Matches ? 0 : Math.Floor(spent / swirl.Ms) % swirl.Count);
     }
 
@@ -95,7 +95,7 @@ public static partial class Castle
             s_since = now;
         }
 
-        DoorPicture shown = DoorAt(WorldPage.There(frames), now - s_since);
+        DoorPicture shown = DoorAt(Js.Sure(frames), now - s_since);
         Frames part = shown.Part;
         double tile = sprite.Sw / sprite.TilesWide, unit = px / Grid;
         ctx.DrawImage(sprite.Image, (part.X + (shown.N * part.Step)) * tile, part.Y * tile, DoorSide, DoorSide,
@@ -130,7 +130,7 @@ public static partial class Castle
 
     private static double Dice(double x, double y, double n)
     {
-        int h = Sum(Js.Imul(Js.Int(x), 374761393), Js.Imul(Js.Int(y), 668265263), Js.Imul(Js.Int(n), 974634777));
+        int h = Js.Sum(Js.Imul(Js.Int(x), 374761393), Js.Imul(Js.Int(y), 668265263), Js.Imul(Js.Int(n), 974634777));
         int k = Js.Imul(h ^ (h >>> 13), 1274126177);
         return Js.Unsigned(k ^ (k >>> 16)) / 4294967296;
     }
@@ -160,7 +160,7 @@ public static partial class Castle
             {
                 double k = (Noise(x, y, 80, seed) * 0.5) + (Noise(x, y, 40, seed + 1) * 0.28) + (Noise(x, y, 20, seed + 2) * 0.15) + (Noise(x, y, 10, seed + 3) * 0.07)
                     + (((((x & 1) + odd) / 3) - 0.5) * 0.03);
-                SetPixel(data, at, 206, 214, 232, k > 0.64 ? 74 : k > 0.56 ? 50 : k > 0.48 ? 25 : 0);
+                data.SetPixel(at, 206, 214, 232, k > 0.64 ? 74 : k > 0.56 ? 50 : k > 0.48 ? 25 : 0);
                 at += 4;
             }
         }
@@ -330,7 +330,7 @@ public static partial class Castle
                 }
 
                 double steps = Math.Floor((k * 6) + ((x + (double)y) % 2 * 0.5)) / 6 * 0.62;
-                SetPixel(data, at, 118 * steps, 146 * steps, 226 * steps, 255);
+                data.SetPixel(at, 118 * steps, 146 * steps, 226 * steps, 255);
                 at += 4;
             }
         }

@@ -68,7 +68,7 @@ public static class Clipboard
         Rows<string> lines = Js.Split(words, "\n");
         for (int i = 0; i < lines.Count; i++)
         {
-            string line = NetPage.Trim(lines[i]);
+            string line = Js.Trim(lines[i]);
             if (line != "" && !NetPage.Fits(s_address, line) && !NetPage.Fits(s_path, line) && !names.Has(NetPage.Normal(line)))
             {
                 return false;
@@ -97,7 +97,7 @@ public static class Clipboard
         string name = Account.OneLine(NetPage.WellFormed(file.Name), FileNameLength);
         if (name == "")
         {
-            name = "image." + NetPage.From(file.Type, "image/".Length);
+            name = "image." + Js.From(file.Type, "image/".Length);
         }
 
         return new PastedPicture(null, file, name, files.Count > 1);

@@ -53,9 +53,9 @@ public static partial class Tiles
         }
     }
 
-    public static string NormalizeTerrainDirection(string value) => s_directions.Get(Own.Lower(value)) ?? "None";
+    public static string NormalizeTerrainDirection(string value) => s_directions.Get(Js.Lower(Js.Trim(value))) ?? "None";
 
-    public static string NormalizeTerrainRole(string value) => s_roles.Get(Own.Lower(value)) ?? "Base";
+    public static string NormalizeTerrainRole(string value) => s_roles.Get(Js.Lower(Js.Trim(value))) ?? "Base";
 
     public static Rows<Terrain> NormalizeTerrainDefinitions(object? terrains)
     {
@@ -214,7 +214,7 @@ public static partial class Tiles
             return entry.Terrain.Priority > neighbor.Terrain.Priority;
         }
 
-        return Own.Before(own, neighbor.Terrain.Key);
+        return Js.Before(own, neighbor.Terrain.Key);
     }
 
     /// <summary>A number of each cell, always the same: painting again must not move every tuft of grass.</summary>
@@ -275,7 +275,7 @@ public static partial class Tiles
                 continue;
             }
 
-            string neighborKey = Own.At(grid, (ny * width) + nx) ?? "";
+            string neighborKey = grid[Js.Place((ny * width) + nx)] ?? "";
             if (!BlendsToward(index, entry, neighborKey))
             {
                 continue;
@@ -291,7 +291,7 @@ public static partial class Tiles
         for (int i = 0; i < keys.Count; i++)
         {
             double votes = againstVotes.Get(keys[i]) ?? 0;
-            if (votes > bestVotes || (votes == bestVotes && Own.Before(keys[i], dominantAgainst)))
+            if (votes > bestVotes || (votes == bestVotes && Js.Before(keys[i], dominantAgainst)))
             {
                 bestVotes = votes;
                 dominantAgainst = keys[i];
@@ -313,7 +313,7 @@ public static partial class Tiles
             return null;
         }
 
-        string terrainKey = Own.At(grid, (y * width) + x) ?? "";
+        string terrainKey = grid[Js.Place((y * width) + x)] ?? "";
         TerrainEntry? entry = terrainKey == "" ? null : index.Get(terrainKey);
         if (entry == null)
         {

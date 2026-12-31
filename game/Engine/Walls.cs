@@ -14,7 +14,7 @@ public sealed class WallKey
 /// walls too is a mask, of which 47 look different: the frames. A wall is a piece
 /// whose key is "wall:its style:its frame".
 /// </summary>
-public static partial class Walls
+public static class Walls
 {
     public const string DefinitionPrefix = "wall:";
     public const int FrameCount = 47;
@@ -105,10 +105,10 @@ public static partial class Walls
             return known;
         }
 
-        int separator = Own.LastColon(value);
-        string wallSetKey = Own.Slice(value, DefinitionPrefix.Length, separator);
-        string rawFrame = Own.After(value, separator);
-        if (!IsValidWallSetKey(wallSetKey) || !Own.IsDigits(rawFrame))
+        int separator = Js.LastOf(value, ":");
+        string wallSetKey = Js.Slice(value, DefinitionPrefix.Length, separator);
+        string rawFrame = Js.From(value, separator + 1);
+        if (!IsValidWallSetKey(wallSetKey) || !Js.IsDigits(rawFrame))
         {
             return null;
         }
@@ -133,7 +133,7 @@ public static partial class Walls
 
     public static bool IsValidWallSetKey(string? value)
     {
-        return value != null && Js.IsString(value) && value.Length > 0 && value.Length <= 64 && Own.IsPlainWord(value);
+        return value != null && Js.IsString(value) && value.Length > 0 && value.Length <= 64 && Js.IsPlainWord(value);
     }
 
     /// <summary>getWallNeighborMask.</summary>

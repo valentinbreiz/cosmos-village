@@ -38,7 +38,7 @@ public sealed class SkyTrial
 /// nobody decides it, no message says it, and all the members stand under the
 /// same sky. A clock that is wrong is put right by the server's (SetClock).
 /// </summary>
-public static partial class Sky
+public static class Sky
 {
     /// <summary>How long a day of the village lasts (ms). Not a part of ours: no hour of ours is always its night.</summary>
     public const double DayMs = 6000000;
@@ -87,7 +87,7 @@ public static partial class Sky
     public static void SetClock(double server, double? page = null)
     {
         double here = page ?? Js.Date();
-        if (IsFinite(server))
+        if (Js.IsFinite(server))
         {
             s_ahead = Math.Abs(server - here) > 2000 ? server - here : 0;
         }

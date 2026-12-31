@@ -35,8 +35,6 @@ public static class LoginPage
         [Name("error")] public object? Error;
     }
 
-    [Template("document.getElementById({id})")] private static extern T ById<T>(string id);
-    [Template("{element}.addEventListener({type}, {then})")] private static extern void Listen(object element, string type, Action<Dom.Event> then);
     [Template("new FormData({form}).get({name})")] private static extern object? Typed(object form, string name);
     [Template("{form}.dispatchEvent(new Event(\"reset\"))")] private static extern void StartOver(object form);
     [Template("location.replace({address})")] private static extern void GoTo(string address);
@@ -65,13 +63,13 @@ public static class LoginPage
     /// <summary>Signs in with what is typed. What went wrong, or "" once the session is kept.</summary>
     private static async Task<string> Enter()
     {
-        string? user = Account.AccountNamed(ById<Dom.HTMLInputElement>("username").value);
+        string? user = Account.AccountNamed(Elements.ById<Dom.HTMLInputElement>("username").value);
         if (user == null)
         {
             return Entry.Other;
         }
 
-        object? altcha = Typed(ById<object>("form"), "altcha");
+        object? altcha = Typed(Elements.ById<object>("form"), "altcha");
         if (altcha == null || !Js.Truthy(altcha))
         {
             return Unproved;
@@ -80,14 +78,14 @@ public static class LoginPage
         string wrong = await Disproved(altcha);
         if (wrong == "")
         {
-            wrong = await Entry.SignInAs(user, ById<Dom.HTMLInputElement>("password").value, Unkept);
+            wrong = await Entry.SignInAs(user, Elements.ById<Dom.HTMLInputElement>("password").value, Unkept);
         }
 
         // One try per solved challenge, as on /join: the widget starts over at
         // its form's reset event, and what is typed stays
         if (wrong != "")
         {
-            StartOver(ById<object>("form"));
+            StartOver(Elements.ById<object>("form"));
         }
 
         return wrong;
@@ -115,28 +113,28 @@ public static class LoginPage
     /// <summary>To be called once the page is read: the scripts of login.html are at its end.</summary>
     public static void Start()
     {
-        Listen(ById<object>("username"), "input", (e) =>
+        Events.Listen(Elements.ById<object>("username"), "input", (e) =>
         {
-            string? user = Account.AccountNamed(ById<Dom.HTMLInputElement>("username").value);
-            ById<Dom.HTMLElement>("mxid").textContent = user == null ? "" : "@" + user + ":" + Account.Server;
+            string? user = Account.AccountNamed(Elements.ById<Dom.HTMLInputElement>("username").value);
+            Elements.ById<Dom.HTMLElement>("mxid").textContent = user == null ? "" : "@" + user + ":" + Account.Server;
         });
-        Listen(ById<object>("form"), "submit", (e) =>
+        Events.Listen(Elements.ById<object>("form"), "submit", (e) =>
         {
             e.preventDefault();
-            Dom.HTMLButtonElement submit = ById<Dom.HTMLButtonElement>("submit");
+            Dom.HTMLButtonElement submit = Elements.ById<Dom.HTMLButtonElement>("submit");
             if (!submit.disabled)
             {
-                NetPage.Loose(Press(submit, "Signing in…", ById<Dom.HTMLElement>("msg"), Enter));
+                NetPage.Loose(Press(submit, "Signing in…", Elements.ById<Dom.HTMLElement>("msg"), Enter));
             }
         });
-        Listen(ById<object>("sign-out"), "click", (e) =>
+        Events.Listen(Elements.ById<object>("sign-out"), "click", (e) =>
         {
-            NetPage.Loose(Press(ById<Dom.HTMLButtonElement>("sign-out"), "Signing out…", ById<Dom.HTMLElement>("sign-out-msg"), Entry.Leave));
+            NetPage.Loose(Press(Elements.ById<Dom.HTMLButtonElement>("sign-out"), "Signing out…", Elements.ById<Dom.HTMLElement>("sign-out-msg"), Entry.Leave));
         });
 
         Session? signedIn = Account.OwnSession();
-        ById<Dom.HTMLElement>("signed-in-as").textContent = signedIn == null ? "" : signedIn.UserId;
-        ById<Dom.HTMLElement>("signed-in").hidden = signedIn == null;
-        ById<Dom.HTMLElement>("form").hidden = signedIn != null;
+        Elements.ById<Dom.HTMLElement>("signed-in-as").textContent = signedIn == null ? "" : signedIn.UserId;
+        Elements.ById<Dom.HTMLElement>("signed-in").hidden = signedIn == null;
+        Elements.ById<Dom.HTMLElement>("form").hidden = signedIn != null;
     }
 }

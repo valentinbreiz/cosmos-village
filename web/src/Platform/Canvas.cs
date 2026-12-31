@@ -1,3 +1,4 @@
+using System;
 using Transpose;
 
 namespace Village;
@@ -18,6 +19,11 @@ public class Photo : Picture
     [Template("new Image()")] public extern Photo();
     [Name("naturalWidth")] public extern double NaturalWidth { get; }
     [Name("naturalHeight")] public extern double NaturalHeight { get; }
+    [Template("({this}.onload = {then})")] public extern void WhenLoaded(Action then);
+    [Template("({this}.onerror = {then})")] public extern void WhenLost(Action then);
+    /// <summary>Whoever has the picture is not told where it is asked from.</summary>
+    [Template("({this}.referrerPolicy = \"no-referrer\")")] public extern void AskUnnamed();
+    [Template("({this}.src = {source})")] public extern void Load(string source);
 }
 
 /// <summary>A canvas, on the page or off it: HTMLCanvasElement.</summary>
@@ -29,9 +35,14 @@ public sealed class Surface : Picture
     [Name("height")] public new extern double Height { get; set; }
     /// <summary>What one draws on it with. The same one each time.</summary>
     [Template("{this}.getContext(\"2d\")")] public extern Canvas Pen();
-    /// <summary>A new one, off the page.</summary>
+    /// <summary>A new one, as an element of the page.</summary>
     [Template("Object.assign(document.createElement(\"canvas\"), { width: {width}, height: {height} })")]
     public static extern Surface Make(double width, double height);
+    /// <summary>Whether there are canvases off the page here.</summary>
+    [Template("(typeof OffscreenCanvas !== \"undefined\")")] public static extern bool HasOffscreen();
+    /// <summary>A new one, off the page, by the way that costs least where there is one. Its sizes are read twice: give it plain values.</summary>
+    [Template("(typeof OffscreenCanvas !== \"undefined\" ? new OffscreenCanvas({width}, {height}) : Object.assign(document.createElement(\"canvas\"), { width: {width}, height: {height} }))")]
+    public static extern Surface Offscreen(double width, double height);
 }
 
 /// <summary>The width of a text: TextMetrics.</summary>

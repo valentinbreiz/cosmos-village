@@ -69,7 +69,7 @@ public static class Links
         int end = address.Length;
         for (; end > 0; end--)
         {
-            string last = NetPage.LetterAt(address, end - 1);
+            string last = Js.LetterAt(address, end - 1);
             string? opens = s_pairs.Get(last);
             if (opens != null)
             {
@@ -82,13 +82,13 @@ public static class Links
 
                 seen.Set(last, closed - 1);
             }
-            else if (!NetPage.Holds(After, last))
+            else if (!Js.Holds(After, last))
             {
                 break;
             }
         }
 
-        return NetPage.Slice(address, 0, end);
+        return Js.Slice(address, 0, end);
     }
 
     /// <summary>Where an address leads, in full, or null for one that is not to be clicked.</summary>
@@ -154,18 +154,18 @@ public static class Links
 
             if (link.At > from)
             {
-                list.Add(new LinePiece { Text = NetPage.Slice(text, from, link.At) });
+                list.Add(new LinePiece { Text = Js.Slice(text, from, link.At) });
             }
 
             from = Math.Min(link.End, text.Length);
-            Rows<string> letters = Js.Letters(NetPage.Slice(text, link.At, from));
+            Rows<string> letters = Js.Letters(Js.Slice(text, link.At, from));
             string label = letters.Count <= LabelLength ? letters.Join("") : letters.Slice(0, LabelLength - 1).Join("") + "…";
             list.Add(new LinePiece { Text = label, Href = link.Href });
         }
 
         if (from < text.Length)
         {
-            list.Add(new LinePiece { Text = NetPage.From(text, from) });
+            list.Add(new LinePiece { Text = Js.From(text, from) });
         }
 
         return list;

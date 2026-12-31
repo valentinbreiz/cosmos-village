@@ -70,17 +70,38 @@ internal sealed unsafe class Plate
         Height = height;
         _across = (float)Cells / width;
         _down = (float)Cells / height;
-        Texture = Sdl.SDL_CreateTexture(artist.Renderer, Sdl.Rgba, isTarget ? Sdl.AccessTarget : Sdl.AccessStatic, width, height);
+        Texture = Made(isTarget);
+        if (Texture == 0)
+        {
+            artist.MakeRoom();
+            Texture = Made(isTarget);
+        }
+
         Sdl.Check(Texture != 0, "a texture");
         artist.TexturesMade++;
         artist.TextureBytes += (long)width * height * 4;
     }
+
+    private nint Made(bool isTarget) => Sdl.SDL_CreateTexture(_artist.Renderer, Sdl.Rgba, isTarget ? Sdl.AccessTarget : Sdl.AccessStatic, Width, Height);
 
     public void Destroy()
     {
         Sdl.SDL_DestroyTexture(Texture);
         Texture = 0;
         _artist.TextureBytes -= (long)Width * Height * 4;
+        // The next one draws as much, most likely
+        if (Vertices.Length > _artist.SpareVertices.Length)
+        {
+            _artist.SpareVertices = Vertices;
+        }
+
+        if (Indices.Length > _artist.SpareIndices.Length)
+        {
+            _artist.SpareIndices = Indices;
+        }
+
+        Vertices = Array.Empty<Sdl.Vertex>();
+        Indices = Array.Empty<int>();
     }
 
     /// <summary>`isUnseen`: no drawing that waits or that the GPU has reads that place, there is nothing to wait for.</summary>
@@ -242,6 +263,16 @@ internal sealed unsafe class Plate
         firstIndex = _indexCount;
         _vertexCount += vertices;
         _indexCount += indices;
+        if (Vertices.Length == 0)
+        {
+            (Vertices, _artist.SpareVertices) = (_artist.SpareVertices, Vertices);
+        }
+
+        if (Indices.Length == 0)
+        {
+            (Indices, _artist.SpareIndices) = (_artist.SpareIndices, Indices);
+        }
+
         if (_vertexCount > Vertices.Length)
         {
             Array.Resize(ref Vertices, Math.Max(_vertexCount, Math.Max(64, Vertices.Length * 2)));

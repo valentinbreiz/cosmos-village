@@ -48,8 +48,8 @@ internal sealed class AccountPanel
     public void Open()
     {
         IsOpen = true;
-        _isWrong = _together.State == Together.Refused;
-        _note = _isWrong ? Words(Together.Refused) : "";
+        _isWrong = _together.State == LiveStates.Refused;
+        _note = _isWrong ? Words(LiveStates.Refused) : "";
         _choice = 0;
         (_row, _column, _page, _isLarge) = (1, 0, 0, false);
     }
@@ -236,7 +236,7 @@ internal sealed class AccountPanel
 
     // --- of a member ---
 
-    private string[] Choices() => _together.State is Together.Elsewhere or Together.Unreachable ? new[] { "Stay", "Try again", "Sign out" } : new[] { "Stay", "Sign out" };
+    private string[] Choices() => _together.State is LiveStates.Elsewhere or Together.Unreachable ? new[] { "Stay", "Try again", "Sign out" } : new[] { "Stay", "Sign out" };
 
     private void Choose(Controls.Pressed pressed)
     {
@@ -457,10 +457,10 @@ internal sealed class AccountPanel
     /// <summary>What to say of the connection: "" when there is nothing wrong with it.</summary>
     public static string Words(string state) => state switch
     {
-        Together.Asking or Together.Connecting => "Joining the others...",
-        Together.Offline => "The connection was lost: trying again...",
-        Together.Elsewhere => "The village is open somewhere else.",
-        Together.Refused => "Your session is over: sign in again.",
+        Together.Asking or LiveStates.Connecting => "Joining the others...",
+        LiveStates.Offline => "The connection was lost: trying again...",
+        LiveStates.Elsewhere => "The village is open somewhere else.",
+        LiveStates.Refused => "Your session is over: sign in again.",
         Together.Unreachable => "The chat's server does not answer.",
         _ => "",
     };

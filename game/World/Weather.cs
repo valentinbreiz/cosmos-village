@@ -25,7 +25,7 @@ public static partial class Weather
     /// <summary>The side of a sheet of rain, repeated over the window.</summary>
     private const double Side = 128;
 
-    private static readonly WorldQuery s_still = WorldPage.LessMovement();
+    private static readonly WorldQuery s_still = EnginePage.LessMovement();
     /// <summary>What is drawn once and kept, and the sheets that serve again at each picture, by name.</summary>
     private static readonly Table<string, WorldSheet> s_sheets = new Table<string, WorldSheet>();
     /// <summary>Whether the last map drawn is under the sky.</summary>
@@ -329,7 +329,7 @@ public static partial class Weather
 
             if (over.Dark > 0.004 || over.Flash != 0)
             {
-                DrawLight(ctx, map, window, lamps ?? NoLamps(), people, over.Light, over.Dark, over.Flash, now);
+                DrawLight(ctx, map, window, lamps ?? Js.Nothing(), people, over.Light, over.Dark, over.Flash, now);
             }
 
             DrawCarried(ctx, window, over, now);
@@ -349,7 +349,7 @@ public static partial class Weather
         }
         else if (map.Light != null)
         {
-            DrawLight(ctx, map, new View(px, cameraX, cameraY, width, height), lamps ?? NoLamps(), people, map.Light, 1, 0, now);
+            DrawLight(ctx, map, new View(px, cameraX, cameraY, width, height), lamps ?? Js.Nothing(), people, map.Light, 1, 0, now);
         }
 
         s_lived.Clear();

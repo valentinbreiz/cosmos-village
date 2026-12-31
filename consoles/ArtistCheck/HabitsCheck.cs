@@ -115,8 +115,8 @@ internal static class HabitsCheck
     {
         bool isLost = false, hasCome = false;
         Photo photo = new Photo();
-        photo.OnError = () => isLost = true;
-        photo.OnLoad = () => hasCome = true;
+        photo.WhenLost(() => isLost = true);
+        photo.WhenLoaded(() => hasCome = true);
         artist.Develop(photo, new byte[] { 1, 2, 3 });
         Expect(isLost && !hasCome, "a damaged picture is lost, and says so");
         string file = Path.Combine(Window.Root, "ArtistCheck/out/pngs/rgb.png");

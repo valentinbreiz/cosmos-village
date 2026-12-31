@@ -314,7 +314,7 @@ public sealed partial class Engine
             ShowTerrain(map, tileset, rollback, ground, byPosition, keys[i], Js.As<Spot>(affected.Get(keys[i])));
         }
 
-        _staticLayer = null;
+        DropGround();
         Draw();
         return rollback.Token;
     }
@@ -464,7 +464,7 @@ public sealed partial class Engine
         }
 
         _build.OptimisticRollback = null;
-        _staticLayer = null;
+        DropGround();
     }
 
     // --- the pointer ---
@@ -473,7 +473,12 @@ public sealed partial class Engine
     {
         Bounds rect = EnginePage.BoundsOf(_canvas);
         double px = TilePixelSize();
-        double x = (pointer.ClientX - rect.Left + _renderCameraX) / px, y = (pointer.ClientY - rect.Top + _renderCameraY) / px;
+        HoverOver((pointer.ClientX - rect.Left + _renderCameraX) / px, (pointer.ClientY - rect.Top + _renderCameraY) / px);
+    }
+
+    /// <summary>One points there, in tiles.</summary>
+    private void HoverOver(double x, double y)
+    {
         Spot at = Bases.HeldAt(_build, IsStrokeBuildTool(_build.Tool), x, y)
             ?? Houses.HousePlace(Js.As<Map>(GetCurrentMap()), _build.Definition, Math.Floor(x), Math.Floor(y));
         _build.HoverX = at.X;
@@ -694,40 +699,52 @@ public sealed partial class Engine
             }
         }
 
-        Rows<Piece> decorations = map.Decorations == null
-            ? new Rows<Piece>()
-            : map.Decorations.Copy().Sort((a, b) => GetDecorationDepth(b, map) - GetDecorationDepth(a, map));
-        for (int i = 0; i < decorations.Count; i++)
+        return Foremost(map.Decorations, item => IsOnBaseOf(item, tileX, tileY), item => GetDecorationDepth(item, map))
+            ?? Foremost(map.Decorations, item => IsOnPictureOf(map, item, tileX, tileY), item => GetDecorationDepth(item, map))
+            ?? Foremost(map.GroundTiles, item => RectContains(item, tileX, tileY), item => item.ZIndex);
+    }
+
+    /// <summary>
+    /// Of those it is about, the one in front of the others, the first of them where two are as far. The JavaScript puts
+    /// all of them in order first: here at each picture, and a 3DS shows half as many for it.
+    /// </summary>
+    private static Piece? Foremost(Rows<Piece>? pieces, Func<Piece, bool> isIt, Func<Piece, double> depthOf)
+    {
+        Piece? best = null;
+        double most = 0;
+        for (int i = 0; pieces != null && i < pieces.Count; i++)
         {
-            Rows<Box> boxes = Bases.BasesOf(decorations[i]);
-            for (int n = 0; n < boxes.Count; n++)
+            if (isIt(pieces[i]))
             {
-                if (RectContains(boxes[n], tileX, tileY))
+                double depth = depthOf(pieces[i]);
+                if (best == null || depth > most)
                 {
-                    return decorations[i];
+                    best = pieces[i];
+                    most = depth;
                 }
             }
         }
 
-        for (int i = 0; i < decorations.Count; i++)
+        return best;
+    }
+
+    private static bool IsOnBaseOf(Piece item, double x, double y)
+    {
+        Rows<Box> boxes = Bases.BasesOf(item);
+        for (int i = 0; i < boxes.Count; i++)
         {
-            Piece item = decorations[i];
-            Sprite? sprite = ResolveSprite(map, item.DefinitionKey);
-            if (RectContains(sprite != null ? GetDecorationSpriteBounds(item, sprite, map) : item, tileX, tileY))
+            if (RectContains(boxes[i], x, y))
             {
-                return item;
+                return true;
             }
         }
 
-        Rows<Piece> ground = map.GroundTiles == null ? new Rows<Piece>() : map.GroundTiles.Copy().Sort((a, b) => b.ZIndex - a.ZIndex);
-        for (int i = 0; i < ground.Count; i++)
-        {
-            if (RectContains(ground[i], tileX, tileY))
-            {
-                return ground[i];
-            }
-        }
+        return false;
+    }
 
-        return null;
+    private bool IsOnPictureOf(Map map, Piece item, double x, double y)
+    {
+        Sprite? sprite = ResolveSprite(map, item.DefinitionKey);
+        return RectContains(sprite != null ? GetDecorationSpriteBounds(item, sprite, map) : item, x, y);
     }
 }

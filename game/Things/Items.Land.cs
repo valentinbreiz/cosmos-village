@@ -349,7 +349,7 @@ public static partial class Items
             return;
         }
 
-        s_flights.Add(new Flight(said.Map, said.Id, said.Key, said.From, said.To, at, said.Ms, HighOf(said.High, Ball)));
+        s_flights.Add(new Flight(said.Map, said.Id, said.Key, said.From, said.To, at, said.Ms, Js.Default(said.High, Ball)));
     }
 
     private static bool ArePlaces(Rows<double>? at) => Js.IsArray(at) && at.All(value => Bases.IsPlace(value));

@@ -18,7 +18,7 @@ public sealed partial class Engine
         double size = Items.SizeOf(userId);
         double centerY = ((y + 0.35 + (0.36 * (1 - size))) * px) - _renderCameraY;
         double radius = 0.36 * px * size;
-        string accent = DrawJs.Or(accentColor, PlainAccent), ring = isLocalPlayer ? "#ffffff" : accent;
+        string accent = Js.Or(accentColor, PlainAccent), ring = isLocalPlayer ? "#ffffff" : accent;
         Texture? texture = Js.Truthy(avatarUrl) ? LoadTexture(avatarUrl) : null;
         if (Ghosts.DrawHaunted(ctx, userId, texture, x, centerX, centerY, px * size))
         {
@@ -223,7 +223,7 @@ public sealed partial class Engine
 
     private static Rows<string> WrapBubbleText(Canvas ctx, string text, double maxWidth)
     {
-        Rows<string> words = DrawJs.Words(text);
+        Rows<string> words = Js.Words(text);
         Rows<string> lines = new Rows<string>();
         string current = "";
 

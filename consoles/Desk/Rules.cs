@@ -3,7 +3,7 @@ using System.IO;
 
 namespace Village;
 
-/// <summary>The rules of names, tokens and addresses, that Platform/Net/NetOwn.cs has without the regular expressions of the page: FILE of tests/rules.mjs says what the site's give.</summary>
+/// <summary>The rules of names, tokens and addresses, that Platform/Net/AccountRules.cs has without the regular expressions of the page: FILE of tests/rules.mjs says what the site's give.</summary>
 internal static class Rules
 {
     public static int Run(string file)

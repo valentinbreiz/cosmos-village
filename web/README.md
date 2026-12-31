@@ -4,13 +4,16 @@ The whole client of the web village (`host.js`, `engine/`, every module, `login.
 JavaScript by Transpose: the game itself is in `../game`, shared with the consoles, and here is what only a page has. No WebAssembly. A port of `CosmosVps` at the commit in `reference/COMMIT`: what changed on the
 site since is not here.
 
-- `src/`: the C# of the page, and `Village.csproj`, which takes `../game` with it. `dist/`: the built page. `reference/dist/`: the page of the site, which everything is compared with.
+- `src/`: the C# of the page, and `Village.csproj`, which takes `../game` with it. `Platform/` is the browser for the game, under the names
+  the consoles have too; `Browser/` what only a page asks of it (`Elements`, `Events`, `Media`, `Screen`): no other file declares one of
+  those. `Page/` has the views of the game's parts that are HTML, `PagePanels` (a canvas for those the game draws itself), the chat and `Host`, which puts them together. `dist/`: the built page. `reference/dist/`: the page of the site, which everything is compared with.
 - `PORTING.md`: the rules it was ported by, and what costs time in the JavaScript Transpose writes.
-- `work/<part>/tests/`: the tests of each part. `work/*/src` are the copies the parts were written in: old, do not edit.
+- `tests/<part>/`: the tests of each part, each against the JavaScript of the site. `check.sh` builds and runs all those in Node.
 
 ## Build
 
-    ./build.sh src out.js && ./pack.sh out.js dist
+    ./check.sh                                 # out.js, then the reel and every test in Node: under a minute
+    ./pack.sh out.js dist
     node bench/look.mjs dist look.png          # a guest, in a browser without a window
 
 `dist/` holds the pictures of LimeZu: not to be published by itself.
@@ -24,13 +27,15 @@ A new version, from a worktree of its `origin/main`, once `src` and `../game` ar
     ./build.sh src out.js && ./site.sh out.js WORKTREE/caddy/village-v2
 
 Tried in the lab of the site (real Synapse, `live.py` and Caddy), a member on each page: they meet, talk, claim, build, paint, furnish, pick up.
-`work/page/tests/member.test.mjs` can show a few different canvases around "closed 5": so does the JavaScript against itself.
+The bag and build mode are the game's own since: on a canvas, and compared with the site's by what they say and do (`tests/shown.mjs`), not by how they look.
+`tests/page/member.test.mjs` can show a few different canvases around "closed 5": so does the JavaScript against itself.
 
 ## Compare with the JavaScript
 
-    BUNDLE=$PWD/out.js node work/world/tests/sky.test.mjs                               # one part, in Node
-    JS=$PWD/reference/dist CS=$PWD/dist node work/page/tests/guest.test.mjs             # the page, as a guest
-    CS=$PWD/dist node work/page/tests/member.test.mjs                                   # as a member, invented servers
+    BUNDLE=$PWD/out.js node tests/world/sky.test.mjs                                    # one part, in Node
+    node tests/mutants.mjs                                                              # can they fail? 251 small changes, one at a time
+    node tests/page/guest.test.mjs                                                      # the page (dist), as a guest
+    node tests/page/member.test.mjs                                                     # as a member, invented servers: 6 minutes
     node tests/login.browser.mjs reference/dist dist                                    # login.html
     node bench/pixels.mjs reference/dist dist                                           # 320 pictures of 8 scenes
     node bench/bench.mjs js=reference/dist cs=dist                                      # times, Chromium (SLOW=6)
@@ -40,5 +45,5 @@ Tried in the lab of the site (real Synapse, `live.py` and Caddy), a member on ea
 ## Not done
 
 - Never tried with the real YouTube player, nor by a member signed in on the site itself.
-- On a console: `../consoles/README.md`. The Switch, the Vita and the 3DS run `../game` (in emulators), not yet what is in `src/`.
+- On a console: `../consoles/README.md`. The Switch, the Vita and the 3DS run `../game` (in emulators), with the bag and build mode alone of what one does (`../README.md`).
 - The bundle carries the library of Transpose, unminified.

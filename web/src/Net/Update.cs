@@ -69,7 +69,7 @@ public static class Update
             try
             {
                 HttpAnswer answer = await asked;
-                name = NetPage.Trim(answer.Ok ? await answer.Text() : "");
+                name = Js.Trim(answer.Ok ? await answer.Text() : "");
             }
             catch
             {

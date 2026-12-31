@@ -36,7 +36,7 @@ public static class Music
     /// <summary>The id of the video somebody pasted the address of, with or without its https://, or null.</summary>
     public static string? TrackOf(object? text)
     {
-        string words = text == null ? "" : PlacesPage.Trim(Js.TextOf(text));
+        string words = text == null ? "" : Js.Trim(Js.TextOf(text));
         if (words == "")
         {
             return null;
@@ -67,7 +67,7 @@ public static class Music
     /// <summary>The address of the player for a video, `into` milliseconds after it began. It takes whole seconds, and about one to load.</summary>
     public static string PlayerFor(string id, double into, string origin)
     {
-        return Site + "/embed/" + id + "?autoplay=1&playsinline=1&rel=0&controls=0&disablekb=1&enablejsapi=1&origin=" + PlacesPage.Encode(origin)
+        return Site + "/embed/" + id + "?autoplay=1&playsinline=1&rel=0&controls=0&disablekb=1&enablejsapi=1&origin=" + NetPage.Encoded(origin)
             + (into >= 1000 ? "&start=" + Js.Text(Math.Floor(into / 1000) + 1) : "");
     }
 

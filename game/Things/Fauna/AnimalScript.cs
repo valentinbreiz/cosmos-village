@@ -75,8 +75,3 @@ public sealed class AnimalPen
         ctx.GlobalAlpha = _shown;
     }
 }
-
-/// <summary>What the animals need of JavaScript that Js has not.</summary>
-internal static partial class Raw
-{
-}

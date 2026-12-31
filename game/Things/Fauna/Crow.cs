@@ -83,7 +83,7 @@ internal sealed class Crow : AnimalScript
     private static double LongOf(AnimalState life)
     {
         Rows<double> from = life.From, to = life.To;
-        return Raw.Hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+        return Js.Hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
     }
 
     private static void Flies(AnimalSeen state, Animal one, AnimalState life)
@@ -112,7 +112,7 @@ internal sealed class Crow : AnimalScript
         double was = Aside(one, life, turn - 1, last), goes = Aside(one, life, turn, last) - was;
         double hops = Math.Abs(goes) / Hop, done = (time - (turn * Looks)) / HopTakes;
         state.Way = goes != 0 ? goes < 0 ? "left" : "right" : s_looks[Js.Int(Math.Floor(Sky.Chance((n * 100) + turn, one.Seed + 4) * 6))];
-        state.X += was + (Raw.Sign(goes) * Hop * Math.Min(hops, done));
+        state.X += was + (Js.Sign(goes) * Hop * Math.Min(hops, done));
         if (done < hops)
         {
             state.High += 0.15 * Math.Sin(Math.PI * (done % 1));
@@ -149,7 +149,7 @@ internal sealed class Crow : AnimalScript
         if (was != null && was.Key != key)
         {
             off = now - was.Now < 400 ? new Off(was.X - state.X, was.Y - state.Y, was.Body - body, now) : null;
-            if (off != null && Raw.Hypot(off.X, off.Y, off.High) > 8)
+            if (off != null && Js.Hypot(off.X, off.Y, off.High) > 8)
             {
                 off = null;
             }

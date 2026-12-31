@@ -52,7 +52,7 @@ public static partial class Tiles
             {
                 if (existing.Loaded || existing.Failed)
                 {
-                    Own.Soon(onLoaded);
+                    Js.Soon(onLoaded);
                 }
                 else
                 {
@@ -71,13 +71,13 @@ public static partial class Tiles
             PendingOf(texture).Add(onLoaded);
         }
 
-        Own.NoReferrer(image);
-        Own.OnLoad(image, () =>
+        image.AskUnnamed();
+        image.WhenLoaded(() =>
         {
             texture.Loaded = true;
             Settle(texture);
         });
-        Own.OnError(image, () => Fail(texture));
+        image.WhenLost(() => Fail(texture));
         cache.Set(url, texture);
         Fetch(url, texture, image);
         return texture;
@@ -88,7 +88,7 @@ public static partial class Tiles
         try
         {
             string source = await Atlas.ResolveImageUrl(url);
-            Own.Load(image, source);
+            image.Load(source);
         }
         catch (Exception)
         {
@@ -136,17 +136,17 @@ public static partial class Tiles
     /// <summary>What a cell of a picture is: "empty", "solid", "door", or a word of its own, which blocks.</summary>
     public static string NormalizeCollisionState(object? value)
     {
-        if (Own.IsYes(value))
+        if (Js.IsYes(value))
         {
             return StateSolid;
         }
 
-        if (value == null || Own.IsNo(value))
+        if (value == null || Js.IsNo(value))
         {
             return StateEmpty;
         }
 
-        string normalized = Own.Lower(Js.TextOf(value));
+        string normalized = Js.Lower(Js.Trim(Js.TextOf(value)));
         if (normalized == "" || normalized == "false" || normalized == "0" || normalized == "none")
         {
             return StateEmpty;
@@ -257,7 +257,7 @@ public static partial class Tiles
 
     private static string Or(string text, string otherwise) => text != "" ? text : otherwise;
 
-    private static string StringValue(object? value) => Js.IsString(value) ? Js.As<string>(value) : Own.Said(value) ?? "";
+    private static string StringValue(object? value) => Js.IsString(value) ? Js.As<string>(value) : Js.Said(value) ?? "";
 
     private static double NumberValue(object? value, double fallback)
     {

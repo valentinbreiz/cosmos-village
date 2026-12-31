@@ -105,7 +105,7 @@ public static partial class Items
     private static Table<string, Thing> s_kinds = new Table<string, Thing>();
     private static Picture? s_picture;
     // Plain objects of the scene, read with Js.Field
-    private static object s_makes = Plain.Empty(), s_powers = Plain.Empty(), s_marks = Plain.Empty();
+    private static object s_makes = Js.Nothing(), s_powers = Js.Nothing(), s_marks = Js.Nothing();
 
     // map id -> id -> what lies there
     private static readonly Table<string, Table<string, Heap>> s_lying = new Table<string, Table<string, Heap>>();
@@ -152,9 +152,9 @@ public static partial class Items
             s_kinds.Set(kinds[i].Key, kinds[i]);
         }
 
-        s_makes = said?.Makes ?? Plain.Empty();
-        s_powers = said?.Powers ?? Plain.Empty();
-        s_marks = said?.Marks ?? Plain.Empty();
+        s_makes = said?.Makes ?? Js.Nothing();
+        s_powers = said?.Powers ?? Js.Nothing();
+        s_marks = said?.Marks ?? Js.Nothing();
     }
 
     /// <summary>The picture they are cut from, once it is there: the atlas.</summary>
@@ -165,6 +165,9 @@ public static partial class Items
 
     /// <summary>What is known of a thing, or null.</summary>
     public static Thing? KindOf(string? key) => s_kinds.Get(key) ?? null;
+
+    /// <summary>What a thing is called.</summary>
+    public static string NameOf(string key) => KindOf(key)?.Name ?? key;
 
     // --- what one feels ---
 
@@ -202,6 +205,9 @@ public static partial class Items
 
         return 1 - ((1 - Small) * Math.Max(0, part));
     }
+
+    /// <summary>Whether that hand holds the thing one sees far with, as the scene has it.</summary>
+    public static bool SeesFar(Outfit worn, ThingBook? things) => things != null && things.Far != null && worn.Hand == things.Far;
 
     /// <summary>Whether what the player holds shows more of the map.</summary>
     public static void LookFar(bool on)
@@ -272,9 +278,4 @@ public static partial class Items
 
     /// <summary>What that member has on: a copy.</summary>
     public static Outfit WornBy(string? userId) => Js.Copy(s_worn.Get(Js.TextOf(userId)));
-}
-
-/// <summary>Plain objects that the files of this folder make.</summary>
-internal static partial class Plain
-{
 }

@@ -50,9 +50,6 @@ public sealed class Speech
     /// <summary>What the browser gives that the bindings do not say as it is needed here.</summary>
     private static class Browser
     {
-        [Template("localStorage.getItem({key})")] public static extern string? Kept(string key);
-        [Template("localStorage.setItem({key}, {value})")] public static extern void Keep(string key, string value);
-        [Template("localStorage.removeItem({key})")] public static extern void Drop(string key);
         /// <summary>The class of AudioContext, or null.</summary>
         [Template("(globalThis.AudioContext ?? globalThis.webkitAudioContext)")] public static extern object? Kind();
         [Template("new ({kind})()")] public static extern Dom.AudioContext Make(object kind);
@@ -75,7 +72,7 @@ public sealed class Speech
     {
         _ask = ask;
         _change = change;
-        _wanted = Kept() != "off";
+        _wanted = KeptChoice.IsOn(ChoiceKey);
         Action wake = () => Wake();
         Browser.Listen("pointerdown", wake);
         // The end of a touch: a browser does not count its start as one
@@ -92,18 +89,6 @@ public sealed class Speech
     [Name("counts")] public readonly Tally Counts = new Tally { Asked = 0, Said = 0, Passed = 0, Failed = 0 };
     /// <summary>What every line is played into, for whoever measures it.</summary>
     [Name("out")] public Dom.GainNode? Out { get => _out; }
-
-    private static string? Kept()
-    {
-        try
-        {
-            return Browser.Kept(ChoiceKey);
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
 
     private void Changed()
     {
@@ -201,21 +186,7 @@ public sealed class Speech
     [Name("turn")] public void Turn(bool on)
     {
         _wanted = on;
-        try
-        {
-            if (on)
-            {
-                Browser.Drop(ChoiceKey);
-            }
-            else
-            {
-                Browser.Keep(ChoiceKey, "off");
-            }
-        }
-        catch (Exception)
-        {
-            // A browser that keeps nothing: the choice lasts as long as the page
-        }
+        KeptChoice.Turn(ChoiceKey, on);
 
         if (!on)
         {

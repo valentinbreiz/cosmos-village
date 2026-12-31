@@ -36,13 +36,20 @@ public sealed partial class Live
         // Said when they come, and when it changes: not at each step
         LivePerson? was = player.T == "move" ? _people.Get(id) : null;
         bool moves = player.T == "move";
-        _people.Set(id, LivePerson.Of(
-            id, met.Name, met.AvatarUrl, Js.As<double>(player.X), Js.As<double>(player.Y),
-            Js.IsInteger(player.F) ? Js.As<double>(player.F) : 0,
-            sits && seat != null ? Rows.Of(seat[0], seat[1]) : null,
-            moves ? was?.Worn ?? NetPage.Nothing<Outfit>() : Items.OnOf(player.W),
-            moves ? was?.Small ?? 0 : Until(player.Z),
-            moves ? was?.Ghost ?? false : NetPage.Same(player.G, true)));
+        _people.Set(id, new LivePerson
+        {
+            UserId = id,
+            Name = met.Name,
+            AvatarUrl = met.AvatarUrl,
+            X = Js.As<double>(player.X),
+            Y = Js.As<double>(player.Y),
+            Facing = Js.IsInteger(player.F) ? Js.As<double>(player.F) : 0,
+            BuildingId = null,
+            Seat = sits && seat != null ? Rows.Of(seat[0], seat[1]) : null,
+            Worn = moves ? was?.Worn ?? Js.Nothing<Outfit>() : Items.OnOf(player.W),
+            Small = moves ? was?.Small ?? 0 : Until(player.Z),
+            Ghost = moves ? was?.Ghost ?? false : NetPage.Same(player.G, true),
+        });
         Changed();
     }
 
@@ -132,7 +139,7 @@ public sealed partial class Live
         LiveInfo info = new LiveInfo
         {
             You = message.You,
-            Rooms = message.Rooms ?? NetPage.Nothing<object>(),
+            Rooms = message.Rooms ?? Js.Nothing(),
             Speech = Js.Truthy(message.Speech),
             Furniture = ObjectOr(message.Furniture),
             Parcels = ObjectOr(message.Parcels),

@@ -131,7 +131,7 @@ public static partial class Account
             }
 
             object? mxc = Js.As<MatrixBody?>(await response.Json())?.ContentUri;
-            return Js.IsString(mxc) && Own.PartsOf(Js.As<string>(mxc)) != null ? new Uploaded(Js.As<string>(mxc)) : new Uploaded(null, "refused");
+            return Js.IsString(mxc) && AccountRules.PartsOf(Js.As<string>(mxc)) != null ? new Uploaded(Js.As<string>(mxc)) : new Uploaded(null, "refused");
         }
         catch
         {

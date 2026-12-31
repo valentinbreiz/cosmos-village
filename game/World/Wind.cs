@@ -21,7 +21,7 @@ public sealed class Band
 /// for everyone. The gusts are of the page's clock and of the place of the
 /// plant: two members do not see the same one at the same instant.
 /// </summary>
-public static partial class Wind
+public static class Wind
 {
     /// <summary>The furthest a row goes, in pixels of the picture.</summary>
     public const double Furthest = 12;
@@ -117,7 +117,7 @@ public static partial class Wind
     private static Surface Lean(Sprite sprite, Rows<Band> parts)
     {
         double width = sprite.Sw + (2 * Beside), height = sprite.Sh;
-        Surface canvas = WorldPage.Offscreen(width, height);
+        Surface canvas = Surface.Offscreen(width, height);
         Canvas ctx = canvas.Pen();
         for (int i = 0; i < parts.Count; i++)
         {
@@ -155,6 +155,6 @@ public static partial class Wind
     public static double Shoved(double now, double x, double y)
     {
         double lean = Blow(now, x, y);
-        return Sign(lean) * Math.Min(3, Js.Round(Math.Max(0, Math.Abs(lean) - 1.1) * 1.3));
+        return Js.Sign(lean) * Math.Min(3, Js.Round(Math.Max(0, Math.Abs(lean) - 1.1) * 1.3));
     }
 }

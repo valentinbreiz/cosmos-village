@@ -35,7 +35,7 @@ internal sealed class Spider : AnimalScript
         state.Y = one.Home[1];
         // The picture cannot be cut where the wall ends: it fades before it gets
         // there, faster than it climbs, or its thread is seen over the wall
-        state.Alpha = Raw.Squared(Math.Max(0, Math.Min(1, Below(state, one) / Slips)));
+        state.Alpha = Js.Squared(Math.Max(0, Math.Min(1, Below(state, one) / Slips)));
     }
 
     public override void Over(AnimalPen pen, AnimalSeen state, Animal one, double now)

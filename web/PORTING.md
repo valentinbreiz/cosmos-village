@@ -1,38 +1,24 @@
 # The village, from JavaScript to C#
 
-Written when all the C# was in `web/src`. Since then `Engine`, `Model`, `World` and most of `People`, `Places` and `Things` are in
-`../game`, for the consoles too. The rules hold for both.
+Written when all the C# was in `web/src`, by several hands, each in a `web/work/<name>/` of its own that is gone since: its tests are in
+`web/tests/<part>`. The game itself is in `../game`, for the consoles too, and how it is put together in `../README.md`. The rules of
+Transpose below hold for both.
 
 The game of `reference/dist` (the page as it is on the site: `*.js`, `engine/*.js`) is written anew in C#, and Transpose
 translates that C# to JavaScript. No WebAssembly. The result must do **exactly** what the JavaScript does: same pictures,
-same rules, same requests, same words on the page. It is a port, not a redesign: no feature added, none dropped, no bug
-"fixed" on the way (write down in your report what looks like one).
+same rules, same requests, same words on the page. That was so of the port: a feature of the C# alone comes with a test of its own.
 
-`reference/` is read only. So are `src/`, `tests/`, `tool/`, `transpose-src/` at the root of `web/`.
-
-## Where you work
-
-`web/work/<your name>/` is yours: `src/` is a copy of the whole tree, `tests/` the test helpers.
-Write only the files you were given there, and new files of your own. Everything else of `src/` belongs to others: read it,
-call it, never change it: only your files are taken back. If a signature of the contract is wrong for you, do what works on
-your side and say it in your report (file, signature, why).
-
-    web/build.sh web/work/<you>/src web/work/<you>/out.js        # C# -> one .js, a few seconds; ERRORS=200 for more lines
-    BUNDLE=web/work/<you>/out.js node web/work/<you>/tests/x.test.mjs
-
-Nothing else is needed: no npm, no network, no browser, no dotnet command by hand. Scratch files go in your folder.
+`reference/` is read only.
 
 ## What there is
 
 - `Platform/Js.cs`, `Collections.cs`, `Canvas.cs`: the browser as C#. `Rows<T>` is an Array, `Table<K,V>` a Map, `Group<T>`
   a Set, `Notes<K,V>` a WeakMap, `Canvas` a CanvasRenderingContext2D, `Surface` a canvas, `Js.*` single expressions.
 - `Model/*.cs`: `scene.json` and the tilesets, as the plain objects JSON.parse gives, with types.
-- One file per module of the game. A file that starts with "CONTRACT for x.js" is a stub: whoever owns it writes it anew
-  and keeps its public signatures, since others call them.
-- `People/Stride.cs`, `People/Seats.cs`, `tests/stride-seats.test.mjs`: done. **Read them first**: they are the model.
+- `People/Stride.cs`, `People/Seats.cs`, `tests/stride-seats.test.mjs`: **read them first**, they are the model.
 
-Something of the browser that is missing: declare it in one of your own files, in a private or internal static class with
-[Template]/[External] as in `Js.cs`. Do not name it `Js`.
+Something of the browser that is missing: `web/src/Browser` when only a page has it, else `web/src/Platform/Js.cs` and
+`consoles/Platform/Js.cs` under one name. With [Template]/[External], once for all.
 
 ## Style
 
@@ -58,7 +44,8 @@ Split a long module into several files or partial classes when it reads better.
 - `Rows.Of(-1.0, 2.0)`, not `Rows.Of<double>(-1, 2)`: a negative int literal seen as a double costs a call.
 - undefined and null are both `null` in C#: `x == null` is loose. An object the JavaScript reads must have the same keys:
   use [ObjectLiteral] with [Name] for whatever goes to JSON, to postMessage, to another script, or comes from there.
-- A nullable number (`double?`) is a plain number or null: free.
+- A nullable number (`double?`) is a plain number or null: free. A tuple with named elements is not to be read through `?.`: its names are
+  not those of the JavaScript, and it gives undefined. Nor is a delegate field called behind one (`Find(...)?.Typed(x)`): "$nc0 is not a function".
 - Regular expressions: `new es5.RegExp(...)` of `Transpose.Core`, or a [Template] with the literal. Not System.Text.
 - Lone surrogates, `toUpperCase`, `localeCompare`, `Intl`: by [Template], to get the browser's own.
 - Default parameters: `double? now = null`, then `double at = now ?? Js.Now();`.
@@ -80,23 +67,16 @@ addresses, same limits, same order.
 
 ## Tests
 
-For each module, a `tests/<name>.test.mjs` that runs the JavaScript of the site and the C# side by side on the same
+For each module, a `tests/<part>/<name>.test.mjs` that runs the JavaScript of the site and the C# side by side on the same
 clock, dice and inputs, and compares what they give and what they draw: `same`, `sameDrawing`, `check`, `done` of
 `tests/village.mjs` (read its head). Cover each public function, each branch that draws, real data (`scene()`,
 `manifest()`), many instants (`pass(ms)`), both ends of the limits. Aim at thousands of comparisons, cheap ones.
-Make sure a test can fail: change one constant in a copy of the bundle and see it go red (say it in the report).
+Make sure a test can fail: put a change of one constant in `tests/<part>/changes.mjs`, and `node tests/mutants.mjs <part>` sees it go red.
 
-What you call from another's stub throws: put the site's own function there with `borrow(V.Bases, { IsPlace: ... })`.
 Whatever cannot run in Node (audio, video, WebSocket): fake it in the test, the same fake for both sides, and compare
 the calls made to it.
 
 A difference is a bug of the port until proven otherwise. Never loosen a comparison to get a green line.
-
-## Report, short
-
-Files written with their number of lines; the public API of each class that is not in the contract (exact signatures: the
-page is written from it); tests, how many comparisons, how many different; what is not covered; what of the JavaScript was
-left out and why; anything odd in Transpose worth knowing.
 
 ## Learnt by the first agents
 
@@ -114,11 +94,3 @@ left out and why; anything odd in Transpose worth knowing.
 - A local named `window` becomes `let window = window` and throws.
 - A Task that fails and that nobody awaits says nothing: `Transpose.toPromise(task)` brings back the browser's report.
 - Two parts must not declare a type of the same name: prefix the types of a module with its name, and look first.
-
-## Commands
-
-Write and edit files with the file tools (write_file, patch). In the terminal, short commands: `build.sh`, `pack.sh`,
-`node ...`, one or two at a time. A long script typed into the terminal has to be approved by a person who is not there.
-
-**If a command is blocked, stop there.** Do not try it again, do not reach the same result by another tool. Go on only
-with work that does not depend on it, and put in the report the exact command and what it was for.

@@ -134,13 +134,7 @@ public sealed partial class Minimap
         public Base(string id, double scale, double dense, Surface canvas) { Id = id; Scale = scale; Dense = dense; Canvas = canvas; }
     }
 
-    [Template("localStorage.getItem({key})")] private static extern string? Read(string key);
-    [Template("localStorage.setItem({key}, {value})")] private static extern void Write(string key, string value);
-    [Template("localStorage.removeItem({key})")] private static extern void Erase(string key);
     [Template("Math.max(1, devicePixelRatio || 1)")] private static extern double Density();
-    [Template("innerWidth")] private static extern double Wide();
-    [Template("requestAnimationFrame({then})")] private static extern double NextFrame(Action then);
-    [Template("cancelAnimationFrame({asked})")] private static extern void Forget(double asked);
     [Template("{image}.decode().then({then}, () => {})")] private static extern void Once(Photo image, Action then);
     [Template("{to}.dispatchEvent(new PointerEvent({type}, { pointerId: {of}.pointerId, pointerType: {of}.pointerType, isPrimary: {of}.isPrimary, clientX: {of}.clientX, clientY: {of}.clientY, bubbles: true, cancelable: true }))")]
     private static extern void Pass(object to, string type, Dom.PointerEvent of);
@@ -150,37 +144,37 @@ public sealed partial class Minimap
         _options = options;
         _faceOf = FaceOf;
         _draw = Draw;
-        _box = PanelDom.ById<Dom.HTMLElement>("village-minimap");
-        _way = PanelDom.ById<Dom.HTMLElement>("village-minimap-open");
-        _wider = PanelDom.ById<Dom.HTMLElement>("village-minimap-wider");
-        _sheet = PanelDom.ById<Dom.HTMLDialogElement>("village-atlas");
-        _room = PanelDom.ById<Dom.HTMLElement>("village-atlas-room");
-        _head = PanelDom.ById<Dom.HTMLElement>("village-atlas-head");
-        _name = PanelDom.ById<Dom.HTMLElement>("village-atlas-name");
-        _frame = PanelDom.ById<Dom.HTMLElement>("village-atlas-frame");
-        _small = new View(PanelDom.ById<Dom.HTMLElement>("village-minimap-picture"));
-        _large = new View(PanelDom.ById<Dom.HTMLElement>("village-atlas-picture"));
-        _open = Kept() != "off";
+        _box = Elements.ById<Dom.HTMLElement>("village-minimap");
+        _way = Elements.ById<Dom.HTMLElement>("village-minimap-open");
+        _wider = Elements.ById<Dom.HTMLElement>("village-minimap-wider");
+        _sheet = Elements.ById<Dom.HTMLDialogElement>("village-atlas");
+        _room = Elements.ById<Dom.HTMLElement>("village-atlas-room");
+        _head = Elements.ById<Dom.HTMLElement>("village-atlas-head");
+        _name = Elements.ById<Dom.HTMLElement>("village-atlas-name");
+        _frame = Elements.ById<Dom.HTMLElement>("village-atlas-frame");
+        _small = new View(Elements.ById<Dom.HTMLElement>("village-minimap-picture"));
+        _large = new View(Elements.ById<Dom.HTMLElement>("village-atlas-picture"));
+        _open = KeptChoice.IsOn(ChoiceKey);
         Listen();
         Draw();
     }
 
     private void Listen()
     {
-        PanelDom.Listen(_way, "click", _ => Turn(true));
-        PanelDom.Listen(PanelDom.ById<Dom.HTMLElement>("village-minimap-close"), "click", _ => Turn(false));
+        Events.Listen(_way, "click", _ => Turn(true));
+        Events.Listen(Elements.ById<Dom.HTMLElement>("village-minimap-close"), "click", _ => Turn(false));
 
         // The large one. A finger that goes on from the small one steers, as from
         // anywhere on the map: the village gets the touch where it began, and
         // takes hold of it (the engine's own pointer capture)
-        PanelDom.Listen(_wider, "pointerdown", e =>
+        Events.Listen(_wider, "pointerdown", e =>
         {
             Dom.PointerEvent pointer = Js.As<Dom.PointerEvent>(e);
             _steered = false;
             _finger = pointer.pointerType == "mouse" ? null : pointer;
         });
-        PanelDom.Listen(_wider, "pointermove", e => Steer(Js.As<Dom.PointerEvent>(e)));
-        PanelDom.Listen(_wider, "click", e =>
+        Events.Listen(_wider, "pointermove", e => Steer(Js.As<Dom.PointerEvent>(e)));
+        Events.Listen(_wider, "click", e =>
         {
             // Not at the end of that. A key that presses it has no detail
             if (_steered && Js.Truthy(Js.As<Dom.UIEvent>(e).detail))
@@ -191,23 +185,23 @@ public sealed partial class Minimap
             _sheet.showModal();
             Draw();
         });
-        PanelDom.Listen(PanelDom.ById<Dom.HTMLElement>("village-atlas-close"), "click", _ => _sheet.close());
+        Events.Listen(Elements.ById<Dom.HTMLElement>("village-atlas-close"), "click", _ => _sheet.close());
         // Beside it, where the press began there too
-        PanelDom.Listen(_sheet, "mousedown", e =>
+        Events.Listen(_sheet, "mousedown", e =>
         {
             _pressed = e.target;
         });
-        PanelDom.Listen(_sheet, "click", e =>
+        Events.Listen(_sheet, "click", e =>
         {
             if (IsBeside(e.target) && IsBeside(_pressed))
             {
                 _sheet.close();
             }
         });
-        PanelDom.Listen(_sheet, "close", _ => Closed());
+        Events.Listen(_sheet, "close", _ => Closed());
         // Nobody walks meanwhile: the engine listens to the window. It still
         // hears a key let go, or the player would walk on
-        PanelDom.ListenAll(
+        Events.ListenAll(
             "keydown",
             e =>
             {
@@ -217,7 +211,7 @@ public sealed partial class Minimap
                 }
             },
             true);
-        PanelDom.ListenAll("resize", _ => Moved(), false);
+        Events.ListenAll("resize", _ => Moved(), false);
     }
 
     private void Steer(Dom.PointerEvent e)
@@ -246,39 +240,8 @@ public sealed partial class Minimap
 
         _large.Canvas.Width = _large.Canvas.Height = 0;
         _large.Base = null;
-        PanelDom.Focus(_options.Canvas);
+        Elements.Focus(_options.Canvas);
         _options.Change?.Invoke();
-    }
-
-    private static string? Kept()
-    {
-        try
-        {
-            return Read(ChoiceKey);
-        }
-        catch (Exception)
-        {
-            return null; // a browser that keeps nothing
-        }
-    }
-
-    private static void Keep(bool open)
-    {
-        try
-        {
-            if (open)
-            {
-                Erase(ChoiceKey);
-            }
-            else
-            {
-                Write(ChoiceKey, "off");
-            }
-        }
-        catch (Exception)
-        {
-            // The choice lasts as long as the page
-        }
     }
 
     /// <summary>
@@ -318,7 +281,7 @@ public sealed partial class Minimap
     /// <summary>The same picture with that many pixels to a tile, or an empty one to draw on.</summary>
     private static Surface Next(Map map, Surface? from, double to, bool smooth)
     {
-        Surface made = PanelDom.Make<Surface>("canvas");
+        Surface made = Elements.Make<Surface>("canvas");
         Canvas ctx = made.Pen();
         made.Width = Js.Round(map.Width * to);
         made.Height = Js.Round(map.Height * to);
@@ -343,7 +306,7 @@ public sealed partial class Minimap
                 return;
             }
 
-            Js.Forget(_stale.Value);
+            Js.Forget(_stale);
         }
 
         _stale = Js.Later(
@@ -367,7 +330,7 @@ public sealed partial class Minimap
         {
             Photo image = new Photo();
             _faces.Set(address, null);
-            PanelDom.Load(image, address);
+            Media.SetSource(image, address);
             Once(image, () =>
             {
                 _faces.Set(address, image);
@@ -428,7 +391,7 @@ public sealed partial class Minimap
 
     private void Draw()
     {
-        Forget(_asked);
+        Screen.ForgetFrame(_asked);
         _asked = 0;
         MinimapPlace at = _options.Where();
         Map? map = at.Map;
@@ -445,7 +408,7 @@ public sealed partial class Minimap
         {
             if (_open)
             {
-                Show(_small, map, at.Name, ScaleFor(map, Wide()), Radius);
+                Show(_small, map, at.Name, ScaleFor(map, Screen.Wide()), Radius);
             }
 
             if (_sheet.open)
@@ -470,7 +433,7 @@ public sealed partial class Minimap
     private void Turn(bool wanted)
     {
         _open = wanted;
-        Keep(_open);
+        KeptChoice.Turn(ChoiceKey, _open);
         Draw();
     }
 
@@ -480,7 +443,7 @@ public sealed partial class Minimap
     {
         if (_asked == 0)
         {
-            _asked = NextFrame(_draw);
+            _asked = Screen.NextFrame(_draw);
         }
     }
 
