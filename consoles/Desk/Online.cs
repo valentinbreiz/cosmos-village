@@ -14,11 +14,35 @@ internal sealed class Online
 {
     private readonly Game _game;
     private readonly Together _together;
+    private readonly BagStage _stage = new BagStage();
+
+    /// <summary>The bag, open or not, without a picture.</summary>
+    private sealed class BagStage : IPanelStage, IHandView
+    {
+        public Panel? Open;
+        public string TakeKey => "A";
+        public string UseKey => "A";
+        public void Show(Panel panel)
+        {
+            bool isNew = Open != panel;
+            Open = panel;
+            panel.Fit(Stage.Screen.Pen(), 396, 236, false);
+            if (isNew)
+            {
+                panel.Begin();
+            }
+        }
+
+        public void Hide(Panel panel) => Open = null;
+        public void Serve(BagKeeper bag) { }
+        public void Draw() { }
+    }
 
     private Online(string world)
     {
-        _game = new Game(Js.As<Scene>(Json.Read(File.ReadAllBytes(Path.Combine(world, "scene.json")))), false, new GameViews())
+        _game = new Game(Js.As<Scene>(Json.Read(File.ReadAllBytes(Path.Combine(world, "scene.json")))), false, new GameViews { Panels = _stage, Hand = _stage })
         {
+            Told = words => Say("told " + words),
             Arrived = () => Say(FormattableString.Invariant($"map {_game!.MapId} {_game.Here.X} {_game.Here.Y}")),
         };
         _game.Near.Redrawn = map => Say("redrawn " + map);
@@ -107,8 +131,26 @@ internal sealed class Online
                 Piece? piece = _game.Near.Furniture.PieceOf(words[1], words[2]);
                 Say(piece == null ? "piece none" : FormattableString.Invariant($"piece {piece.DefinitionKey} {piece.X} {piece.Y}"));
                 break;
+            // The bag: open or closed, a step of the stick, the button that says yes, and the one of the hand
+            case "bag": _game.Bag!.Turn(); Shown(); break;
+            case "stick": _stage.Open?.Move(int.Parse(words[1]), int.Parse(words[2])); Shown(); break;
+            case "yes": _stage.Open?.Yes(); Shown(); break;
+            case "hand": _game.Bag!.TakeOrUse(); break;
+            case "shown": Shown(); break;
             case "house": Say("house " + _game.Near.Houses.On(words[1])); break;
         }
+    }
+
+    private void Shown()
+    {
+        Panel? panel = _stage.Open;
+        string parts = "";
+        foreach (PartState part in (panel?.State ?? new Rows<PartState>()).Span)
+        {
+            parts += part.Press && !part.Key.StartsWith("room") || part.Key == "note" ? " | " + part.Words + (part.On ? "*" : "") + (part.Off ? " (off)" : "") : "";
+        }
+
+        Say(panel == null ? "bag closed" : "bag on " + panel.WordsOn + parts);
     }
 
     private static async Task Tell(string what, Task<string> asked) => Say(what + ": " + await asked);

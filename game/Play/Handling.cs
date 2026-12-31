@@ -67,6 +67,8 @@ public sealed class HandlingOptions
     public Func<LivePlace> Where = null;
     /// <summary>(map, piece): why it is not the player's to move (Refusals.Furnish), or null.</summary>
     public Func<string, Piece, string?> Kept = null;
+    /// <summary>Who takes the player up to a piece.</summary>
+    public Walker Walker = null;
     /// <summary>The live server, or null when it keeps nothing of what this player does: a guest, or no answer.</summary>
     public Func<Live?> Server = null;
     /// <summary>What they do there with what they carry, before what one does with such a piece, or null.</summary>
@@ -125,7 +127,6 @@ public sealed class Handling
     private readonly HandlingOptions _options;
     private readonly IPieceView _view;
     private readonly Engine _engine;
-    private readonly Walker _walker;
     private readonly Notice _notice;
     private readonly Table<string, Furnishing> _catalog = new Table<string, Furnishing>();
     private PieceOffer? _offer;
@@ -159,7 +160,6 @@ public sealed class Handling
         _view = view;
         _engine = options.Engine;
         _notice = new Notice(() => _hand != null, DrawBar);
-        _walker = new Walker(_engine, options.Scene.Maps, options.Where, Changed, () => Say(Refusals.Sit.Of("far")));
         Rows<Furnishing> catalog = options.Scene.BuildCatalog ?? new Rows<Furnishing>();
         for (int i = 0; i < catalog.Count; i++)
         {
@@ -382,16 +382,13 @@ public sealed class Handling
 
     // --- walking ---
 
-    /// <summary>Up to what find() gives, as long as it does: a piece, or anything with a place and a size in tiles.</summary>
-    public void Walk(string map, Func<Box?> find, double reach, Action<Box> then) => _walker.Walk(map, find, reach, then);
-
     private void WalkTo(Piece piece, string map, double reach, Action<Piece> then)
     {
-        Walk(map, () => _options.Piece(map, piece.Id), reach, there => then(Js.As<Piece>(there)));
+        _options.Walker.Walk(map, () => _options.Piece(map, piece.Id), reach, there => then(Js.As<Piece>(there)));
     }
 
     /// <summary>The player goes their own way: no longer where they clicked.</summary>
-    public void StopWalking() => _walker.Stop();
+    public void StopWalking() => _options.Walker.Stop();
 
     // --- moving, removing ---
 
@@ -520,14 +517,11 @@ public sealed class Handling
         {
             Stood();
         }
-
-        _walker.Moved();
     }
 
     /// <summary>Somebody furnished: what one was about to move or do may be gone.</summary>
     public void Furnished()
     {
-        _walker.LookAgain();
         if (_offer != null && _options.Piece(_offer.Map, _offer.Piece.Id) != _offer.Piece)
         {
             Close();
@@ -579,7 +573,7 @@ public sealed class Handling
     {
         Piece = _offer == null ? null : new PieceShown { Id = _offer.Piece.Id, Key = _offer.Piece.DefinitionKey, Use = _offer.Use, Note = _offer.Note },
         Hand = _hand?.Id,
-        Going = _walker.IsGoing,
+        Going = _options.Walker.IsGoing,
         Seat = _mine == null ? null : new SeatTaken { Id = _mine.Id, Place = _mine.Place },
         Said = _notice.IsShown ? _notice.Words : "",
     };

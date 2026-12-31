@@ -291,18 +291,34 @@
         },
         /** The next picture of the browser: what comes into sight is told then. */
         async seen() { for (let n = 0; n < 3; n++) { await new Promise((then) => real.frame(then)); await wait(5); } await quiet(); },
+        /** Where a button of the bag is, or a thing in it ("thing:" and its key): the C# has a canvas for all of it. Null when it does not show. */
+        inBag(what) {
+            const sheet = document.getElementById("village-bag-sheet"), key = what.replace("thing:", "");
+            if (document.getElementById("village-bag").hidden) return null;
+            if (!sheet) {
+                const box = document.querySelector(key === what ? "#village-bag-" + what : `#village-bag [data-thing="${key}"]`)?.getBoundingClientRect();
+                return box?.width ? [box.x + box.width / 2, box.y + box.height / 2] : null;
+            }
+            const slot = key === what ? null : ["hand", "head", "face"].find((slot) => sheet.panel.PlaceOf("on:" + slot) && cosmosVillage.scene.items.kinds.find((kind) => kind.key === key).name + ", on you" === sheet.panel.State.find((part) => part.key === "on:" + slot).words);
+            const at = sheet.panel.PlaceOf(slot ? "on:" + slot : what), box = sheet.getBoundingClientRect();
+            return at && [box.x + at[0], box.y + at[1]];
+        },
         state() {
-            const page = globalThis.cosmosVillage, body = document.body.cloneNode(true);
+            const page = globalThis.cosmosVillage, body = document.body.cloneNode(true), bag = document.getElementById("village-bag"), sheet = document.getElementById("village-bag-sheet");
             for (const script of body.querySelectorAll("script")) script.remove();
-            const fields = [...document.querySelectorAll("input, select, textarea, button")].map((one) => [one.id || one.className, one.value, one.disabled].join("|"));
+            // Compared by what it shows, not by what it is made of
+            body.querySelector("#village-bag")?.replaceChildren(); body.querySelector("#village-bag")?.removeAttribute("style");
+            const isHere = (one) => !bag?.contains(one);
+            const fields = [...document.querySelectorAll("input, select, textarea, button")].filter(isHere).map((one) => [one.id || one.className, one.value, one.disabled].join("|"));
             const active = document.activeElement;
-            const canvases = [...document.querySelectorAll("canvas")].map((one) => [one.id || one.className, one.width, one.height, sum(one)].join(" "));
+            const canvases = [...document.querySelectorAll("canvas")].filter(isHere).map((one) => [one.id || one.className, one.width, one.height, sum(one)].join(" "));
             const view = page ? { ...page.view, calls: page.view.calls.join() } : null;
             const media = navigator.mediaSession.metadata;
             // The word that stands for the member's token: only their storage and one header may have it
             const secret = [document.documentElement.outerHTML, JSON.stringify(view), JSON.stringify(log), location.href].some((text) => /not-a-token|ANOTHER TOKEN/.test(text));
             return {
                 secret: secret ? "THE TOKEN IS SEEN" : "",
+                bag: !bag || bag.hidden ? "" : JSON.stringify(sheet ? shownByPanel(sheet.panel) : shownByPage((id) => document.getElementById(id))),
                 media: media ? named([media.title, media.artist, media.artwork.map(({ src, sizes, type }) => [src, sizes, type].join()).join()].join("|")) : "",
                 view: JSON.stringify(sorted(view)), keys: view && Object.keys(view).join(), page: named(body.outerHTML.replace(/<canvas height="(\d+)" width="(\d+)"/g, '<canvas width="$2" height="$1"')), fields: fields.join("\n"),
                 focus: (active?.id || active?.tagName) + "", canvases: canvases.join("\n"), log: named(JSON.stringify(log.splice(0))),

@@ -24,4 +24,13 @@ export default [
     ["objects", "Walker", "if (distance <= 1)", "if (distance <= 0.75)"],
     ["objects", "Handling", "if (asked !== this._moves)", "if (false)"],
     ["objects", "Walker", "away.delete(Village.Walker.KeyOf(own.x, own.y));", ""],
+    ["sheet", "Panel", "if (!part.IsOff) {", "if (true) {"],
+    ["sheet", "Panel", "this._drags || Math.abs(y - this._downY) > Village.Panel.Slack", "true"],
+    ["sheet", "Panel", "let was = (this._from ?? ", "let was = (null ?? "],
+    ["sheet", "Panel", "this.ScrollTo(part.Y);", "this.ScrollTo(0);"],
+    ["sheet", "Panel", "this.ScrollTo(part.Y + part.Height - this.Seen);", ""],
+    ["sheet", "Panel", "this._isOpen = this._byKeys = this._drags = false;", "this._byKeys = this._drags = false;"],
+    ["sheet", "BagPanel", "\"use\" : \"hold\"", "\"lay\" : \"hold\""],
+    ["sheet", "GridBlock", "i % across", "0"],
+    ["sheet", "FlowBlock", "x > left && ", "false && "],
 ];

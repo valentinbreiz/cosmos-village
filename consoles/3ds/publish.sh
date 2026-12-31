@@ -13,13 +13,14 @@ case "$name" in Village) out="$spike/out/3ds";; Check) out="$spike/out/3ds-check
     *) echo "Village, Check or Drawings, not $name" >&2; exit 1;; esac
 sdk="$spike/kit/sdk-3ds"
 rm -rf -- "${out:?}"
-mkdir -p "$out/romfs/media" "$out/romfs/tilesets" "$out/romfs/fonts"
+mkdir -p "$out/romfs/media" "$out/romfs/tilesets" "$out/romfs/fonts" "$out/romfs/gui"
 cp "$site/scene.json" "$out/romfs/"
 cp "$site/tilesets/exterior-tileset-0.json" "$out/romfs/tilesets/"
 if [[ "$name" == Check ]]; then
     cp "$consoles/out/reel.json" "$consoles/out/reel.sums" "$out/romfs/"
 else
     cp "$consoles"/fonts/*.ttf "$out/romfs/fonts/"
+    cp "$site"/gui/*.png "$out/romfs/gui/"
     cp "${LAB:-$consoles/Wire}/roots.pem" "$out/romfs/"
     if [[ -n "${LAB:-}" ]]; then cp "$LAB/site.txt" "$out/romfs/"; fi
     if [[ "$name" == Drawings ]]; then

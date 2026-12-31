@@ -337,6 +337,25 @@ def member(game):
     line.tell({"t": "indoors", "indoors": {"5": [CY]}})
     time.sleep(0.4)
     check("nobody there", people(game) == {})
+    before_bag = game.ask("bag", "bag")
+    check("a bag with nothing in it", before_bag == "bag on Close | Close", before_bag)
+    line.tell({"t": "bag", "bag": {"apple": 3, "stick": 1}, "on": {}})
+    time.sleep(0.3)
+    game.ask("bag", "bag")
+    game.ask("bag", "bag")
+    game.ask("yes", "bag on")
+    while (asked := line.next(1)) is not None and asked["t"] != "item":
+        pass
+    check("what is in it is asked for", game.ask("shown", "bag on").startswith("bag on Eat | Close | Apple, 3 of them* | Stick | Eat"), game.seen[-1])
+    game.ask("yes", "bag on")
+    asked = line.next()
+    check("a thing is used: the question says what it is", asked == {"t": "item", "map": "2", "do": "use", "key": "apple", "n": asked and asked.get("n")} and asked["n"] > 0, asked)
+    check("   and one waits for the answer", "Eat (off)" in game.ask("shown", "bag on"), game.seen[-1])
+    line.tell({"t": "bag", "bag": {"apple": 2, "stick": 1}, "on": {}})
+    line.tell({"t": "item", "n": asked["n"]})
+    time.sleep(0.3)
+    check("   which says what is left", "Apple, 2 of them* | Stick | Eat | " in game.ask("shown", "bag on"), game.seen[-1])
+    check("it closes", game.ask("bag", "bag") == "bag closed", game.seen[-1])
     errors = [text for text in game.seen if "error" in text]
     check("no error on the way but the one asked for", len(errors) == 1 and "System.Double" in errors[0], errors[:3])
     return line

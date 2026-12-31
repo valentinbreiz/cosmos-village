@@ -89,9 +89,14 @@ function sides(title, { finger = false, guest = false, bare = false, quiet = fal
                 ...(deeds ? { Deed: (piece) => (has(piece) ? new V.PieceDeed("Feed", run) : null) } : {}),
                 ...(quiet ? {} : { Act: act, Change: changed }),
             });
+            // Game has the walker, and tells it of each step and of what moved
+            side.walker = options.Walker = new V.Walker(engine, own.maps, options.Where, () => { if (!quiet) changed(); }, () => side.objects.Say(V.Refusals.Sit.Of("far"), true));
             side.objects = new V.Handling(options, new V.PieceBox(canvas));
-            side.do = Object.fromEntries([["close", "Close"], ["drop", "Drop"], ["placeOf", "PlaceOf"], ["walk", "Walk"], ["say", "Say"], ["letGo", "LetGo"], ["put", "Put"], ["moved", "Moved"], ["changed", "Furnished"], ["again", "Again"], ["stood", "Stood"]]
+            side.do = Object.fromEntries([["close", "Close"], ["drop", "Drop"], ["placeOf", "PlaceOf"], ["say", "Say"], ["letGo", "LetGo"], ["put", "Put"], ["again", "Again"], ["stood", "Stood"]]
                 .map(([what, called]) => [what, (...all) => side.objects[called](...all)]));
+            side.do.walk = (...all) => side.walker.Walk(...all);
+            side.do.moved = () => { side.objects.Moved(); side.walker.Moved(); };
+            side.do.changed = () => { side.walker.LookAgain(); side.objects.Furnished(); };
             side.select = (id, map, at) => side.objects.Select(id, map, new V.MapClick(at.left, at.top, at.x, at.y, at.size));
             side.state = () => side.objects.State;
             side.carrying = () => side.objects.IsCarrying;

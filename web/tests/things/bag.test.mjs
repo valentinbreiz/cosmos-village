@@ -1,5 +1,7 @@
-// bag.js against Things/Bag.cs, each on a page of its own made of the site's
-// index.html: the panel with every thing there is, each button, each key, what
+// bag.js against BagKeeper.cs, with BagPanel.cs and HandBar.cs, each on a page of
+// its own made of the site's index.html. The panel is a canvas in the C#: it is
+// pressed where its parts are, and what it says is compared with the elements of
+// the JavaScript. It has every thing there is, each button, each key, what
 // the server says no to, what one does at a piece, what takes a while, what
 // one feels; then all of it by lot. What is asked, said, waited for, drawn and
 // told over the player's head is compared after each step.
@@ -7,6 +9,7 @@
 //     BUNDLE=out.js node bag.test.mjs            FEW=1: a part of it, for mutants.mjs
 import { check, clock, done, pen } from "../village.mjs";
 import { Answers, Both, enter, Page } from "./page.mjs";
+import { shownByPage, shownByPanel } from "../bag-shown.mjs";
 enter(new Page("loading"));
 const { A, BOOK, FEW, I, KEYS, know, Lot, meet, met, V, wanted, WORLD } = await import("./sides.mjs"), { site } = await import("../village.mjs");
 const B = await site("bag.js"), T = V.Items;
@@ -20,11 +23,22 @@ const FIRE = WORLD.maps[0].decorations.find((piece) => piece.definitionKey.start
 const piece = (id, definitionKey, x, y, more = {}) => ({ id, definitionKey, x, y, width: 2, height: 1, ...more });
 const PIECES = [{ ...FIRE, id: "fire", x: 4, y: 4 }, { ...POND, id: "pond", x: 10, y: 4 }, piece("rack", "forest.fishing.rods", 16, 4), piece("fountain", "decor.stone-fountain", 4, 12), piece("door", "forest.house.mushroom", 10, 12), piece("bench", "forest.log.bench.long", 16, 12)];
 
+/** A press of the pointer on a part of the panel, where it is. False when there is none. */
+function pressPart(side, key) {
+    const at = side.opened() ? side.panel.PlaceOf(key) : null, sheet = side.page.document.getElementById("village-bag-sheet");
+    if (!at || !side.panel.State.find((part) => part.key === key).press) return false;
+    // As a mouse does it, or a finger, which leaves before its click comes
+    for (const type of side.finger ? ["pointerdown", "pointerup", "pointerleave", "click"] : ["pointermove", "pointerdown", "pointerup", "click"]) side.page.fire(sheet, type, { button: 0, pointerType: side.finger ? "touch" : "mouse", offsetX: at[0], offsetY: at[1] });
+    return true;
+}
+
 function sides(title, { finger = false, bare = false, room = BOOK.room } = {}) {
     // Each pair of pages starts with nothing on the ground and nothing said
     for (const [items, acts, lie, stop, say] of [[I, A, "lieAll", "stopAll", "sayGained"], [T, V.Acts, "LieAll", "StopAll", "SayGained"]]) { items[lie]({}); acts[stop](); items[say]("", -5000); }
     return Both.of(title, (name) => {
-        const page = new Page(name), side = { page, js: name === "js", answers: new Answers(), map: "1", x: 5, y: 6, free: true, pieces: structuredClone(PIECES), walks: [], wait: 0 };
+        const page = new Page(name);
+        page.apart = ["village-bag"]; page.unsaid = /^image .*\/gui\//; page.sizes["village-bag"] = { clientWidth: 292, clientHeight: 700 };
+        const side = { page, js: name === "js", answers: new Answers(), map: "1", x: 5, y: 6, free: true, pieces: structuredClone(PIECES), walks: [], wait: 0 };
         enter(page); current = page;
         const canvas = page.$("village-canvas"), items = side.js ? I : T;
         const ask = (what) => { page.say("ask " + JSON.stringify(what)); return side.answers.ask(); };
@@ -39,7 +53,7 @@ function sides(title, { finger = false, bare = false, room = BOOK.room } = {}) {
             const walkTo = (map, find, reach, then) => { page.say("walk " + map); let there; side.walks.push({ find: () => { there = find(); return there && V.Items.HeapAt(map, there.x, there.y); }, then: () => then(there) }); };
             side.bag = new V.BagKeeper(Object.assign(new V.BagOptions(), {
                 Room: room, Ask: ask, Walk: walkTo, Say: say, Free: free, Pieces: pieces, Where: () => ({ map: side.map, x: side.x, y: side.y, f: 0 }), ...(bare ? {} : { Wait: wait, OnOpen: open, OnChange: change, OnFeels: feels }),
-            }), new V.BagPanel(canvas, finger));
+            }), side.panel = Object.assign(side, { finger }) && new V.BagPanel(new V.PagePanels(canvas), new V.Skin(() => {})), new V.HandBar(finger));
             side.state = () => side.bag.State; side.opened = () => side.bag.IsOpen;
             side.do = Object.fromEntries(["open", "close", "fetch", "draw", "offer", "at", "moved", "tell"].map((what) => [what, (...all) => side.bag[what === "tell" ? "Know" : what[0].toUpperCase() + what.slice(1)](...all)]));
         }
@@ -49,7 +63,7 @@ function sides(title, { finger = false, bare = false, room = BOOK.room } = {}) {
             const ctx = pen(), all = [];
             if (side.js) I.layThings(all, ctx, "9", 32, 0, 0, 900, 900, { renderX: 5, renderY: 5, moving: true }); else T.LayThings(all, ctx, "9", 32, 0, 0, 900, 900, Object.assign(new V.Person(), { RenderX: 5, RenderY: 5, Moving: true }));
             for (const one of all) (one.draw ?? one.Draw)();
-            return { state: JSON.stringify(side.state()), opened: side.opened(), told: ctx.log.lines };
+            return { state: JSON.stringify(side.state()), opened: side.opened(), told: ctx.log.lines, shown: side.opened() ? (side.js ? shownByPage((id) => page.$(id)) : shownByPanel(side.panel)) : null };
         };
         return side;
     });
@@ -60,8 +74,23 @@ const step = async (both, name, act) => {
     for (const line of both.last) meet(/^(say|ask) /.test(line) ? line : line.split(" ").slice(0, 2).join(" "));
     for (const line of both.js.read().told) if (line.startsWith("fillText")) meet("told");
 };
-const press = (side, what) => side.page.click(side.page.$("village-bag-" + what)), deed = (side) => side.page.click(side.page.$("village-deed"));
-const choose = (side, key, where = "things") => { const found = side.page.$("village-bag-" + where).children.find((one) => one.dataset.thing === key); if (found) side.page.click(found); else side.page.say("no such place"); };
+/** A button that does not show is nobody's to press. */
+const press = (side, what) => {
+    if (what === "open") return void side.page.click(side.page.$("village-bag-open"));
+    if (!side.js) return pressPart(side, what);
+    const button = side.page.$("village-bag-" + what);
+    if (!side.opened() || button.hidden) return;
+    side.page.click(button);
+    // host.js, of every button of the page
+    side.page.$("village-canvas").focus({ preventScroll: true });
+};
+const deed = (side) => side.page.click(side.page.$("village-deed"));
+const choose = (side, key, where = "things") => {
+    let found = false;
+    if (side.js) { const one = side.opened() && side.page.$("village-bag-" + where).children.find((one) => one.dataset.thing === key); if (one) side.page.click(one); found = !!one; }
+    else { const slot = BOOK.kinds.find((kind) => kind.key === key).slot; found = (where === "things" || side.state().on[slot] === key) && pressPart(side, where === "things" ? "thing:" + key : "on:" + slot); }
+    if (!found) side.page.say("no such place");
+};
 const answer = (side, what) => { while (side.answers.waiting.length) side.answers.give(what); };
 /** There, as the page walks them: what is found is a piece with all that the heap has. */
 /** What one does at that piece with what one carries, done there, if there is something. */

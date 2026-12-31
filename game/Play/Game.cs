@@ -8,7 +8,9 @@ public sealed class GameViews
 {
     public IPieceView? Pieces;
     public IBuildView? Building;
-    public IBagView? Bag;
+    /// <summary>Where the panels the game draws itself are shown: the bag. With what stands beside the map for it.</summary>
+    public IPanelStage? Panels;
+    public IHandView? Hand;
     public IBodyView? Body;
     public IMeetingView? Animals;
     public IPlaceView? Place;
@@ -26,8 +28,10 @@ public sealed class GameViews
 /// PlaceCard (a building, a parcel). Company has the player and the connection,
 /// Neighbours the village as its members make it, Rights what one may change.
 ///
-/// Whoever shows the game (Host of the page, Play of a console) makes one with
-/// its views, and hears the events below for the rest of what it draws.
+/// A view is drawn here too when it is a Panel (game/Ui): the bag is one. The
+/// others are still of whoever shows the game (Host of the page, Play of a
+/// console), who makes one with its views, and hears the events below for the
+/// rest of what it draws.
 /// </summary>
 public sealed class Game : IEngineHost
 {
@@ -41,6 +45,7 @@ public sealed class Game : IEngineHost
     private int _others;
     /// <summary>How near they looked before they took the binoculars: the engine's own to begin with.</summary>
     private double _nearer = 0.65;
+    private Walker? _walker;
 
     public readonly Scene Scene;
     /// <summary>The maps by their id, the rooms of the houses with them.</summary>
@@ -73,6 +78,8 @@ public sealed class Game : IEngineHost
     public Action? RoomsChanged;
     public Action<Rows<LivePerson>, Rows<LiveIndoors>>? Met;
     public Action? Connected;
+    /// <summary>What went wrong, or something the player is to know, in a version without a view of the pieces, whose bar says it.</summary>
+    public Action<string>? Told;
     /// <summary>What the part of that view shows changed.</summary>
     public Action? PiecesChanged, BuildingChanged, BagChanged, BodyChanged;
 
@@ -113,6 +120,7 @@ public sealed class Game : IEngineHost
     {
         Engine engine = new Engine("village-canvas", host ?? this, Scene, _finger);
         Engine = Near.Engine = engine;
+        _walker = new Walker(engine, Scene.Maps, () => Here, () => PiecesChanged?.Invoke(), () => Say(Refusals.Sit.Of("far")));
         if (_views.Building != null)
         {
             Builder = MakeBuilder(engine, _views.Building);
@@ -123,9 +131,9 @@ public sealed class Game : IEngineHost
             Handling = MakeHandling(engine, _views.Pieces);
         }
 
-        if (_views.Bag != null)
+        if (_views.Panels != null && _views.Hand != null)
         {
-            Bag = MakeBag(_views.Bag);
+            Bag = MakeBag(_views.Panels, _views.Hand);
         }
 
         if (_views.Body != null)
@@ -202,6 +210,7 @@ public sealed class Game : IEngineHost
             Scene = Scene,
             Finger = _finger,
             Piece = Near.Furniture.PieceOf,
+            Walker = Js.Sure(_walker),
             Who = () => Js.Sure(Near.Me()),
             Where = () => Here,
             Kept = Rights.WhyKept,
@@ -216,8 +225,10 @@ public sealed class Game : IEngineHost
         }, view);
     }
 
-    private BagKeeper MakeBag(IBagView view)
+    private BagKeeper MakeBag(IPanelStage stage, IHandView hand)
     {
+        BagPanel? view = null;
+        view = new BagPanel(stage, new Skin(() => view?.Draw()));
         return new BagKeeper(new BagOptions
         {
             Room = Scene.Items?.Room ?? 0,
@@ -244,7 +255,7 @@ public sealed class Game : IEngineHost
                 BagChanged?.Invoke();
                 Place.Draw();
             },
-        }, view);
+        }, view, hand);
     }
 
     private BodyKeeper MakeBody(IBodyView view)
@@ -301,7 +312,10 @@ public sealed class Game : IEngineHost
     /// <summary>Puts that thing in the player's hand: whether it is there.</summary>
     private async Task<bool> Hold(string key) => Company.Live == null || !Js.Truthy((await AskItem(BagQuestion.Wear(_map, key))).Error);
 
-    private void Walk(string map, Func<Box?> find, double reach, Action<Box> then) => Handling?.Walk(map, find, reach, then);
+    private void Walk(string map, Func<Box?> find, double reach, Action<Box> then) => _walker?.Walk(map, find, reach, then);
+
+    /// <summary>The player goes their own way: no longer where they were taken.</summary>
+    public void StopWalking() => _walker?.Stop();
 
     /// <summary>The picture of all things and animals. Without it each thing is a disc.</summary>
     private void ShowAtlas(Picture image)
@@ -313,7 +327,17 @@ public sealed class Game : IEngineHost
     }
 
     /// <summary>Says something to the player for a moment.</summary>
-    public void Say(string words) => Handling?.Say(words);
+    public void Say(string words)
+    {
+        if (Handling != null)
+        {
+            Handling.Say(words);
+        }
+        else
+        {
+            Told?.Invoke(words);
+        }
+    }
 
     // --- where the player is ---
 
@@ -414,7 +438,11 @@ public sealed class Game : IEngineHost
     /// <summary>What Neighbours has done, of what the live server says of the village, or what a guest is told of it.</summary>
     private void ListenNear()
     {
-        Near.Furnished = () => Handling?.Furnished();
+        Near.Furnished = () =>
+        {
+            _walker?.LookAgain();
+            Handling?.Furnished();
+        };
         Near.Built = () => Place.LeaveHouse();
         Near.Named = () =>
         {
@@ -490,7 +518,7 @@ public sealed class Game : IEngineHost
         bool may = Rights.MayCarry;
         Bag?.Offer(may);
         Body?.Offer(may && Js.Truthy(Company.Info?.Body));
-        Items.OfferThings(may && Builder?.IsOpen != true ? _views.Bag?.TakeKey : null);
+        Items.OfferThings(may && Builder?.IsOpen != true ? _views.Hand?.TakeKey : null);
     }
 
     /// <summary>Build mode opened or closed, or has another tool.</summary>
@@ -567,7 +595,8 @@ public sealed class Game : IEngineHost
         Builder?.Close();
         Handling?.Drop();
         Handling?.Moved();
-        if (Builder != null)
+        _walker?.Moved();
+        if (Engine != null)
         {
             OfferBuilding();
         }
@@ -590,6 +619,7 @@ public sealed class Game : IEngineHost
         Company.Live?.At(mapId, x, y, facing);
         Moved?.Invoke();
         Handling?.Moved();
+        _walker?.Moved();
         Bag?.Moved();
         Meeting?.Close();
     }

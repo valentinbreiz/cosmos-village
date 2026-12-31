@@ -24,7 +24,7 @@ has. In each: `Village/` is the game, `Check/` plays the reel without a picture,
     Cost/scenes.sh 20                               # instructions a frame, by method, in five scenes (6 minutes)
     ArtistCheck/check.sh drawings|tapes|text|png|jpeg|habits # the artist against Chromium; MOST=512: as the 3DS keeps pictures
 
-In Azahar the steps are the keys of its own map: `s` is B (sprint), `z` X (weather), `x` Y, `q` and `w` L and R, `t` and `g` the cross, `n` Select, `m` Start.
+In Azahar the steps are the keys of its own map: `s` is B (sprint), `z` X (bag), `x` Y, `q` and `w` L and R, `t` and `g` the cross, `n` Select (weather), `m` Start.
 
 START is MAP X Y HOUR WEATHER ZOOM (0 fair, 1 rain, 2 storm). With it the game keeps its log, a METER line every 300 frames.
 
@@ -58,10 +58,19 @@ member and being seen, a door, a cut of the network and the way back, the accoun
 The real site was asked only what it tells anybody, and whether it takes the origin the consoles send: it does. **Nobody signed in to it
 from a console yet.**
 
+## The bag
+
+A member has it: X on a Switch and a 3DS, Triangle on a Vita. A (Circle) picks up what is at hand, or uses what is in it. In the bag the
+stick goes from part to part, A chooses, and again does what the thing is for. The panel is the game's own (`../game/Play/BagPanel.cs`);
+here are only `Program/PanelScreen.cs`, which gives it a sheet and the buttons, and `Program/HandLine.cs`.
+
+Played so on 2026-12-31 on the three, in emulators, against the live server of the site in a lab: picking up, holding, eating, laying down, and
+the server had it all. 110 times open and closed on the 3DS: no picture memory lost, 0.8 MB of 16 less for the runtime.
+
 ## Not there yet
 
-- Sound and the chat. And what one does oneself (picking up, digging, building, claiming): the rules are compiled here
-  (`../game/Play`), and want a view of the console's own for each (`../README.md`). Seen when others do it.
+- Sound and the chat. And building, claiming, feeding an animal, one's skills: the rules are compiled here (`../game/Play`), and want
+  their panel drawn by the game, as the bag is (`../README.md`). Seen when others do it.
 - Nothing ran on a real console, its Wi-Fi neither. The fingers are written, not tried.
 - 7 to 125 KB are allocated a frame by the common code.
 

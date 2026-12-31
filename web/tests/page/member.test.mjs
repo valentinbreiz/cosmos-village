@@ -210,7 +210,7 @@ await scenario("things", PLAN, chat, async (it) => {
     await it.key("i"); await it.same("the bag", { frames: 10 }); await it.pictures("member-bag");
     const things = (await it.run(`[...document.querySelectorAll("#village-bag [data-thing]")].map((one) => one.dataset.thing)`))[0] ?? [];
     for (const key of things) {
-        await it.run(`void document.querySelector('#village-bag [data-thing="${key}"]')?.click()`); await it.same("chosen " + key);
+        await it.click("#village-bag-thing:" + key); await it.same("chosen " + key);
         await it.click("#village-bag-use");
         if (process.env.TRACE === key) {
             await it.quiet(); await it.step(19); await it.quiet();
@@ -222,7 +222,8 @@ await scenario("things", PLAN, chat, async (it) => {
         await it.click("#village-deed"); await it.same("done with " + key, { frames: 40 });
         await it.key("f"); await it.same("by its key", { frames: 60 });
     }
-    await it.run(`void document.querySelector('#village-bag [data-thing]')?.click()`); await it.click("#village-bag-lay"); await it.same("laid down", { frames: 10 }); await it.run(`void document.querySelector('#village-bag-things [data-thing]')?.click()`); await it.click("#village-bag-every"); await it.same("all laid down", { frames: 10 });
+    const first = async (where) => it.click("#village-bag-thing:" + (await it.run(`document.querySelector('${where} [data-thing]')?.dataset.thing`))[0]);
+    await first("#village-bag"); await it.click("#village-bag-lay"); await it.same("laid down", { frames: 10 }); await first("#village-bag-things"); await it.click("#village-bag-every"); await it.same("all laid down", { frames: 10 });
     await it.key("Escape"); await it.same("the bag closed");
     for (let n = 0; n < 4; n++) { await it.key("e"); await it.same("picked up " + n, { frames: 40 }); }
     for (const why of ["full", "gone", "what"]) { await it.run(`void (line.refuses.item = ${js(why)})`); await it.put(27, 26.5); await it.key("e"); await it.same("not picked up, " + why, { frames: 10 }); }
@@ -321,7 +322,7 @@ await scenario("phone", PLAN, { ...chat, phone: true, width: 412, height: 860 },
     await it.click("#village-chat-input"); await it.same("the line's box", { frames: 5 }); await it.type("from a phone"); await it.click("#village-chat-send"); await it.same("sent", { frames: 5 });
     await it.run(`test.paste([["shot.png", "image/png"]])`); await it.same("a picture held", { frames: 5 }); await it.click("#village-chat-held-drop"); await it.same("taken off");
     for (const at of [[206, 430], [260, 430], [150, 380], [206, 300], [300, 500]]) { await it.click(at); await it.same("tap " + at, { frames: 20 }); }
-    for (const id of ["#village-build-open", "#village-build-close", "#village-bag-open", "#village-bag-close", "#village-you-open", "#village-you-close", "#village-minimap-picture", "#village-atlas-close"]) { await it.click(id); await it.same("tap " + id, { frames: 10 }); }
+    for (const id of ["#village-build-open", "#village-build-close", "#village-bag-open", "#village-bag-thing:apple", "#village-bag-use", "#village-bag-thing:stick", "#village-bag-hold", "#village-bag-close", "#village-you-open", "#village-you-close", "#village-minimap-picture", "#village-atlas-close"]) { await it.click(id); await it.same("tap " + id, { frames: 10 }); }
     await it.go("5"); await it.same("the club", { frames: 20 }); await it.click("#village-music-listen"); await it.same("listens", { frames: 20 }); await it.go("6"); await it.same("the cinema", { frames: 40 });
     await it.tell({ t: "bye", why: "replaced" }); await it.run("void line.drop()"); await it.same("open elsewhere", { frames: 10 });
 });

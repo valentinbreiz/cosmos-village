@@ -14,15 +14,11 @@ internal sealed class SkyDial
     public string Turn(Controls.Pressed pressed)
     {
         SkyState sky = Sky.Now();
-        if ((pressed & Controls.Pressed.RealSky) != 0)
-        {
-            _hour = null;
-            _weather = null;
-        }
-
         if ((pressed & Controls.Pressed.Weather) != 0)
         {
-            _weather = ((_weather ?? (sky.Storm > 0 ? 2 : sky.Rain > 0 ? 1 : 0)) + 1) % 3;
+            // Fair, rain, a storm, then the real sky again, at its own hour
+            _weather = _weather == null ? 0 : _weather == 2 ? null : _weather + 1;
+            _hour = _weather == null ? null : _hour;
         }
 
         double turn = ((pressed & Controls.Pressed.Later) != 0 ? 1 : 0) - ((pressed & Controls.Pressed.Earlier) != 0 ? 1 : 0);

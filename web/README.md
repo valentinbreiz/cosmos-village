@@ -6,7 +6,7 @@ site since is not here.
 
 - `src/`: the C# of the page, and `Village.csproj`, which takes `../game` with it. `Platform/` is the browser for the game, under the names
   the consoles have too; `Browser/` what only a page asks of it (`Elements`, `Events`, `Media`, `Screen`): no other file declares one of
-  those. `Page/` has the views of the game's parts, the chat and `Host`, which puts them together. `dist/`: the built page. `reference/dist/`: the page of the site, which everything is compared with.
+  those. `Page/` has the views of the game's parts that are HTML, `PagePanels` (a canvas for those the game draws itself), the chat and `Host`, which puts them together. `dist/`: the built page. `reference/dist/`: the page of the site, which everything is compared with.
 - `PORTING.md`: the rules it was ported by, and what costs time in the JavaScript Transpose writes.
 - `tests/<part>/`: the tests of each part, each against the JavaScript of the site. `check.sh` builds and runs all those in Node.
 
@@ -27,6 +27,7 @@ A new version, from a worktree of its `origin/main`, once `src` and `../game` ar
     ./build.sh src out.js && ./site.sh out.js WORKTREE/caddy/village-v2
 
 Tried in the lab of the site (real Synapse, `live.py` and Caddy), a member on each page: they meet, talk, claim, build, paint, furnish, pick up.
+The bag is the game's own since: on a canvas, and compared with the site's by what it says and does (`tests/bag-shown.mjs`), not by how it looks.
 `tests/page/member.test.mjs` can show a few different canvases around "closed 5": so does the JavaScript against itself.
 
 ## Compare with the JavaScript
@@ -44,5 +45,5 @@ Tried in the lab of the site (real Synapse, `live.py` and Caddy), a member on ea
 ## Not done
 
 - Never tried with the real YouTube player, nor by a member signed in on the site itself.
-- On a console: `../consoles/README.md`. The Switch, the Vita and the 3DS run `../game` (in emulators), without views of their own yet for what one does (`../README.md`).
+- On a console: `../consoles/README.md`. The Switch, the Vita and the 3DS run `../game` (in emulators), with the bag alone of what one does (`../README.md`).
 - The bundle carries the library of Transpose, unminified.

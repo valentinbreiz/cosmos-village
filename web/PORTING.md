@@ -44,7 +44,8 @@ Split a long module into several files or partial classes when it reads better.
 - `Rows.Of(-1.0, 2.0)`, not `Rows.Of<double>(-1, 2)`: a negative int literal seen as a double costs a call.
 - undefined and null are both `null` in C#: `x == null` is loose. An object the JavaScript reads must have the same keys:
   use [ObjectLiteral] with [Name] for whatever goes to JSON, to postMessage, to another script, or comes from there.
-- A nullable number (`double?`) is a plain number or null: free.
+- A nullable number (`double?`) is a plain number or null: free. A tuple with named elements is not to be read through `?.`: its names are
+  not those of the JavaScript, and it gives undefined.
 - Regular expressions: `new es5.RegExp(...)` of `Transpose.Core`, or a [Template] with the literal. Not System.Text.
 - Lone surrogates, `toUpperCase`, `localeCompare`, `Intl`: by [Template], to get the browser's own.
 - Default parameters: `double? now = null`, then `double at = now ?? Js.Now();`.

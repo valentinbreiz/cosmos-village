@@ -21,6 +21,9 @@ public sealed unsafe class Play
     private readonly AccountPanel _account;
     private readonly Banner _banner;
     private readonly SidePanel _panel;
+    /// <summary>The panels of the game, the bag among them, and the line of what is in the hand.</summary>
+    private readonly PanelScreen _panels = new PanelScreen();
+    private readonly HandLine _hand;
     /// <summary>What was said of the connection last.</summary>
     private string _state = Together.Guest;
     private bool _hasBeenThere;
@@ -33,11 +36,13 @@ public sealed unsafe class Play
         _machine = machine;
         _banner = new Banner(machine.Hints);
         _panel = new SidePanel(machine);
-        _game = new Game(ReadScene(machine), false, new GameViews()) { Arrived = Arrive };
+        _hand = new HandLine(machine.UseButton);
+        _game = new Game(ReadScene(machine), false, new GameViews { Panels = _panels, Hand = _hand, Free = () => _account?.IsOpen != true }) { Arrived = Arrive, Told = Say };
         _together = new Together(_game) { Changed = TakeChange };
         _account = new AccountPanel(_together) { Hints = machine.PanelHints };
         _controls.SaysYesAtRight = machine.SaysYesAtRight;
-        _controls.Touched = _account.Touch;
+        _controls.Touched = Touch;
+        _controls.Steered = _game.StopWalking;
     }
 
     private static Scene ReadScene(Machine machine)
@@ -155,7 +160,7 @@ public sealed unsafe class Play
         {
             _machine.Mark?.Invoke();
             double began = Stage.Now();
-            Controls.Pressed pressed = _controls.Read(_account.IsOpen);
+            Controls.Pressed pressed = _controls.Read(_account.IsOpen || _panels.IsOpen);
             if ((pressed & Controls.Pressed.Leave) != 0)
             {
                 return;
@@ -164,6 +169,10 @@ public sealed unsafe class Play
             if (_account.IsOpen)
             {
                 _account.Do(pressed);
+            }
+            else if (_panels.IsOpen)
+            {
+                _panels.Do(pressed);
             }
             else if (pressed != Controls.Pressed.None)
             {
@@ -179,6 +188,15 @@ public sealed unsafe class Play
             }
             else
             {
+                if (_panels.IsOpen)
+                {
+                    _panels.Draw(Stage.Screen.Pen());
+                }
+                else
+                {
+                    _hand.Draw(Stage.Screen.Pen());
+                }
+
                 _banner.Draw(Stage.Screen.Pen(), began);
             }
 
@@ -213,6 +231,11 @@ public sealed unsafe class Play
             return;
         }
 
+        if ((pressed & (Controls.Pressed.Bag | Controls.Pressed.Use)) != 0)
+        {
+            Handle((pressed & Controls.Pressed.Bag) != 0);
+        }
+
         if ((pressed & Controls.Pressed.Closer) != 0)
         {
             _game.Engine?.ZoomIn();
@@ -223,9 +246,40 @@ public sealed unsafe class Play
             _game.Engine?.ZoomOut();
         }
 
-        if ((pressed & (Controls.Pressed.Weather | Controls.Pressed.Earlier | Controls.Pressed.Later | Controls.Pressed.RealSky)) != 0)
+        if ((pressed & (Controls.Pressed.Weather | Controls.Pressed.Earlier | Controls.Pressed.Later)) != 0)
         {
             Say(_dial.Turn(pressed));
+        }
+    }
+
+    /// <summary>Opens the bag, or picks up what is at hand, or uses what is in it.</summary>
+    private void Handle(bool opens)
+    {
+        BagKeeper? bag = _game.Bag;
+        if (bag == null || !bag.IsOffered)
+        {
+            Say(_together.UserId == "" ? "Sign in to carry things" : "Nothing can be carried for now");
+        }
+        else if (opens)
+        {
+            bag.Open();
+        }
+        else
+        {
+            bag.TakeOrUse();
+        }
+    }
+
+    /// <summary>A finger while a panel is open.</summary>
+    private void Touch(double x, double y)
+    {
+        if (_account.IsOpen)
+        {
+            _account.Touch(x, y);
+        }
+        else
+        {
+            _panels.Touch(x, y);
         }
     }
 

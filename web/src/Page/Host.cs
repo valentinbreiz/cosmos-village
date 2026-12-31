@@ -193,7 +193,8 @@ public sealed partial class Host
         {
             Pieces = new PieceBox(_canvas),
             Building = new BuildPanel(_canvas, scene),
-            Bag = new BagPanel(_canvas, _finger),
+            Panels = new PagePanels(_canvas),
+            Hand = new HandBar(_finger),
             Body = new BodyPanel(),
             Animals = new MeetingBox(_canvas),
             Place = new PlacePanel(_canvas),

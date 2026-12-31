@@ -5,7 +5,7 @@ One game in C#, for the browser, the Switch, the PS Vita and the 3DS. The page i
 
 | Directory | What it holds |
 | --- | --- |
-| `game/` | The game, the same files for every version: engine, maps, collisions, sky, weather, people, animals, things, houses, the account and the other players, and in `Play` the rules of all one does |
+| `game/` | The game, the same files for every version: engine, maps, collisions, sky, weather, people, animals, things, houses, the account and the other players, in `Play` the rules of all one does, and in `Ui` the panels the game draws itself |
 | `web/` | What the web page alone has: the browser (`src/Platform`, `src/Browser`), how the panels look (`src/Page`), the chat, the sound. Its tests too |
 | `consoles/` | What the consoles share: SDL3 in place of the browser's canvas (`Artist`, `Platform`), the program with its window and gamepad (`Program`), the encrypted connections (`Wire`) |
 | `consoles/switch/`, `vita/`, `3ds/` | What only that console has |
@@ -14,7 +14,7 @@ One game in C#, for the browser, the Switch, the PS Vita and the 3DS. The page i
 
 Transpose translates `game/` and `web/src/` to JavaScript (no WebAssembly). NativeAOT compiles `game/` and `consoles/` to machine code.
 
-**A rule of the game is in `game/`, how it looks is not.** `game/` knows nothing of a browser nor of a console: it sees `Canvas`,
+**A rule of the game is in `game/`, and so is a panel it draws itself** (the bag, so far). `game/` knows nothing of a browser nor of a console: it sees `Canvas`,
 `Rows`, `Js`..., which `web/src/Platform` and `consoles/Platform` each write their own way, under the same names.
 
 ## How the game is put together
@@ -22,14 +22,15 @@ Transpose translates `game/` and `web/src/` to JavaScript (no WebAssembly). Nati
 `game/Play/Game.cs` is the game as it is played. The engine and the live server tell it what happens, and it hands that to the part
 it is for. A part has its rules in a class, and an interface for whatever shows it:
 
-| Part | Rules, in `game/Play` | Interface | On the page, in `web/src/Page` |
+| Part | Rules, in `game/Play` | Interface | What shows it |
 | --- | --- | --- | --- |
-| A piece of furniture one chose | `Handling` | `IPieceView` | `PieceBox` |
-| Build mode | `Builder` | `IBuildView` | `BuildPanel` |
-| The bag | `BagKeeper` | `IBagView` | `BagPanel` |
-| Hearts, food, skills | `BodyKeeper` | `IBodyView` | `BodyPanel` |
-| An animal | `Meeting` | `IMeetingView` | `MeetingBox` |
-| A building, a parcel | `PlaceCard` | `IPlaceView` | `PlacePanel` |
+| A piece of furniture one chose | `Handling` | `IPieceView` | the page: `PieceBox` |
+| Build mode | `Builder` | `IBuildView` | the page: `BuildPanel` |
+| The bag | `BagKeeper` | `IBagView` | **every version: `game/Play/BagPanel`** |
+| What the hand can do, beside the map | `BagKeeper` | `IHandView` | the page: `HandBar`, the consoles: `HandLine` |
+| Hearts, food, skills | `BodyKeeper` | `IBodyView` | the page: `BodyPanel` |
+| An animal | `Meeting` | `IMeetingView` | the page: `MeetingBox` |
+| A building, a parcel | `PlaceCard` | `IPlaceView` | the page: `PlacePanel` |
 
 `Company` has the player and the connection to the others, `Rights` what one may change and where, `Walker` the way to something,
 `Refusals` the words for each no of the server, `../Net/Questions.cs` what is asked of it, `../Net/Neighbours.cs` the village as its
@@ -37,8 +38,22 @@ members make it. `Host` (the page) and `Play` (the consoles) make a `Game`, give
 for the rest of what they draw.
 
 **To add something to the game**: its rules in a class of `game/Play` with an interface for its view, made in `Game.Start` when
-there is a view for it. Then the view, on the page. The consoles compile it at once, and have it the day somebody writes theirs.
-**To give a console what the page has already**: write that view in `consoles/Program`, and put it in the `GameViews` of `Play`.
+there is a view for it. Then the view, as a `Panel`: every version has it at once.
+
+A `Panel` (`game/Ui`) says what is on it, and nothing of how it is drawn or met:
+
+```csharp
+protected override void Describe(Sheet sheet)
+{
+    sheet.Add(new EndsBlock(new TextPart("title", "Bag", Skin.Ink), new ButtonPart("close", "Close", Bag.Close)));
+    sheet.Add(new GridBlock(slots));     // SlotPart: a picture, how many, what pressing it does
+}
+```
+
+`Panel` lays it out for the room there is (one column, two, or smaller on a 3DS), draws it with the pictures of `Skin`, and turns a mouse,
+a finger, a stick or keys into presses. A version only says where panels go and what is pressed: `IPanelStage`, which is `PagePanels` on the
+page and `PanelScreen` on the consoles. The other panels are still HTML: **to give the consoles one of them, write it as a `Panel` in
+`game/`** and take its HTML away.
 
 What is still the page's alone, rules and all: the chat of a room, the voices, the music and the film (YouTube), the arcade.
 

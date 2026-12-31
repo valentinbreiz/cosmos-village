@@ -196,6 +196,7 @@ export class Page {
         const page = this;
         Object.assign(this.document, {
             activeElement: null,
+            baseURI: "https://a.page/village/",
             createElement: (tag) => page.make(tag),
             getElementById: (id) => { for (const one of page.root.all()) if (one.attributes.get("id") === id) return one; return null; },
             querySelectorAll: (selector) => page.root.querySelectorAll(selector),
@@ -213,7 +214,7 @@ export class Page {
         }
     }
     make(tag) { return new (KINDS[tag] ?? FakeElement)(this, tag); }
-    say(line) { this.lines.push(line); }
+    say(line) { if (!this.unsaid?.test(line)) this.lines.push(line); }
     $(id) { const found = this.document.getElementById(id); if (!found) throw new Error("no " + id); return found; }
     /** Presses it, as a pointer does (detail 1) or a key (0). A browser says nothing of a button that is disabled. */
     click(element, detail = 1) { if (!element.disabled) element.dispatchEvent(new FakeEvent("click", { detail })); }
@@ -241,6 +242,8 @@ export class Page {
     tree(from = this.root) {
         const lines = [], page = this;
         (function down(one, deep) {
+            // What a side draws its own way is compared by what it says
+            if (page.apart?.includes(one.attributes.get("id"))) { lines.push(" ".repeat(deep) + one.attributes.get("id") + (one.hidden ? " hidden" : "")); return; }
             const has = [...one.attributes].map(([name, value]) => name + "=" + value).sort(), style = Object.entries(one.style).map(([name, value]) => name + ":" + value).sort();
             let line = " ".repeat(deep) + one.tagName + " " + has.join(" ");
             if (style.length) line += " {" + style + "}";

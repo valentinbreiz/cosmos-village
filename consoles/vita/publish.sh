@@ -22,6 +22,9 @@ else
     for font in "$consoles"/fonts/*.ttf; do
         files+=("$font=fonts/$(basename "$font")")
     done
+    for picture in "$site"/gui/*.png; do
+        files+=("$picture=gui/$(basename "$picture")")
+    done
     title=NAOT00300
     if [[ "$name" == Drawings ]]; then
         out+=-drawings title=NAOT00302

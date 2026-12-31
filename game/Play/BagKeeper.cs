@@ -57,8 +57,16 @@ public sealed class BagState
     [Name("busy")] public bool Busy;
 }
 
-/// <summary>What shows the bag, and beside it what the hand can do.</summary>
+/// <summary>What shows the bag.</summary>
 public interface IBagView
+{
+    /// <summary>Whose it is, before anything else is asked of it.</summary>
+    void Serve(BagKeeper bag);
+    void Draw();
+}
+
+/// <summary>What stands beside the map: the way into the bag, what the hand can do here, and what one feels.</summary>
+public interface IHandView
 {
     /// <summary>What one presses to pick something up, and to use what is in the hand, or "" where it is not said.</summary>
     string TakeKey { get; }
@@ -66,9 +74,6 @@ public interface IBagView
     /// <summary>Whose it is, before anything else is asked of it.</summary>
     void Serve(BagKeeper bag);
     void Draw();
-    /// <summary>What the hand can do here, and what one feels.</summary>
-    void DrawDeed();
-    void DrawNote();
 }
 
 /// <summary>What the bag is made with.</summary>
@@ -119,6 +124,7 @@ public sealed class BagKeeper
 
     private readonly BagOptions _options;
     private readonly IBagView _view;
+    private readonly IHandView _hand;
     /// <summary>Thing -> how many.</summary>
     private Table<string, double> _bag = new Table<string, double>();
     /// <summary>Fast or small -> until when.</summary>
@@ -141,11 +147,13 @@ public sealed class BagKeeper
         public Outcome(bool asked, string? wrong) { Asked = asked; Wrong = wrong; }
     }
 
-    public BagKeeper(BagOptions options, IBagView view)
+    public BagKeeper(BagOptions options, IBagView view, IHandView hand)
     {
         _options = options;
         _view = view;
+        _hand = hand;
         view.Serve(this);
+        hand.Serve(this);
         Draw();
     }
 
@@ -193,7 +201,7 @@ public sealed class BagKeeper
     private void Tell(string note)
     {
         Note = note;
-        _view.DrawNote();
+        _view.Draw();
     }
 
     private bool IsThere(BagPick one) => one.Slot != null ? Js.Field<string>(Worn, one.Slot) == one.Key : _bag.Has(one.Key);
@@ -246,7 +254,7 @@ public sealed class BagKeeper
     private void DrawDeed()
     {
         Deed? deed = InHand();
-        DeedLabel = deed == null ? null : deed.Label + (_view.UseKey == "" ? "" : " (" + _view.UseKey + ")");
+        DeedLabel = deed == null ? null : deed.Label + (_hand.UseKey == "" ? "" : " (" + _hand.UseKey + ")");
         double now = Js.Now();
         Rows<string> left = new Rows<string>(), feels = _feels.Keys();
         for (int i = 0; i < feels.Count; i++)
@@ -259,7 +267,7 @@ public sealed class BagKeeper
         }
 
         Feelings = left.Join(", ");
-        _view.DrawDeed();
+        _hand.Draw();
         Js.Forget(_ticking);
         if (left.Count > 0)
         {
@@ -492,6 +500,20 @@ public sealed class BagKeeper
         if (heap != null)
         {
             NetPage.Loose(Take(heap));
+        }
+    }
+
+    /// <summary>One button for both: picks up what is at hand, or uses what is in it.</summary>
+    public void TakeOrUse()
+    {
+        LivePlace at = _options.Where();
+        if (Items.HeapNear(at.Map, at.X, at.Y) != null)
+        {
+            TakeNear();
+        }
+        else
+        {
+            UseHand();
         }
     }
 
