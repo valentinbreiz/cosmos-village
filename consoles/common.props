@@ -1,0 +1,16 @@
+<Project>
+  <!-- The game as every console compiles it: all of ../game, then what stands for the browser. -->
+  <PropertyGroup>
+    <RootNamespace>Village</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- 1998: what is async because the web's is, with nothing to wait for here -->
+    <NoWarn>$(NoWarn);CS1998;CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../game/**/*.cs" LinkBase="Game" />
+    <Compile Include="$(MSBuildThisFileDirectory)Platform/**/*.cs" LinkBase="Platform" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,8 @@
 # The village, from JavaScript to C#
 
+Written when all the C# was in `web/src`. Since then `Engine`, `Model`, `World` and most of `People`, `Places` and `Things` are in
+`../game`, for the consoles too. The rules hold for both.
+
 The game of `reference/dist` (the page as it is on the site: `*.js`, `engine/*.js`) is written anew in C#, and Transpose
 translates that C# to JavaScript. No WebAssembly. The result must do **exactly** what the JavaScript does: same pictures,
 same rules, same requests, same words on the page. It is a port, not a redesign: no feature added, none dropped, no bug

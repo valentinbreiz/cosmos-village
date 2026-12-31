@@ -1,4 +1,6 @@
 <Project Sdk="Transpose.Build.Target/26.10.7421">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>netstandard2.0</TargetFramework><LangVersion>latest</LangVersion><Nullable>enable</Nullable></PropertyGroup>
+  <!-- The game, as every version has it. What is beside this file is of the web page alone -->
+  <ItemGroup><Compile Include="../../game/**/*.cs" LinkBase="Game" /></ItemGroup>
   <ItemGroup><PackageReference Include="Transpose.BCL" Version="26.11.7972" /><PackageReference Include="Transpose.Core" Version="26.10.7420" /></ItemGroup>
 </Project>

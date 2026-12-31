@@ -6,7 +6,7 @@
 # from the village at /village/, through the site's Caddy, and so does the live server.
 set -euo pipefail
 W=$(cd "$(dirname "$0")" && pwd); B=$(realpath "$1"); O=$(realpath -m "$2"); R="$W/reference/dist"
-[ -z "$(git -C "$W" status --porcelain -- src)" ] || { echo "src has changes that are not committed: the source offered would name no commit" >&2; exit 1; }
+[ -z "$(git -C "$W" status --porcelain -- src ../game)" ] || { echo "src or game has changes that are not committed: the source offered would name no commit" >&2; exit 1; }
 [ ! -e "$O" ] || [ -f "$O/build.txt" ] || { echo "$O is something else" >&2; exit 1; }
 mkdir -p "$O/engine"
 cp "$B" "$O/village.js"
@@ -23,9 +23,9 @@ sed 's#<script type="module" src="login.js"></script>#<script defer src="village
 [ "$(grep -cF '"/village/"' "$R/manifest.webmanifest")" = 3 ]; one "$R/manifest.webmanifest" '"name": "Cosmos village"'; one "$R/manifest.webmanifest" '"short_name": "Village"'
 sed 's#"/village/"#"/village/v2/"#; s#"Cosmos village"#"Cosmos village v2"#; s#"short_name": "Village"#"short_name": "Village v2"#' "$R/manifest.webmanifest" > "$O/manifest.webmanifest"
 
-commit=$(git -C "$W" log -1 --format=%H -- src); of=$(cat "$W/reference/COMMIT")
+commit=$(git -C "$W" log -1 --format=%H -- src ../game); of=$(cat "$W/reference/COMMIT")
 T=$(mktemp -d); trap 'rm -r "$T"' EXIT; mkdir "$T/village-v2"
-git -C "$W" archive "$commit" src | tar -x -C "$T/village-v2"
+git -C "$W/.." archive "$commit" game web/src | tar -x -C "$T/village-v2"
 cp "$R/engine/LICENSE" "$T/village-v2/LICENSE"
 cat > "$T/village-v2/README" <<EOF
 The village of https://chat.gocosmos.org/village/v2/, in C#.
@@ -34,10 +34,10 @@ A port of the page of village/ in https://github.com/CosmosOS/chat.gocosmos.org 
 $of, which holds the village runtime of Valour
 (https://github.com/Valour-Software/Valour). GNU Affero General Public License version 3 or later: LICENSE.
 
-village.js is made of src/ by Transpose (https://github.com/curiosity-ai/transpose, Apache License 2.0), which
+village.js is made of game/ (the game) and web/src/ (the page) by Transpose (https://github.com/curiosity-ai/transpose, Apache License 2.0), which
 puts its own library in it:
 
-    cd src && dotnet restore && tps Village.csproj -c Release --with-runtime --no-incremental -o village.js
+    cd web/src && dotnet restore && tps Village.csproj -c Release --with-runtime --no-incremental -o village.js
 
 The pages and their styles are those of the village at that commit, with village.js in place of their scripts.
 The pictures are LimeZu's (https://limezu.itch.io/) and are not part of this.

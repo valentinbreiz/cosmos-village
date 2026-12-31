@@ -1,11 +1,11 @@
-# The web village in C#
+# The web page of the village
 
 The whole client of the web village (`host.js`, `engine/`, every module, `login.js`) written in C# and translated to
-JavaScript by Transpose. No WebAssembly. A port of `CosmosVps` at the commit in `reference/COMMIT`: what changed on the
+JavaScript by Transpose: the game itself is in `../game`, shared with the consoles, and here is what only a page has. No WebAssembly. A port of `CosmosVps` at the commit in `reference/COMMIT`: what changed on the
 site since is not here.
 
-- `src/`: the C#. `dist/`: the built page. `reference/dist/`: the page of the site, which everything is compared with.
-- `PORTING.md`: the rules, and what costs time in the JavaScript Transpose writes.
+- `src/`: the C# of the page, and `Village.csproj`, which takes `../game` with it. `dist/`: the built page. `reference/dist/`: the page of the site, which everything is compared with.
+- `PORTING.md`: the rules it was ported by, and what costs time in the JavaScript Transpose writes.
 - `work/<part>/tests/`: the tests of each part. `work/*/src` are the copies the parts were written in: old, do not edit.
 
 ## Build
@@ -19,7 +19,7 @@ site since is not here.
 
 https://chat.gocosmos.org/village/v2/ since 2026-12-31, beside the JavaScript at `/village/`. The site's repository (`CosmosVps`) serves it
 from `caddy/village-v2`: only what `site.sh` writes there is ours, the pictures, the scene and the live server are those of `/village/`.
-A new version, from a worktree of its `origin/main`, once `src` is committed and the tests pass (a push deploys):
+A new version, from a worktree of its `origin/main`, once `src` and `../game` are committed and the tests pass (a push deploys):
 
     ./build.sh src out.js && ./site.sh out.js WORKTREE/caddy/village-v2
 
@@ -40,5 +40,5 @@ Tried in the lab of the site (real Synapse, `live.py` and Caddy), a member on ea
 ## Not done
 
 - Never tried with the real YouTube player, nor by a member signed in on the site itself.
-- On a console: `native/README.md`. The Switch, the Vita and the 3DS run the common part of this source, `native/common.txt` (in emulators).
+- On a console: `../consoles/README.md`. The Switch, the Vita and the 3DS run `../game` (in emulators), not yet what is in `src/`.
 - The bundle carries the library of Transpose, unminified.

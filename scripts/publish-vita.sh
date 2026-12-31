@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Builds a project of src/ for the Vita with NativeAOT_vita into out/NAME/NAME.vpk.
+# Builds a project of consoles/runtime for the Vita with NativeAOT_vita into out/NAME/NAME.vpk.
 # Usage: publish-vita.sh NAME [TITLE_ID]
 # In the environment, separated by spaces:
 #   IMPORTS   libraries whose DllImport calls are linked in
 #   LINK      files and options for the linker
 #   FILES     more files for the package, as path=name
 #   HEAP_MIB  the size of the C heap
-#   SOURCE    the directory of the project, when it is not src/NAME
+#   SOURCE    the directory of the project, when it is not consoles/runtime/NAME
 #   OUT       where it goes, when it is not out/NAME
 #   GC_SEGMENT_MIB  4 (as the port has it), 8, 16, 32 or 64: what the garbage collector takes at once
 #   GC_GEN0_MIB     how much is allocated before it looks, when it is not to choose
@@ -18,7 +18,7 @@ spike="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 name="$1"
 title="${2:-NAOT00100}"
 out="${OUT:-$spike/out/$name}"
-source="${SOURCE:-$spike/src/$name}"
+source="${SOURCE:-$spike/consoles/runtime/$name}"
 port="$spike/kit/vita-port"
 full="$port/artifacts/sdk/full"
 vitasdk="$spike/kit/vitasdk/vitasdk"

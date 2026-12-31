@@ -4,7 +4,8 @@
 !/README.md
 !/NuGet.Config
 !/scripts/
-!/src/
+!/game/
+!/consoles/
 !/tools/
 !/web/
 bin/
@@ -20,7 +21,6 @@ obj/
 !/web/PORTING.md
 !/web/*.sh
 !/web/src/
-!/web/native/
 !/web/tests/
 !/web/bench/
 !/web/work/
