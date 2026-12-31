@@ -90,23 +90,3 @@ public sealed class HostGlobal
     [Template("(globalThis.cosmosVillage = { engine: null, scene: {scene}, view: {view}, ghosts: Village.Ghosts, music: {music}, film: {film}, stay: {stay}, items: Village.Items, acts: Village.Acts, animals: Village.Animals })")]
     public static extern HostGlobal Make(Scene scene, HostView view, MusicPanel music, Film film, Stay? stay);
 }
-
-/// <summary>The room of the map one stands on.</summary>
-internal sealed class HostRoom
-{
-    public readonly string Id;
-    public string Name;
-    /// <summary>As RoomWatchOptions.State says it.</summary>
-    public string State = "loading";
-    public RoomWatch Watch = null;
-    public HostRoom(string id, string name) { Id = id; Name = name; }
-}
-
-/// <summary>What came of a line sent. `Why` not, and `Most`: the bytes a picture may be, when it was too large.</summary>
-internal sealed class HostSent
-{
-    public readonly bool Ok;
-    public readonly string? Why;
-    public readonly double? Most;
-    public HostSent(bool ok, string? why, double? most = null) { Ok = ok; Why = why; Most = most; }
-}

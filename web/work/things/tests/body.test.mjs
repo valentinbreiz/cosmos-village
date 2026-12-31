@@ -23,8 +23,8 @@ const sides = (title, { bare = false, none = false } = {}) => Both.of(title, (na
         side.do = side.body = none ? B.makeBody() : B.makeBody(bare ? {} : { on: { open: say("open"), change: say("change"), empty: is("empty"), ghost: is("ghost") } });
         side.state = () => side.body.state; side.opened = () => side.body.opened;
     } else {
-        side.body = new V.BodyKeeper(Object.assign(new V.BodyEvents(), bare || none ? {} : { Open: say("open"), Change: say("change"), Empty: is("empty"), Ghost: is("ghost") }));
-        side.state = () => side.body.State; side.opened = () => side.body.Opened;
+        side.body = new V.BodyKeeper(Object.assign(new V.BodyEvents(), bare || none ? {} : { Open: say("open"), Change: say("change"), Empty: is("empty"), Ghost: is("ghost") }), new V.BodyPanel());
+        side.state = () => side.body.State; side.opened = () => side.body.IsOpen;
         side.do = Object.fromEntries(["open", "close", "draw", "offer", "tell"].map((what) => [what, (...all) => side.body[what[0].toUpperCase() + what.slice(1)](...all)]));
     }
     side.read = () => ({ state: JSON.stringify(side.state()), opened: side.opened() });

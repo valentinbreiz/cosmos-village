@@ -1,4 +1,4 @@
-// palette.js and Palette.cs: the panel one builds from, on the page of the
+// palette.js and Builder.cs, with BuildPanel.cs: the panel one builds from, on the page of the
 // site and the real scene. What is compared: the page after each action, all
 // that is asked of the engine and of the server, and the pictures of the pieces.
 import { borrow, check, done, plain, port, same, scene, site } from "./village.mjs";
@@ -12,8 +12,8 @@ borrow(V.Paint, { RowsOf: paint.rowsOf });
 same("the walls' numbers", [walls.WALL_EAST, walls.WALL_WEST, walls.ROOM_WALL_SIZE, walls.ROOM_WALL_RISE], [V.Walls.East, V.Walls.West, V.Walls.RoomWallSize, V.Walls.RoomWallRise]);
 
 // The words, one by one
-same("NOT_DONE", Object.entries(P.NOT_DONE), [...V.Palette.NotDone]);
-for (const error of [...Object.keys(P.NOT_DONE), "whatever", "", null, undefined]) same("why not: " + error, P.NOT_DONE[error] ?? P.NOT_DONE.unreachable, V.Palette.WhyNot(error));
+same("NOT_DONE", Object.entries(P.NOT_DONE), V.Refusals.Furnish.Names.map((name) => [name, V.Refusals.Furnish.Of(name)]));
+for (const error of [...Object.keys(P.NOT_DONE), "whatever", "", null, undefined]) same("why not: " + error, P.NOT_DONE[error] ?? P.NOT_DONE.unreachable, V.Refusals.Furnish.Of(error));
 
 const world = scene();
 // Decoded once for both: who asks first is no difference between them
@@ -59,13 +59,14 @@ function sides(title, { finger = false, bare = false, broken = false, lots = 0, 
             side.offer = (may) => side.palette.offer(may);
             for (const what of ["open", "close", "refresh", "chosen", "painted"]) side[what] = side.palette[what];
         } else {
-            const options = Object.assign(new V.PaletteOptions(), {
-                Engine: engine, Scene: own, Canvas: canvas, Finger: finger, Has: has, Houses: houses, IsHouse: isHouse, Where: () => new V.PalettePlace(side.map.id, side.map.mapKind === "Outdoor"),
-                Ask: asked("furnish"), Build: asked("build"), Grounds: painted.grounds, Wall: painted.wall, MayPaint: () => side.may, Paint: asked("paint"),
+            const live = { Furnish: asked("furnish"), Build: asked("build"), Paint: asked("paint") };
+            const options = Object.assign(new V.BuilderOptions(), {
+                Engine: engine, Scene: own, Finger: finger, Has: has, Houses: houses, IsHouse: isHouse, Where: () => side.map, Server: () => live,
+                Grounds: painted.grounds, Wall: painted.wall, MayPaint: () => side.may,
                 ...(quiet ? {} : { Change: changed }),
             });
-            side.palette = new V.Palette(options);
-            side.read = () => ({ opened: side.palette.Opened, tool: side.palette.Tool, item: side.palette.Item });
+            side.palette = new V.Builder(options, new V.BuildPanel(canvas, own));
+            side.read = () => ({ opened: side.palette.IsOpen, tool: side.palette.Tool, item: side.palette.Item?.Key ?? null });
             side.offer = (may) => side.palette.Offer(may);
             for (const [what, called] of [["open", "Open"], ["close", "Close"], ["refresh", "Refresh"], ["chosen", "Chosen"], ["painted", "Painted"]]) side[what] = (...all) => side.palette[called](...all);
         }
@@ -89,7 +90,8 @@ function pick(random, side) {
         case 1: return ["Done", (s) => s.page.click(s.page.$("village-build-close"))];
         case 2: return ["Escape", (s) => { s.page.key("Escape"); }];
         case 3: { const box = random.of(["village-build-search", "village-chat-input", "village-link-room", "village-build-kind", "village-build-items"]); return ["Escape in " + box, (s) => { s.page.key("Escape", s.page.$(box)); s.page.key("a", s.page.$(box)); }]; }
-        case 4: case 5: { const tool = random.of(TOOLS); return ["tool " + tool, (s) => s.page.click(button(s, tool), detail)]; }
+        // Without a ground to paint with the JavaScript throws there; the C# has the tool, and nothing in hand
+        case 4: case 5: { const tool = random.of(side.scene.paint ? TOOLS : TOOLS.filter((one) => one !== "Paint")); return ["tool " + tool, (s) => s.page.click(button(s, tool), detail)]; }
         case 6: case 7: case 8: case 9: return ["entry " + n, (s) => { const all = items(s); if (all.length) s.page.click(all[n % all.length], detail); }];
         case 10: { const words = random.of(["", " ", "table", "  OAK ", "chair", "zzz", "red", "e", "wall"]); return ["search " + words, (s) => { s.page.$("village-build-search").value = words; s.page.fire(s.page.$("village-build-search"), "input"); }]; }
         case 11: return ["kind " + n, (s) => { const box = s.page.$("village-build-kind"), all = box.children; if (all.length) box.value = all[n % all.length].value; s.page.fire(box, "change"); }];

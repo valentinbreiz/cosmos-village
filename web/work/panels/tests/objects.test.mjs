@@ -1,4 +1,4 @@
-// objects.js and Objects.cs: a click on a piece, walking up to it, sitting,
+// objects.js and Handling.cs, with PieceBox.cs: a click on a piece, walking up to it, sitting,
 // moving, deleting, with a server that answers late, or no, or something else.
 // The furniture is the site's own (furniture.js) on the real scene, and one
 // walks among what it blocks.
@@ -83,18 +83,18 @@ function sides(title, { finger = false, guest = false, bare = false, quiet = fal
             side.carrying = () => side.objects.carrying;
             side.seats = { at: seats.seatedAt, sits: seats.sits };
         } else {
-            const live = Object.assign(new V.ObjectsServer(), { People: () => side.people, Furnish: furnish, Sit: sit, Use: use });
-            const options = Object.assign(new V.ObjectsOptions(), {
-                Engine: engine, Scene: own, Canvas: canvas, Piece: side.pieces.piece, Finger: finger, Kept: kept, Who: () => who, Where: () => new V.ObjectsPlace(side.map, side.x, side.y), Server: () => (side.live ? live : null),
-                ...(deeds ? { Deed: (piece) => (has(piece) ? new V.ObjectsDeed("Feed", run) : null) } : {}),
+            const live = { get People() { return side.people; }, Furnish: furnish, Sit: sit, Use: use };
+            const options = Object.assign(new V.HandlingOptions(), {
+                Engine: engine, Scene: own, Piece: side.pieces.piece, Finger: finger, Kept: kept, Who: () => who, Where: () => ({ map: side.map, x: side.x, y: side.y, f: 0 }), Server: () => (side.live ? live : null),
+                ...(deeds ? { Deed: (piece) => (has(piece) ? new V.PieceDeed("Feed", run) : null) } : {}),
                 ...(quiet ? {} : { Act: act, Change: changed }),
             });
-            side.objects = new V.Objects(options);
-            side.do = Object.fromEntries([["close", "Close"], ["drop", "Drop"], ["placeOf", "PlaceOf"], ["walk", "Walk"], ["say", "Say"], ["letGo", "LetGo"], ["put", "Put"], ["moved", "Moved"], ["changed", "Changed"], ["again", "Again"], ["stood", "Stood"]]
+            side.objects = new V.Handling(options, new V.PieceBox(canvas));
+            side.do = Object.fromEntries([["close", "Close"], ["drop", "Drop"], ["placeOf", "PlaceOf"], ["walk", "Walk"], ["say", "Say"], ["letGo", "LetGo"], ["put", "Put"], ["moved", "Moved"], ["changed", "Furnished"], ["again", "Again"], ["stood", "Stood"]]
                 .map(([what, called]) => [what, (...all) => side.objects[called](...all)]));
-            side.select = (id, map, at) => side.objects.Select(id, map, new V.ObjectsClick(at.left, at.top, at.x, at.y, at.size));
+            side.select = (id, map, at) => side.objects.Select(id, map, new V.MapClick(at.left, at.top, at.x, at.y, at.size));
             side.state = () => side.objects.State;
-            side.carrying = () => side.objects.Carrying;
+            side.carrying = () => side.objects.IsCarrying;
             side.seats = { at: V.Seats.SeatedAt, sits: V.Seats.Sits };
         }
         // The seats keep a clock of their own: asked once an action, not in the middle of one
@@ -177,6 +177,8 @@ check("a box opened on each", boxes === stand && stand > 400, `${boxes} of ${sta
 
 // --- what the server says no to ---
 
+/** Why a piece may be kept, as Rights.WhyKept says it: there are words for each. */
+const KEPT = ["rooted", "closed", "home", "empty", "parcel"];
 const ERRORS = [undefined, "refused", "unknown", "fixed", "outside", "taken", "people", "way", "desk", "loaded", "seated", "full", "parcel", "rooted", "closed", "home", "empty", "free", "lost", "far", "slow down", "not kept", "unreachable", "whatever", "", null];
 const no = await sides("no", {});
 await no.do("a bench and a table", (side) => furnished(side, { map: "1", put: [["bench", "forest.log.bench.long", near.x, near.y], ["fire", "forest.campfire", near.x, near.y + 2]] }));
@@ -187,7 +189,7 @@ for (const error of ERRORS) {
     await no.do(title + "again", (side) => { side.do.again(); side.answers.give(answer); });
     await no.do(title + "delete", (side) => { at(side, "bench"); press(side, "delete"); });
     await no.do(title + "delete, answered", (side) => { while (side.answers.waiting.length) side.answers.give(answer); });
-    await no.do(title + "why", (side) => { side.why = error ?? null; at(side, "fire"); side.why = null; side.do.close(); });
+    await no.do(title + "why", (side) => { side.why = KEPT.includes(error) ? error : null; at(side, "fire"); side.why = null; side.do.close(); });
     await no.do(title + "move", (side) => { at(side, "fire"); press(side, "move"); side.do.put(4, 5); side.do.put(4, 6); });
     await no.do(title + "move, answered", (side) => side.answers.give(answer));
     await no.do(title + "a while", (side) => side.page.pass(3000));
@@ -284,7 +286,7 @@ function pick(random, side) {
             return [`walk to ${JSON.stringify(to)} for ${times}`, async (s) => { let left = times; const map = s.map; s.do.walk(map, () => (left-- > 0 ? { ...to, width: 1, height: 1 } : null), reach, (there) => s.page.say("there " + JSON.stringify(there))); await walk(s, 90); }];
         }
         default: {
-            const [wide, high, across, down] = random.of([[1280, 800, 180, 96], [390, 700, 300, 120], [320, 200, 310, 190]]), why = random.of([null, null, null, "parcel", "home", "nonsense"]), live = random.below(6) > 0, words = random.below(2);
+            const [wide, high, across, down] = random.of([[1280, 800, 180, 96], [390, 700, 300, 120], [320, 200, 310, 190]]), why = random.of([null, null, null, "parcel", "home", "closed"]), live = random.below(6) > 0, words = random.below(2);
             return [`a window ${wide}, ${why}, ${live}`, (s) => { lay(s, wide, high, across, down); s.page.tell("resize"); s.page.fire(s.page.$("village-canvas"), "pointerdown", { pointerId: 1 }); s.why = why; s.live = live; if (words) s.do.say("Some words", wide > 1000); else s.do.say("Other words"); }];
         }
     }

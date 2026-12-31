@@ -262,6 +262,32 @@ public static partial class Items
         s_gained = new Gain(words, over, Js.Now() + wait);
     }
 
+    /// <summary>What one got, a plain { thing: how many }, in words: "+2 Rope, +1 Stick", or "" for nothing.</summary>
+    public static string WordsOfGot(object got)
+    {
+        Rows<string> words = new Rows<string>(), keys = Js.Keys(got);
+        for (int i = 0; i < keys.Count; i++)
+        {
+            Thing? kind = KindOf(keys[i]);
+            if (kind != null)
+            {
+                words.Add("+" + Js.TextOf(Js.Field<object>(got, keys[i])) + " " + kind.Name);
+            }
+        }
+
+        return words.Join(", ");
+    }
+
+    /// <summary>The picture of a thing by itself, that many pixels wide and high.</summary>
+    public static Surface PictureOf(string key, double size)
+    {
+        Surface picture = Surface.Make(size, size);
+        Canvas ctx = picture.Pen();
+        ctx.ImageSmoothingEnabled = false;
+        DrawThing(ctx, key, 0, size, size);
+        return picture;
+    }
+
     /// <summary>Where the map is on the canvas while it is drawn: one for each drawing.</summary>
     private sealed class View
     {

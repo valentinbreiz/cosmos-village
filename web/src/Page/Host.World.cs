@@ -53,9 +53,9 @@ public sealed partial class Host
     }
 
     /// <summary>Whose artwork it is, when there is artwork.</summary>
-    private void NameArtists()
+    private static void NameArtists(Scene scene)
     {
-        Rows<Credit> credits = _scene.ArtCredits ?? new Rows<Credit>();
+        Rows<Credit> credits = scene.ArtCredits ?? new Rows<Credit>();
         for (int i = 0; i < credits.Count; i++)
         {
             Credit credit = credits[i];
@@ -80,54 +80,51 @@ public sealed partial class Host
         }
     }
 
-    private Building? BuildingOf(string? id)
+    /// <summary>The picture of all things and animals, once it is there. Without it each is a disc.</summary>
+    private async Task ShowAtlas(string? address)
     {
-        Rows<Building>? buildings = _maps.Get(_view.MapId)?.Buildings;
-        return id == null || buildings == null ? null : buildings.Find(item => item.Id == id);
+        Photo? image = Js.Truthy(address) ? await Media.Fetch(Js.Sure(address)) : null;
+        if (image != null)
+        {
+            _game.ShowAtlas(image);
+        }
     }
-
-    private Plot? PlotOf(string? id)
-    {
-        Rows<Plot>? plots = _maps.Get(_view.MapId)?.Plots;
-        return id == null || plots == null ? null : plots.Find(item => item.Id == id);
-    }
-
-    private bool IsOutdoors() => _maps.Get(_view.MapId)?.MapKind == "Outdoor";
 
     // --- the club and the cinema ---
 
-    /// <summary>What nobody is there to answer.</summary>
-    private static Task<LiveAnswer> Unreachable() => Task.FromResult(new LiveAnswer { Error = "unreachable" });
-
-    private PanelPage MusicPage()
+    /// <summary>What a panel of videos asks of the page. `film`: that of the cinema, and not the music of the club.</summary>
+    private PanelPage PanelOf(bool film, Action change)
     {
+        Company company = _game.Company;
         return new PanelPage(
-            where: () => _view.MapId,
-            me: () => _member?.UserId,
-            may: () => _view.Live == "live",
-            ask: change => Js.As<Task<MusicAnswer>>(_live != null ? _live.Music(change) : Unreachable()),
-            lasts: (k, seconds) => _live?.Lasts(Js.Any(k), seconds),
-            look: () => LookAt("live?music"),
-            called: id => Js.As<Task<string?>?>(_live?.Called(id)),
+            where: () => _game.MapId,
+            me: () => company.Member?.UserId,
+            may: () => company.IsLive,
+            ask: what => (film ? company.Live?.Film(what) : company.Live?.Music(what)) ?? LiveAnswer.None(),
+            lasts: (k, seconds) =>
+            {
+                if (film)
+                {
+                    company.Live?.FilmLasts(Js.Any(k), seconds);
+                }
+                else
+                {
+                    company.Live?.Lasts(Js.Any(k), seconds);
+                }
+            },
+            look: () => LookAt(film ? "live?film" : "live?music"),
+            called: id => Js.As<Task<string?>?>(company.Live?.Called(id)),
             back: GiveKeysBack,
-            change: () => { _view.Music = _music?.State; });
+            change: change);
     }
+
+    private PanelPage MusicPage() => PanelOf(false, () => { _view.Music = _music?.State; });
 
     private Film MakeFilm()
     {
-        PanelPage page = new PanelPage(
-            where: () => _view.MapId,
-            me: () => _member?.UserId,
-            may: () => _view.Live == "live",
-            ask: change => Js.As<Task<MusicAnswer>>(_live != null ? _live.Film(change) : Unreachable()),
-            lasts: (k, seconds) => _live?.FilmLasts(Js.Any(k), seconds),
-            look: () => LookAt("live?film"),
-            called: id => Js.As<Task<string?>?>(_live?.Called(id)),
-            back: GiveKeysBack,
-            change: () => { _view.Film = _film?.State; });
-        return new Film(page, Hall, () => _view.Manager,
-            zoom: () => _engine == null ? 1 : _engine.TargetZoom(),
-            zoomTo: to => _engine?.ZoomTo(to),
-            scale: () => (_maps.Get(Hall)?.TileSize ?? 0) * Tiles.GetVillageRenderScale(Elements.Room(_canvas).Width, "Interior"));
+        return new Film(PanelOf(true, () => { _view.Film = _film?.State; }), Hall, () => _game.Company.IsManager,
+            zoom: () => _game.Engine == null ? 1 : _game.Engine.TargetZoom(),
+            zoomTo: to => _game.Engine?.ZoomTo(to),
+            scale: () => (_game.Maps.Get(Hall)?.TileSize ?? 0) * Tiles.GetVillageRenderScale(Elements.Room(_canvas).Width, "Interior"));
     }
 }

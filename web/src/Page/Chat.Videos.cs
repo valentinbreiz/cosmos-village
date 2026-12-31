@@ -13,21 +13,21 @@ internal sealed class PlayingVideo
 }
 
 // The videos of the room
-public sealed partial class Host
+public sealed partial class Chat
 {
     private PlayingVideo? _playing;
 
     /// <summary>The video a line links to, under its words: a card to press, for which nothing was asked of YouTube by this page.</summary>
     private sealed class VideoCard
     {
-        private readonly Host _host;
+        private readonly Chat _chat;
         private readonly Dom.HTMLElement _item, _card, _still, _name;
         private readonly VideoLink _video;
         private Task<CamePicture?>? _asked;
 
-        public VideoCard(Host host, Dom.HTMLElement item, VideoLink video)
+        public VideoCard(Chat chat, Dom.HTMLElement item, VideoLink video)
         {
-            _host = host;
+            _chat = chat;
             _item = item;
             _video = video;
             Dom.HTMLButtonElement card = Elements.Make<Dom.HTMLButtonElement>("button");
@@ -42,7 +42,7 @@ public sealed partial class Host
             _card = card;
             _still = still;
             _name = name;
-            Events.Listen(card, "click", _ => _host.Watch(_item, _card, _video, _name.textContent));
+            Events.Listen(card, "click", _ => _chat.Watch(_item, _card, _video, _name.textContent));
             Elements.Append(item, card);
         }
 
@@ -52,9 +52,9 @@ public sealed partial class Host
         /// <summary>What the village's own server knows of it. It has no picture to show above a head.</summary>
         private async Task<CamePicture?> Ask()
         {
-            _host._seen.Unobserve(_item);
-            LiveAnswer said = _host._live != null ? await _host._live.Video(_video.Id) : new LiveAnswer();
-            if (!Elements.IsThere(_item) || (_host._playing != null && _host._playing.Item == _item))
+            _chat._seen.Unobserve(_item);
+            LiveAnswer said = _chat._company.Live != null ? await _chat._company.Live.Video(_video.Id) : new LiveAnswer();
+            if (!Elements.IsThere(_item) || (_chat._playing != null && _chat._playing.Item == _item))
             {
                 return null;
             }
@@ -77,7 +77,7 @@ public sealed partial class Host
 
             Dom.HTMLElement image = Elements.Make<Dom.HTMLElement>("img");
             string address = Media.AddressOf(found);
-            _host._pictures.Set(_item, address);
+            _chat._pictures.Set(_item, address);
             Media.SetAlt(image, "");
             Media.SetSource(image, address);
             Elements.Append(_still, image);
@@ -128,7 +128,7 @@ public sealed partial class Host
         card.hidden = true;
         Elements.Append(item, box);
         Elements.SetData(item, "playing", "");
-        Elements.SetData(_chat, "playing", video.Tall ? "tall" : "wide");
+        Elements.SetData(_panel, "playing", video.Tall ? "tall" : "wide");
         _playing = new PlayingVideo(item, card, box);
     }
 
@@ -141,7 +141,7 @@ public sealed partial class Host
         }
 
         _playing = null;
-        Elements.DropData(_chat, "playing");
+        Elements.DropData(_panel, "playing");
         Elements.DropData(playing.Item, "playing");
         Elements.Remove(playing.Box);
         playing.Card.hidden = false;

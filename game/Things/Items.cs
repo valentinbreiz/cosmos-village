@@ -166,6 +166,9 @@ public static partial class Items
     /// <summary>What is known of a thing, or null.</summary>
     public static Thing? KindOf(string? key) => s_kinds.Get(key) ?? null;
 
+    /// <summary>What a thing is called.</summary>
+    public static string NameOf(string key) => KindOf(key)?.Name ?? key;
+
     // --- what one feels ---
 
     /// <summary>That member is small for so many seconds more, once they have eaten, or no longer with none.</summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Transpose;
 
 namespace Village;
@@ -122,6 +123,17 @@ public sealed class LiveAnswer
     /// <summary>Of `Video`: the picture is a JPEG in base64, and may be missing.</summary>
     [Name("title")] public object? Title;
     [Name("picture")] public object? Picture;
+
+    /// <summary>What there is nobody to answer.</summary>
+    public static Task<LiveAnswer> None() => Task.FromResult(new LiveAnswer { Error = "unreachable" });
+}
+
+/// <summary>What becomes of the connection to the live server, as LiveHandlers.State says it.</summary>
+public static class LiveStates
+{
+    public const string Connecting = "connecting", Live = "live", Offline = "offline";
+    /// <summary>The village is open somewhere else; the server does not know the member.</summary>
+    public const string Elsewhere = "elsewhere", Refused = "refused";
 }
 
 /// <summary>What the page is told by a Live, each optional. What the server says of the world is handed on as it came, a plain object.</summary>

@@ -43,13 +43,6 @@ public sealed class PanelChange
     [Name("id")] public string? Id;
 }
 
-/// <summary>What it answers: {} or { error }.</summary>
-[ObjectLiteral]
-public sealed class MusicAnswer
-{
-    [Name("error")] public string? Error;
-}
-
 /// <summary>What the page may be told of a panel, and a test read: a plain object.</summary>
 [ObjectLiteral]
 public class PanelState
@@ -125,7 +118,7 @@ public sealed class PanelPage
     /// <summary>Whether the live server is there to be asked.</summary>
     public readonly Func<bool> May;
     /// <summary>Asks it for a change.</summary>
-    public readonly Func<PanelChange, Task<MusicAnswer>> Ask;
+    public readonly Func<PanelChange, Task<LiveAnswer>> Ask;
     /// <summary>Tells it how long that one is (s), 0 for a live one.</summary>
     public readonly Action<double, double> Lasts;
     /// <summary>What a guest reads of the music: the plain object of the live server, or null.</summary>
@@ -137,7 +130,7 @@ public sealed class PanelPage
     /// <summary>Something of it changed.</summary>
     public readonly Action Change;
 
-    public PanelPage(Func<string?> where, Func<string?> me, Func<bool> may, Func<PanelChange, Task<MusicAnswer>> ask, Action<double, double> lasts,
+    public PanelPage(Func<string?> where, Func<string?> me, Func<bool> may, Func<PanelChange, Task<LiveAnswer>> ask, Action<double, double> lasts,
         Func<Task<object?>> look, Func<string, Task<string?>?> called, Action back, Action change)
     {
         Where = where;
@@ -401,17 +394,17 @@ public sealed class MusicPanel
         _waiting.hidden = _waiting.childElementCount == 0;
     }
 
-    private async Task<MusicAnswer> Request(PanelChange what)
+    private async Task<LiveAnswer> Request(PanelChange what)
     {
         if (_asking)
         {
-            return new MusicAnswer { Error = "slow down" };
+            return new LiveAnswer { Error = "slow down" };
         }
 
         _asking = true;
         _words = "";
         Draw();
-        MusicAnswer answer = await _page.Ask(what);
+        LiveAnswer answer = await _page.Ask(what);
         _asking = false;
         // Somebody else did it first: what one wanted is done
         if (Js.Truthy(answer.Error) && answer.Error != "gone")
@@ -551,7 +544,7 @@ public sealed class MusicPanel
             return;
         }
 
-        MusicAnswer answer = await Request(new PanelChange { Do = "add", Id = id });
+        LiveAnswer answer = await Request(new PanelChange { Do = "add", Id = id });
         if (Js.Truthy(answer.Error))
         {
             return;

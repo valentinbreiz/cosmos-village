@@ -1,17 +1,21 @@
 using System;
-using Transpose;
 
 namespace Village;
 
-/// <summary>Walking up to a piece, and what is said when one cannot sit.</summary>
-public sealed partial class Objects
+/// <summary>
+/// The player sent up to something, a step at a time (objects.js): a piece of
+/// furniture, a heap, an animal that moves meanwhile. The way goes around what
+/// blocks, and around the doors, which would take them elsewhere.
+/// </summary>
+public sealed class Walker
 {
     /// <summary>A step is a quarter of a tile.</summary>
     private static readonly Rows<Step> s_steps = Rows.Of(new Step("down", 0, 0.25), new Step("left", -0.25, 0), new Step("right", 0.25, 0), new Step("up", 0, -0.25));
 
-    /// <summary>Why one did not sit, by what the server said.</summary>
-    private static readonly Table<string, string> s_notSat = Reasons();
-
+    private readonly Engine _engine;
+    private readonly Rows<Map> _maps;
+    private readonly Func<LivePlace> _where;
+    private readonly Action _changed, _lost;
     /// <summary>Where one is walking to.</summary>
     private Errand? _errand;
 
@@ -44,21 +48,37 @@ public sealed partial class Objects
         public Errand(string map, Func<Box?> find, double reach, Action<Box> then) { Map = map; Find = find; Reach = reach; Then = then; }
     }
 
-    private static Table<string, string> Reasons()
+    /// <summary>`where`: where the player stands. `changed`: they go somewhere, or no longer. `lost`: there is no way there.</summary>
+    public Walker(Engine engine, Rows<Map> maps, Func<LivePlace> where, Action changed, Action lost)
     {
-        Table<string, string> words = new Table<string, string>();
-        words.Set("taken", "Somebody was faster: that seat is taken.");
-        words.Set("far", "You cannot get to it from here.");
-        words.Set("unknown", "That piece is no longer there.");
-        words.Set("lost", "The village lost sight of you: take a step, then try again.");
-        words.Set("slow down", "Too fast: wait a moment.");
-        words.Set("unreachable", "No answer: try again in a moment.");
-        return words;
+        _engine = engine;
+        _maps = maps;
+        _where = where;
+        _changed = changed;
+        _lost = lost;
     }
 
-    [Template("{words}.get({name})")] private static extern string Said(Table<string, string> words, string? name);
+    public bool IsGoing => _errand != null;
 
-    private static string NotSat(string? error) => Said(s_notSat, error) ?? Said(s_notSat, "unreachable");
+    public void Stop() => Head(null);
+
+    /// <summary>The player made a step.</summary>
+    public void Moved()
+    {
+        if (_errand != null)
+        {
+            Advance();
+        }
+    }
+
+    /// <summary>Something on the map moved: the way is looked for again.</summary>
+    public void LookAgain()
+    {
+        if (_errand != null)
+        {
+            _errand.Way = null;
+        }
+    }
 
     private static string KeyOf(double x, double y) => Js.Text(x) + "," + Js.Text(y);
 
@@ -94,9 +114,9 @@ public sealed partial class Objects
     /// <summary>The way to a place within reach of a piece, each step with where it leads: none when there already, null when there is no way.</summary>
     private Rows<Step>? WayTo(Box piece, double reach)
     {
-        ObjectsPlace here = _options.Where();
+        LivePlace here = _where();
         double x = here.X, y = here.Y;
-        Group<string> away = Away(_options.Scene.Maps.Find(item => item.Id == here.Map));
+        Group<string> away = Away(_maps.Find(item => item.Id == here.Map));
         // But for the one they stand on, which does nothing before they are off
         // it: whoever just came in is on the mat
         Spot own = Bases.TileAt(x, y);
@@ -164,21 +184,21 @@ public sealed partial class Objects
         }
 
         _errand = there;
-        _options.Change?.Invoke();
+        _changed();
     }
 
     /// <summary>One step nearer, or what one came for. The way is looked for once, and again when the furniture moved.</summary>
     private void Advance()
     {
         Errand? going = _errand;
-        Box? piece = going != null && _options.Where().Map == going.Map ? going.Find() : null;
+        Box? piece = going != null && _where().Map == going.Map ? going.Find() : null;
         if (going == null || piece == null)
         {
             Head(null);
             return;
         }
 
-        ObjectsPlace at = _options.Where();
+        LivePlace at = _where();
         Rows<Step>? way = going.Way;
         // That step was made
         if (way != null && way.Count > 0 && way[0].X == at.X && way[0].Y == at.Y)
@@ -203,7 +223,7 @@ public sealed partial class Objects
         if (way == null || going.Steps-- <= 0)
         {
             Head(null);
-            Say(Said(s_notSat, "far"));
+            _lost();
             return;
         }
 
@@ -216,10 +236,5 @@ public sealed partial class Objects
     {
         Head(new Errand(map, find, reach, then));
         Advance();
-    }
-
-    private void Go(Piece piece, string map, double reach, Action<Piece> then)
-    {
-        Walk(map, () => _options.Piece(map, piece.Id), reach, there => then(Js.As<Piece>(there)));
     }
 }

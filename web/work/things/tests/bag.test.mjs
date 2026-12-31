@@ -36,11 +36,12 @@ function sides(title, { finger = false, bare = false, room = BOOK.room } = {}) {
             side.state = () => side.bag.state; side.opened = () => side.bag.opened;
             side.do = side.bag;
         } else {
+            const walkTo = (map, find, reach, then) => { page.say("walk " + map); let there; side.walks.push({ find: () => { there = find(); return there && V.Items.HeapAt(map, there.x, there.y); }, then: () => then(there) }); };
             side.bag = new V.BagKeeper(Object.assign(new V.BagOptions(), {
-                Canvas: canvas, Room: room, Ask: ask, Walk: walk, Say: say, Free: free, Finger: finger, Pieces: pieces, Where: () => new V.BagPlace(side.map, side.x, side.y), ...(bare ? {} : { Wait: wait, OnOpen: open, OnChange: change, OnFeels: feels }),
-            }));
-            side.state = () => side.bag.State; side.opened = () => side.bag.Opened;
-            side.do = Object.fromEntries(["open", "close", "fetch", "draw", "offer", "at", "moved", "tell"].map((what) => [what, (...all) => side.bag[what[0].toUpperCase() + what.slice(1)](...all)]));
+                Room: room, Ask: ask, Walk: walkTo, Say: say, Free: free, Pieces: pieces, Where: () => ({ map: side.map, x: side.x, y: side.y, f: 0 }), ...(bare ? {} : { Wait: wait, OnOpen: open, OnChange: change, OnFeels: feels }),
+            }), new V.BagPanel(canvas, finger));
+            side.state = () => side.bag.State; side.opened = () => side.bag.IsOpen;
+            side.do = Object.fromEntries(["open", "close", "fetch", "draw", "offer", "at", "moved", "tell"].map((what) => [what, (...all) => side.bag[what === "tell" ? "Know" : what[0].toUpperCase() + what.slice(1)](...all)]));
         }
         side.lie = (change) => (side.js ? items.lie(change) : items.Lie(change));
         // What is said over the player's head, and when it is

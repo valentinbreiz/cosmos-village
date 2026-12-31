@@ -33,4 +33,7 @@ internal static class Events
     [Template("{e}.key")] public static extern string? KeptKey(Dom.Event e);
     [Template("{e}.persisted")] public static extern bool IsPersisted(Dom.Event e);
     [Template("{e}.clipboardData")] public static extern Dom.DataTransfer? Clipboard(Dom.Event e);
+
+    /// <summary>Whether whoever presses that key writes, or is in a dialog.</summary>
+    public static bool IsTyping(Dom.KeyboardEvent e) => Elements.IsIn(e.target, "input, textarea, select, dialog, [contenteditable]");
 }

@@ -47,6 +47,8 @@ internal static class Elements
     [Template("{element}.dataset[{name}]")] public static extern string Data(object element, string name);
     [Template("({element}.dataset[{name}] = {value})")] public static extern void SetData(object element, string name, string value);
     [Template("delete {element}.dataset[{name}]")] public static extern void DropData(object element, string name);
+    /// <summary>An attribute that says "true" or "false".</summary>
+    [Template("{element}.setAttribute({name}, String({yes}))")] public static extern void Mark(object element, string name, bool yes);
     /// <summary>An attribute without a value, there or not.</summary>
     [Template("{element}.toggleAttribute({name}, {on})")] public static extern void Toggle(object element, string name, bool on);
     [Template("({element}.style[{side}] = {value})")] public static extern void Style(object element, string side, string value);

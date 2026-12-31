@@ -13,7 +13,7 @@ internal sealed class CamePicture
 }
 
 // The pictures of the room
-public sealed partial class Host
+public sealed partial class Chat
 {
     /// <summary>The most a picture takes in the log, in pixels, and what is kept for one whose size its sender did not say. village.css has less for a phone.</summary>
     private const double PictureWide = 200, PictureHigh = 72, UnsaidWide = 96, UnsaidHigh = 72;
@@ -27,9 +27,9 @@ public sealed partial class Host
     /// <summary>What plays the films that came before the first key or click.</summary>
     private Action<Dom.Event> _playFilms = null;
 
-    private readonly Dom.HTMLDialogElement _large = Find<Dom.HTMLDialogElement>("village-picture");
-    private readonly Dom.HTMLImageElement _largeImage = Find<Dom.HTMLImageElement>("village-picture-image");
-    private readonly Dom.HTMLElement _largeName = Find<Dom.HTMLElement>("village-picture-name"), _largeNote = Find<Dom.HTMLElement>("village-picture-note");
+    private readonly Dom.HTMLDialogElement _large = Elements.ById<Dom.HTMLDialogElement>("village-picture");
+    private readonly Dom.HTMLImageElement _largeImage = Elements.ById<Dom.HTMLImageElement>("village-picture-image");
+    private readonly Dom.HTMLElement _largeName = Elements.ById<Dom.HTMLElement>("village-picture-name"), _largeNote = Elements.ById<Dom.HTMLElement>("village-picture-note");
     /// <summary>The picture shown large.</summary>
     private OpenedPicture? _opened;
 
@@ -109,7 +109,7 @@ public sealed partial class Host
     /// <summary>A picture in its line, small.</summary>
     private sealed class LinePicture
     {
-        private readonly Host _host;
+        private readonly Chat _chat;
         private readonly Dom.HTMLElement _item, _button, _frame;
         private readonly RoomLine _said;
         private readonly SentImage _picture;
@@ -117,9 +117,9 @@ public sealed partial class Host
         private bool _whole;
         private Task<CamePicture?>? _asked;
 
-        public LinePicture(Host host, Dom.HTMLElement item, RoomLine said, SentImage picture)
+        public LinePicture(Chat chat, Dom.HTMLElement item, RoomLine said, SentImage picture)
         {
-            _host = host;
+            _chat = chat;
             _item = item;
             _said = said;
             _picture = picture;
@@ -137,7 +137,7 @@ public sealed partial class Host
             Elements.Append(button, frame);
             _button = button;
             _frame = frame;
-            Events.Listen(button, "click", _ => NetPage.Loose(_host.OpenPicture(_picture, _host._pictures.Get(_item), _whole)));
+            Events.Listen(button, "click", _ => NetPage.Loose(_chat.OpenPicture(_picture, _chat._pictures.Get(_item), _whole)));
             Elements.Append(item, button);
         }
 
@@ -146,9 +146,9 @@ public sealed partial class Host
 
         private async Task<CamePicture?> Ask()
         {
-            _host._seen.Unobserve(_item);
+            _chat._seen.Unobserve(_item);
             // No homeserver makes a small one of a film
-            string? address = await Account.SentPicture(Js.As<Session>(_host._session), _picture.Mxc, false, _picture.Film, _picture.Film);
+            string? address = await Account.SentPicture(Js.As<Session>(_chat._session), _picture.Mxc, false, _picture.Film, _picture.Film);
             if (!Elements.IsThere(_item))
             {
                 if (address != null)
@@ -166,7 +166,7 @@ public sealed partial class Host
                 return null;
             }
 
-            _host._pictures.Set(_item, address);
+            _chat._pictures.Set(_item, address);
             _whole = _picture.Film;
             bool drawn = await Load(_frame, address);
             return drawn ? new CamePicture(_frame, _picture.Moves && !_picture.Film ? BringWhole() : null) : null;
@@ -175,7 +175,7 @@ public sealed partial class Host
         /// <summary>The small one of a GIF is still. The GIF takes its place once it has come, unless it is a heavy one, and tells whether it did.</summary>
         private async Task<bool> BringWhole()
         {
-            string? address = await Account.SentPicture(Js.As<Session>(_host._session), _picture.Mxc, false, true);
+            string? address = await Account.SentPicture(Js.As<Session>(_chat._session), _picture.Mxc, false, true);
             // Read before it is shown: the line does not blink
             bool ready = address != null && await Load(new Photo(), address);
             if (address == null || !ready || !Elements.IsThere(_item))
@@ -188,8 +188,8 @@ public sealed partial class Host
                 return false;
             }
 
-            NetPage.LetGo(Js.As<string>(_host._pictures.Get(_item)));
-            _host._pictures.Set(_item, address);
+            NetPage.LetGo(Js.As<string>(_chat._pictures.Get(_item)));
+            _chat._pictures.Set(_item, address);
             _whole = true;
             Media.SetSource(_frame, address);
             return true;
@@ -211,14 +211,14 @@ public sealed partial class Host
     /// </summary>
     private sealed class MovingPicture
     {
-        private readonly Host _host;
-        private readonly Dom.HTMLElement _frame, _behind = Find<Dom.HTMLElement>("village-moving");
+        private readonly Chat _chat;
+        private readonly Dom.HTMLElement _frame, _behind = Elements.ById<Dom.HTMLElement>("village-moving");
         private readonly Action _follow;
         private bool _drawn;
 
-        public MovingPicture(Host host, Dom.HTMLElement frame)
+        public MovingPicture(Chat chat, Dom.HTMLElement frame)
         {
-            _host = host;
+            _chat = chat;
             _frame = frame;
             _follow = Follow;
         }
@@ -241,9 +241,9 @@ public sealed partial class Host
             // Two that meet are one over the other as their bubbles are: the
             // clock stands still while a frame is drawn
             double? now = Screen.FrameTime();
-            _host._placedCount = _host._placedAt == now ? _host._placedCount + 1 : 0;
-            _host._placedAt = now;
-            Screen.Lay(_frame, "translate(" + Js.Text(left) + "px, " + Js.Text(top) + "px)", Js.Text(width) + "px", Js.Text(height) + "px", _host._placedCount);
+            _chat._placedCount = _chat._placedAt == now ? _chat._placedCount + 1 : 0;
+            _chat._placedAt = now;
+            Screen.Lay(_frame, "translate(" + Js.Text(left) + "px, " + Js.Text(top) + "px)", Js.Text(width) + "px", Js.Text(height) + "px", _chat._placedCount);
             if (Elements.IsThere(_frame))
             {
                 return;
@@ -271,7 +271,7 @@ public sealed partial class Host
     /// Above the head of whoever sent it: the picture once it has come, the same
     /// the log shows, or the words that name it when it does not.
     /// </summary>
-    private async Task ShowPicture(Dom.HTMLElement item, RoomLine said, SentImage picture, HostRoom from)
+    private async Task ShowPicture(Dom.HTMLElement item, RoomLine said, SentImage picture, ChatRoom from)
     {
         Func<Task<CamePicture?>>? ask = _waiting.Get(item);
         CamePicture? came = ask == null ? null : await ask();
@@ -285,7 +285,7 @@ public sealed partial class Host
             return;
         }
 
-        _engine?.PushBubble(said.Sender, Rooms.Bubble(said.Text), said.Id);
+        _game.Engine?.PushBubble(said.Sender, Rooms.Bubble(said.Text), said.Id);
         // Until a GIF has come whole, its bubble has the small one
         if (came != null && came.Whole != null && await came.Whole)
         {
@@ -293,7 +293,7 @@ public sealed partial class Host
         }
     }
 
-    private void KeepPicture(RoomLine said, SentImage picture, HostRoom from, object? image)
+    private void KeepPicture(RoomLine said, SentImage picture, ChatRoom from, object? image)
     {
         if (image != null && _room == from)
         {

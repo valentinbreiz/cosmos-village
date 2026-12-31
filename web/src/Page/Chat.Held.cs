@@ -18,11 +18,17 @@ internal sealed class HeldPicture
 }
 
 // A picture to send
-public sealed partial class Host
+public sealed partial class Chat
 {
-    private readonly Dom.HTMLElement _heldBox = Find<Dom.HTMLElement>("village-chat-held"), _heldName = Find<Dom.HTMLElement>("village-chat-held-name"),
-        _heldNote = Find<Dom.HTMLElement>("village-chat-held-note"), _heldDrop = Find<Dom.HTMLElement>("village-chat-held-drop");
-    private readonly Dom.HTMLImageElement _heldImage = Find<Dom.HTMLImageElement>("village-chat-held-image");
+    private readonly Dom.HTMLElement _heldBox = Elements.ById<Dom.HTMLElement>("village-chat-held"), _heldName = Elements.ById<Dom.HTMLElement>("village-chat-held-name"),
+        _heldNote = Elements.ById<Dom.HTMLElement>("village-chat-held-note"), _heldDrop = Elements.ById<Dom.HTMLElement>("village-chat-held-drop");
+    private readonly Dom.HTMLImageElement _heldImage = Elements.ById<Dom.HTMLImageElement>("village-chat-held-image");
+    /// <summary>What a paste came to, when it is not one picture ready to be sent.</summary>
+    private static readonly Phrases s_notHeld = new Phrases(Rows.Of(
+        "kind", "Only pictures can be pasted here: PNG, JPEG, GIF or WebP.",
+        "unread", "That picture cannot be read.",
+        "others", "One picture at a time: this is the first.",
+        "busy", "A picture is still being sent."));
     private HeldPicture? _held;
 
     private void DrawHeld()
@@ -51,7 +57,7 @@ public sealed partial class Host
         LetGo();
         HeldPicture mine = new HeldPicture(file, name, Media.AddressOf(file));
         _held = mine;
-        _notice = others ? Said(s_notHeld, "others") : "";
+        _notice = others ? s_notHeld.Of("others") : "";
         _heldName.textContent = _heldName.title = _heldImage.alt = name;
         _heldImage.src = mine.Address;
         DrawChat();
@@ -66,12 +72,12 @@ public sealed partial class Host
         }
 
         LetGo();
-        _notice = Said(s_notHeld, "unread");
+        _notice = s_notHeld.Of("unread");
         DrawChat();
     }
 
     /// <summary>Sends the picture held, with words or without.</summary>
-    private async Task<HostSent> SendHeld(HeldPicture mine, HostRoom target, string words)
+    private async Task<ChatSent> SendHeld(HeldPicture mine, ChatRoom target, string words)
     {
         Dom.AbortController sending = new Dom.AbortController();
         mine.Sending = sending;
@@ -80,7 +86,7 @@ public sealed partial class Host
         // One the homeserver has already is not handed over again
         Uploaded given = mine.Mxc != null ? new Uploaded(mine.Mxc) : size != null && _session != null
             ? await Account.Upload(_session, mine.File, mine.Name, sending.signal) : new Uploaded(null, "stopped");
-        HostSent sent = new HostSent(false, sending.signal.aborted ? "stopped" : given.Why, given.Most);
+        ChatSent sent = new ChatSent(false, sending.signal.aborted ? "stopped" : given.Why, given.Most);
         if (!sending.signal.aborted && given.Mxc != null && size != null)
         {
             mine.Mxc = given.Mxc;
@@ -100,7 +106,7 @@ public sealed partial class Host
     {
         object? target = Events.Aim(e);
         object? box = Elements.Closest(target, "input, textarea, select, [contenteditable]");
-        if (_chatForm.hidden || _large.open || (box != null ? box != _chatInput : _palette?.Opened == true))
+        if (_chatForm.hidden || _large.open || (box != null ? box != _chatInput : _game.Builder?.IsOpen == true))
         {
             return;
         }
@@ -119,7 +125,7 @@ public sealed partial class Host
             return;
         }
 
-        _notice = Said(s_notHeld, found.File != null ? "busy" : found.Why);
+        _notice = s_notHeld.Of(found.File != null ? "busy" : found.Why);
         DrawChat();
     }
 

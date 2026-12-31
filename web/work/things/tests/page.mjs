@@ -155,6 +155,11 @@ class FakeDialog extends FakeElement {
         this.page.tasks.push(() => this.dispatchEvent(new FakeEvent("close", { bubbles: false })));
     }
 }
+/** What was written on a canvas. Its two sizes are set in any order before the first line: nothing shows of it. */
+function written(lines) {
+    const first = lines.findIndex((line) => !/^(width|height) /.test(line)), sizes = lines.slice(0, first < 0 ? lines.length : first);
+    return [...sizes.sort(), ...lines.slice(sizes.length)];
+}
 /** A canvas whose size is in its log too: a size set empties it. */
 class FakeCanvas extends FakeElement {
     #width = 300;
@@ -241,7 +246,7 @@ export class Page {
             if (style.length) line += " {" + style + "}";
             if (one instanceof FakeInput || one instanceof FakeSelect) line += " value " + one.value;
             if (one instanceof FakeDialog) line += " open " + one.open;
-            if (one instanceof FakeCanvas) line += ` ${one.width}x${one.height} ${one.log.lines.length} lines ${hash(one.log.lines.join("\n"))}`;
+            if (one instanceof FakeCanvas) line += ` ${one.width}x${one.height} ${one.log.lines.length} lines ${hash(written(one.log.lines).join("\n"))}`;
             if (one.scrollTop) line += " scrolled " + one.scrollTop;
             if (page.document.activeElement === one) line += " focus";
             const words = one.childNodes.filter((node) => typeof node === "string").join("");

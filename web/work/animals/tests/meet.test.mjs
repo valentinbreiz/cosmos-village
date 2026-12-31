@@ -1,4 +1,4 @@
-// meet.js against Things/Meet.cs: the same clicks on two pages that are alike,
+// meet.js against Meeting.cs, with MeetingBox.cs: the same clicks on two pages that are alike,
 // and all that is read there, asked, said and waited for.
 //
 //     BUNDLE=out.js node meet.test.mjs            FEW=1: a tenth of it, for mutants.mjs
@@ -33,6 +33,8 @@ const from = (low, high) => low + die() * (high - low);
 const BOOK = scene().animals;
 J.knowAnimals(structuredClone(BOOK)); await J.loadFauna();
 A.KnowAnimals(structuredClone(BOOK)); A.LoadFauna();
+// The names of things are the game's
+V.Items.Know(scene().items);
 
 // --- a page of each side's own ---
 
@@ -73,7 +75,7 @@ class Side {
         if (does) this.hand = key;
         return Promise.resolve(does);
     }
-    named = (key) => ({ bread: "Bread", worm: "Worm", "fish.raw": "Raw Fish" })[key] ?? key;
+    named = (key) => V.Items.NameOf(key);
     ask(change) {
         this.note("ask", change);
         return Promise.resolve(structuredClone(world.answer));
@@ -83,7 +85,7 @@ class Side {
         this.walks.push({ find, then });
     }
     say = (words) => this.note("say", words);
-    gained = (got) => this.note("gained", got);
+    gained = (got) => this.note("gained", typeof got === "string" ? got : Object.entries(got).map(([key, many]) => `+${many} ${this.named(key)}`).join(", "));
     seen() { return Object.values(this.parts).map((part) => part.seen()); }
 }
 const world = { where: { map: "1", x: 20, y: 20 }, may: true, bag: new Set(), holds: true, answer: {}, room: [1000, 700] };
@@ -100,9 +102,12 @@ const jsMeeting = on(one, () => M.makeMeeting({
     canvas: one.canvas, where: () => ({ ...world.where }), may: () => world.may, has: one.has, held: one.held, hold: (key) => one.hold(key), named: one.named,
     ask: (change) => one.ask(change), walk: (...all) => one.walk(...all), say: one.say, gained: one.gained,
 }));
-const csMeeting = on(two, () => new V.Meeting(
-    two.canvas, () => new V.MeetingPlace(world.where.map, world.where.x, world.where.y), () => world.may, two.has, two.held, (key) => task(two.hold(key)), two.named,
-    (change) => task(two.ask(change)), (...all) => two.walk(...all), two.say, two.gained));
+// What one got is said by the game itself
+V.Items.SayGained = (words) => two.gained(words);
+const csMeeting = on(two, () => new V.Meeting(Object.assign(new V.MeetingOptions(), {
+    Where: () => ({ ...world.where, f: 0 }), May: () => world.may, Has: two.has, Held: two.held, Hold: (key) => task(two.hold(key)),
+    Ask: (change) => task(two.ask(change)), Walk: (...all) => two.walk(...all), Say: two.say,
+}), new V.MeetingBox(two.canvas)));
 
 let words = 0;
 function compare(name) {

@@ -34,4 +34,21 @@ internal static class Media
     [Template("({frame}.allow = {what})")] public static extern void Allow(object frame, string what);
     [Template("({frame}.referrerPolicy = {policy})")] public static extern void Referrer(object frame, string policy);
     [Template("({frame}.sandbox = {what})")] public static extern void Sandbox(object frame, string what);
+
+    /// <summary>The picture at that address of the village, decoded, or null when it does not come. The engine has it already, as a rule.</summary>
+    public static async Task<Photo?> Fetch(string address)
+    {
+        try
+        {
+            Table<string, string> found = await Atlas.ResolvePreviewImages(Rows.Of<string?>(address));
+            Photo image = new Photo();
+            SetSource(image, found.Get(address));
+            await Decode(image);
+            return image;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
 }
