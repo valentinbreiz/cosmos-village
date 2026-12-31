@@ -30,6 +30,9 @@ internal sealed class Nib
     public bool IsThin;
 
     private readonly double[] _pieceX = new double[80], _pieceY = new double[80];
+    /// <summary>Of a disc of that many sides, the last one asked for.</summary>
+    private readonly double[] _sines = new double[64], _cosines = new double[64];
+    private int _turnSides;
 
     /// <summary>The points of a contour, each away from the last. False when there is no line in it.</summary>
     private bool Load(Outline path, int contour, out bool isClosed)
@@ -251,10 +254,19 @@ internal sealed class Nib
     private void Disc(Coverage into, double x, double y, double half, int sides, double a, double b, double c, double d)
     {
         double wider = half * (1 + (Math.Pow(2 * Math.PI / sides, 2) / 12));
+        if (_turnSides != sides)
+        {
+            // The same for each corner of a letter: a 3DS takes a millisecond for two hundred of them
+            _turnSides = sides;
+            for (int i = 0; i < sides; i++)
+            {
+                (_sines[i], _cosines[i]) = Math.SinCos(2 * Math.PI * i / sides);
+            }
+        }
+
         for (int i = 0; i < sides; i++)
         {
-            (double sin, double cos) = Math.SinCos(2 * Math.PI * i / sides);
-            Corner(i, x + (cos * wider), y + (sin * wider), a, b, c, d);
+            Corner(i, x + (_cosines[i] * wider), y + (_sines[i] * wider), a, b, c, d);
         }
 
         into.Add(_pieceX.AsSpan(0, sides), _pieceY.AsSpan(0, sides), true);

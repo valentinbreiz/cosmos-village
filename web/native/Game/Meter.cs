@@ -13,7 +13,7 @@ internal sealed class Meter
     private const int MostTold = 40;
 
     private readonly Action<string> _log;
-    private int _frames, _late, _collected, _all, _told, _collectedBefore;
+    private int _frames, _late, _collected, _all, _told, _collectedBefore, _older, _whole;
     private double _game, _draw, _show, _worst, _before, _since;
     private long _bytes;
 
@@ -21,6 +21,7 @@ internal sealed class Meter
     {
         _log = log;
         _collected = _collectedBefore = GC.CollectionCount(0);
+        (_older, _whole) = (GC.CollectionCount(1), GC.CollectionCount(2));
         _bytes = GC.GetAllocatedBytesForCurrentThread();
     }
 
@@ -57,7 +58,8 @@ internal sealed class Meter
         }
 
         long bytes = GC.GetAllocatedBytesForCurrentThread();
-        _log($"METER {Every * 1000 / (shown - _since):F1} images/s, {_late} late, game {_game / Every:F2} + SDL {_draw / Every:F2} + screen {_show / Every:F2} ms, worst {_worst:F1}, {(bytes - _bytes) / Every / 1024} KB each, {collected - _collected} collections, {artist}");
+        _log($"METER {Every * 1000 / (shown - _since):F1} images/s, {_late} late, game {_game / Every:F2} + SDL {_draw / Every:F2} + screen {_show / Every:F2} ms, worst {_worst:F1}, {(bytes - _bytes) / Every / 1024} KB each, {collected - _collected} collections, {GC.CollectionCount(1) - _older} and {GC.CollectionCount(2) - _whole} of older ones, {artist}");
+        (_older, _whole) = (GC.CollectionCount(1), GC.CollectionCount(2));
         _since = Stage.Now();
         _bytes = GC.GetAllocatedBytesForCurrentThread();
         _collected = collected;

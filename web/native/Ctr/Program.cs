@@ -26,7 +26,7 @@ internal static unsafe class Program
             Stage.IsFolded = true;
             Play.Run(new Machine
             {
-                Root = "/romfs:", TrialPath = StartPath, Width = 400, Height = 240, Zoom = 0.5, Log = Log, ShowPanel = Show, PanelWidth = 320, PanelHeight = 240,
+                Root = "/romfs:", TrialPath = StartPath, Width = 400, Height = 240, Zoom = 0.5, CollectsAtDoors = true, Log = Log, ShowPanel = Show, PanelWidth = 320, PanelHeight = 240,
                 Hints = "Circle pad: walk\nB: sprint\nCross up, down: zoom\nX: weather\nL R: hour\nSelect: real sky\nStart: quit",
             });
             Log("DONE the player left");

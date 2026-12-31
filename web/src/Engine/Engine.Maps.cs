@@ -261,6 +261,16 @@ public sealed partial class Engine
         return true;
     }
 
+    /// <summary>For a console, that has a tenth of a second for it while a place opens and none at the first step.</summary>
+    public void KnowBlocked()
+    {
+        Map? map = GetCurrentMap();
+        if (map != null)
+        {
+            GetCollisionSet(map);
+        }
+    }
+
     /// <summary>
     /// The quarters of a tile of a map that nobody walks on. It is worked out of
     /// what stands there (furniture, buildings, what the map declares), not of

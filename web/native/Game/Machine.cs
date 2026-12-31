@@ -18,6 +18,8 @@ public sealed class Machine
     /// <summary>A second screen, that shows where one is and what the buttons do: takes its pixels, red, green, blue and alpha.</summary>
     public Action<byte[]>? ShowPanel;
     public int PanelWidth, PanelHeight;
+    /// <summary>All the memory is looked through as a place opens: on a slow machine it would show anywhere else.</summary>
+    public bool CollectsAtDoors;
     public Action<string> Log = _ => { };
     /// <summary>For Cost: called when a frame begins, when the game has drawn it, when SDL has it all.</summary>
     public Action? Mark;

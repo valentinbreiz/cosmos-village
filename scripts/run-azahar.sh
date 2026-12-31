@@ -5,8 +5,9 @@
 # village then keeps its log there. PROFILE="SAMPLES [WORD]" asks where the processor
 # is that many times, once WORD is in that log: tools/report-3ds.py names samples.txt. The steps are those of tools/drive.py, which
 # plays once the program says READY. The console is an old 3DS, with 64 MiB for a
-# program; NEW=1 makes it a New 3DS. FAST=1 lets it run faster than a console. RENDERER=0 draws by the processor, as the chip does and slowly: on Mesa,
-# the GPU_BLEND_MAX of Azahar's OpenGL keeps the source instead of the largest.
+# program; NEW=1 makes it a New 3DS. FAST=1 lets it run faster than a console. It draws with Vulkan (RENDERER=2): its OpenGL
+# (1) imitates GPU_BLEND_MAX where the driver has no blend_minmax_factor, and then keeps the source instead of the largest:
+# a square of light around the player at night. RENDERER=0 is its own, by the processor: no smoothing as on the chip.
 set -euo pipefail
 
 spike="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,12 +24,7 @@ if [[ "${NEW:-0}" == 1 ]]; then
     new=true
 fi
 printf '[System]\nis_new_3ds=%s\nis_new_3ds\\default=false\n' "$new" > "$run/config/azahar-emu/qt-config.ini"
-if [[ -n "${RENDERER:-}${FAST:-}" ]]; then
-    printf '[Renderer]\n' >> "$run/config/azahar-emu/qt-config.ini"
-fi
-if [[ -n "${RENDERER:-}" ]]; then
-    printf 'graphics_api=%s\ngraphics_api\\default=false\n' "$RENDERER" >> "$run/config/azahar-emu/qt-config.ini"
-fi
+printf '[Renderer]\ngraphics_api=%s\ngraphics_api\\default=false\n' "${RENDERER:-2}" >> "$run/config/azahar-emu/qt-config.ini"
 if [[ -n "${FAST:-}" ]]; then
     printf 'frame_limit=0\nframe_limit\\default=false\n' >> "$run/config/azahar-emu/qt-config.ini"
 fi

@@ -10,6 +10,7 @@ namespace Village;
 public sealed unsafe class Play : IEngineHost
 {
     private const double SaidMs = 3500, FadeMs = 500, HintsMs = 9000;
+    private const int LettersAtOnce = 2;
 
     private readonly Machine _machine;
     private readonly Scene _scene;
@@ -17,6 +18,11 @@ public sealed unsafe class Play : IEngineHost
     private readonly Controls _controls = new Controls();
     private string _said = "", _placed = "", _shown = "";
     private double _saidUntil, _hintsUntil;
+    /// <summary>How many of its letters are there yet: a new one takes a 3DS a few milliseconds.</summary>
+    private int _saidLetters;
+    /// <summary>The frames to go before the second screen is looked at: not the one that has new words on the first.</summary>
+    private int _panelIn;
+    private bool _isNewPlace;
     /// <summary>What the player made of the sky, or null for the real one.</summary>
     private double? _hour;
     private int? _weather;
@@ -81,6 +87,8 @@ public sealed unsafe class Play : IEngineHost
         play._placed = play.PlaceName(play._scene.StartingMapId);
         play.Say(play._placed);
         play.ReadTrial();
+        play._engine.KnowBlocked();
+        play._isNewPlace = false;
         play._hintsUntil = machine.ShowPanel == null ? Stage.Now() + HintsMs : 0;
         GC.Collect();
         machine.Log($"READY in {Stage.Now():F0} ms, {GC.GetTotalMemory(false) / 1048576} MB, {artist.TextureBytes / 1048576} MB of textures");
@@ -113,6 +121,16 @@ public sealed unsafe class Play : IEngineHost
             Stage.Frame(began);
             Overlay(Stage.Screen.Pen(), began);
             Panel();
+            if (_isNewPlace)
+            {
+                _isNewPlace = false;
+                _engine.KnowBlocked();
+                if (_machine.CollectsAtDoors)
+                {
+                    GC.Collect();
+                }
+            }
+
             _machine.Mark?.Invoke();
             double drawn = Stage.Now();
             artist.Show();
@@ -171,6 +189,8 @@ public sealed unsafe class Play : IEngineHost
     private void Say(string text)
     {
         _said = text;
+        _saidLetters = 0;
+        _panelIn = text.Length / LettersAtOnce + 2;
         _saidUntil = Stage.Now() + SaidMs;
     }
 
@@ -189,12 +209,13 @@ public sealed unsafe class Play : IEngineHost
         pen.LineJoin = "round";
         if (now < _saidUntil)
         {
-            Write(pen, _said, "600 " + Js.Text(Math.Round(30 * size)) + "px sans-serif", 64 * size, (_saidUntil - now) / FadeMs);
+            _saidLetters = Math.Min(_said.Length, _saidLetters + LettersAtOnce);
+            Write(pen, _said, _saidLetters, "600 " + Js.Text(Math.Round(30 * size)) + "px sans-serif", 64 * size, (_saidUntil - now) / FadeMs);
         }
 
         if (now < _hintsUntil)
         {
-            Write(pen, _machine.Hints, "18px sans-serif", Stage.Box.Height - 34, (_hintsUntil - now) / FadeMs);
+            Write(pen, _machine.Hints, _machine.Hints.Length, "18px sans-serif", Stage.Box.Height - 34, (_hintsUntil - now) / FadeMs);
         }
 
         pen.Restore();
@@ -203,7 +224,7 @@ public sealed unsafe class Play : IEngineHost
     /// <summary>The second screen, drawn again when something on it changed.</summary>
     private void Panel()
     {
-        if (_machine.ShowPanel == null)
+        if (_machine.ShowPanel == null || _panelIn-- > 0)
         {
             return;
         }
@@ -251,15 +272,25 @@ public sealed unsafe class Play : IEngineHost
         }
     }
 
-    private static void Write(Canvas pen, string text, string font, double y, double alpha)
+    /// <summary>The first letters of a text, where they are once all are there.</summary>
+    private static void Write(Canvas pen, string text, int letters, string font, double y, double alpha)
     {
         pen.GlobalAlpha = Math.Min(1, alpha);
         pen.Font = font;
         pen.LineWidth = 5;
         pen.StrokeStyle = "rgba(20, 22, 34, 0.85)";
-        pen.StrokeText(text, Stage.Box.Width / 2, y);
+        double x = Stage.Box.Width / 2;
+        if (letters < text.Length)
+        {
+            x -= pen.MeasureText(text).Width / 2;
+            pen.TextAlign = "left";
+            text = text.Substring(0, letters);
+        }
+
+        pen.StrokeText(text, x, y);
         pen.FillStyle = "#ffffff";
-        pen.FillText(text, Stage.Box.Width / 2, y);
+        pen.FillText(text, x, y);
+        pen.TextAlign = "center";
     }
 
     private string PlaceName(string mapId) => _scene.Maps.Find(map => map.Id == mapId)?.Name ?? "";
@@ -296,6 +327,7 @@ public sealed unsafe class Play : IEngineHost
     public bool OnMapChanged(string mapId, double x, double y)
     {
         _placed = PlaceName(mapId);
+        _isNewPlace = true;
         Say(_placed);
         Zoom();
         _controls.PressAgain();

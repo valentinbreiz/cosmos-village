@@ -79,6 +79,8 @@ its log and a screenshot in `runs/`.
 
 ## The village on the Vita, the Switch and the 3DS
 
+**The game itself, from the source of the web, is in `web/native` and runs on the three.** What follows is the first demo.
+
 `src/Village` is the commons of <https://chat.gocosmos.org/village/> in C#, over
 SDL3: walking and collisions, plants in the wind, puddles, rain, storms, day and
 night, lamps, lit windows, embers, fireflies and a lantern. `src/VillageVita`,
