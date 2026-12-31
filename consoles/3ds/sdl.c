@@ -826,6 +826,9 @@ bool SDL_GetGamepadButton(void *gamepad, int button)
 {
     // SDL counts them by their place: B is at the bottom here. The cross is the right stick, that an old 3DS has not
     static const u32 keys[11] = { KEY_B, KEY_A, KEY_Y, KEY_X, KEY_SELECT, 0, KEY_START, 0, 0, KEY_L, KEY_R };
+    // Its sides, for a panel: Program/Controls.cs
+    if (button == 40 || button == 41)
+        return (hidKeysHeld() & (button == 40 ? KEY_DLEFT : KEY_DRIGHT)) != 0;
     return button >= 0 && button < 11 && (hidKeysHeld() & keys[button]) != 0;
 }
 

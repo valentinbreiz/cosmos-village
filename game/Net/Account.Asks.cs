@@ -1,7 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using Transpose.Core;
-using Dom = Transpose.Core.dom;
 
 namespace Village;
 
@@ -20,16 +18,12 @@ public static partial class Account
     private const double OriginalBytes = 32 << 20;
     /// <summary>One that moves in the log is fetched whole: what Discord takes from anyone.</summary>
     private const double MovingBytes = 10 << 20;
-    /// <summary>20 MB at half a megabit a second.</summary>
-    private const double UploadMs = 300000;
     private const double SignInMs = 30000;
     /// <summary>What the account's list of sessions calls it.</summary>
     private const string Device = "Cosmos village";
 
     /// <summary>The kind a GIF chosen in Discord comes as (Rooms.cs, `Film`).</summary>
     private static readonly Rows<string> s_filmTypes = Rows.Of("video/mp4");
-    /// <summary>What the village's own server may be shown: the letters of a token, and not too many.</summary>
-    private static readonly es5.RegExp s_openId = new es5.RegExp(@"^[A-Za-z0-9._~+/=-]{1,512}$");
 
     /// <summary>
     /// Where a homeserver hands out a small picture of something it stores
@@ -39,21 +33,21 @@ public static partial class Account
     /// </summary>
     public static string? Thumbnail(string server, object? mxc, double width = PictureSize, double height = PictureSize, string method = "crop")
     {
-        Found? parts = Js.IsString(mxc) ? NetPage.Find(s_mxc, Js.As<string>(mxc)) : null;
+        Rows<string>? parts = Js.IsString(mxc) ? Own.PartsOf(Js.As<string>(mxc)) : null;
         if (parts == null)
         {
             return null;
         }
 
-        return server + "/_matrix/client/v1/media/thumbnail/" + parts.Group(1) + "/" + parts.Group(2)
+        return server + "/_matrix/client/v1/media/thumbnail/" + parts[0] + "/" + parts[1]
             + "?width=" + Js.Text(width) + "&height=" + Js.Text(height) + "&method=" + method;
     }
 
     /// <summary>Where it hands out the thing itself, or null: `Thumbnail`'s rule.</summary>
     public static string? Original(string server, object? mxc)
     {
-        Found? parts = Js.IsString(mxc) ? NetPage.Find(s_mxc, Js.As<string>(mxc)) : null;
-        return parts == null ? null : server + "/_matrix/client/v1/media/download/" + parts.Group(1) + "/" + parts.Group(2);
+        Rows<string>? parts = Js.IsString(mxc) ? Own.PartsOf(Js.As<string>(mxc)) : null;
+        return parts == null ? null : server + "/_matrix/client/v1/media/download/" + parts[0] + "/" + parts[1];
     }
 
     /// <summary>One request to the session's homeserver, with its token. The only place the token is used. `options` is this request's own.</summary>
@@ -219,44 +213,6 @@ public static partial class Account
     }
 
     /// <summary>
-    /// Hands a picture to the homeserver, for a message to carry: `Mxc`, or
-    /// `Why`: large (with `Most`, the bytes it takes, when it says), forbidden,
-    /// slow, refused, unreachable, or stopped, by `signal`. Never fails.
-    /// </summary>
-    public static async Task<Uploaded> Upload(Session session, PastedFile blob, string name, Dom.AbortSignal? signal = null, double wait = UploadMs)
-    {
-        // Asked first: one too large is told at once, not after minutes on the way
-        MatrixAnswer config = await Call(session, "v1/media/config");
-        object? most = config.Status == 200 ? NetPage.Of(config.Body, "m.upload.size") : null;
-        if (Js.IsFinite(most) && blob.Size > Js.As<double>(most))
-        {
-            return new Uploaded(null, "large", Js.As<double>(most));
-        }
-
-        try
-        {
-            HttpAnswer response = await Ask(session, session.Homeserver + "/_matrix/media/v3/upload?filename=" + NetPage.Encoded(name), new HttpOptions
-            {
-                Method = "POST",
-                Cache = "no-store",
-                Signal = NetPage.TimeoutOr(wait, signal),
-                Body = blob,    // which says its own kind
-            });
-            if (!response.Ok)
-            {
-                return new Uploaded(null, response.Status == 403 ? "forbidden" : response.Status == 413 ? "large" : response.Status == 429 ? "slow" : "refused");
-            }
-
-            object? mxc = Js.As<MatrixBody?>(await response.Json())?.ContentUri;
-            return Js.IsString(mxc) && NetPage.Fits(s_mxc, Js.As<string>(mxc)) ? new Uploaded(Js.As<string>(mxc)) : new Uploaded(null, "refused");
-        }
-        catch
-        {
-            return new Uploaded(null, signal != null && signal.aborted ? "stopped" : "unreachable");
-        }
-    }
-
-    /// <summary>
     /// Signs in to a homeserver: `Session`, for `KeepSession`, or `Why`: wrong,
     /// slow (with `Seconds`, how long it asks to wait), unreachable or refused.
     /// Never fails.
@@ -332,7 +288,7 @@ public static partial class Account
     {
         MatrixAnswer answer = await Call(session, "v3/user/" + NetPage.Encoded(session.UserId) + "/openid/request_token", "POST", NetPage.Nothing<object>());
         object? token = answer.Status == 200 ? answer.Body?.AccessToken : null;
-        return Js.IsString(token) && NetPage.Fits(s_openId, Js.As<string>(token)) ? Js.As<string>(token) : null;
+        return Js.IsString(token) && Own.IsOpenId(Js.As<string>(token)) ? Js.As<string>(token) : null;
     }
 
     /// <summary>

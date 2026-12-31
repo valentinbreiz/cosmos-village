@@ -81,22 +81,6 @@ public sealed class MatrixBody
     [Name("chunk")] public object? Chunk;
 }
 
-/// <summary>What came of handing a picture to the homeserver: `Mxc`, or `Why` not.</summary>
-public sealed class Uploaded
-{
-    public readonly string? Mxc;
-    /// <summary>"large" (with `Most`, the bytes it takes, when it says), "forbidden", "slow", "refused", "unreachable" or "stopped".</summary>
-    public readonly string? Why;
-    public readonly double? Most;
-
-    public Uploaded(string? mxc, string? why = null, double? most = null)
-    {
-        Mxc = mxc;
-        Why = why;
-        Most = most;
-    }
-}
-
 /// <summary>What came of signing in: `Session`, or `Why` not.</summary>
 public sealed class SignedIn
 {
@@ -113,30 +97,6 @@ public sealed class SignedIn
     }
 }
 
-/// <summary>What a browser keeps for a site: localStorage.</summary>
-[External, Name("Storage")]
-public sealed class SiteStorage
-{
-    private extern SiteStorage();
-    [Name("getItem")] public extern string? Get(string key);
-    [Name("setItem")] public extern void Set(string key, string value);
-    [Name("removeItem")] public extern void Drop(string key);
-}
-
-/// <summary>What a browser says it is: `navigator`.</summary>
-[ObjectLiteral]
-public sealed class BrowserSeen
-{
-    [Name("userAgent")] public string? UserAgent;
-    [Name("userAgentData")] public BrowserData? UserAgentData;
-}
-
-[ObjectLiteral]
-public sealed class BrowserData
-{
-    [Name("mobile")] public bool? Mobile;
-}
-
 /// <summary>A session as both the chat and the village keep it.</summary>
 [ObjectLiteral]
 internal sealed class KeptSession
@@ -144,20 +104,6 @@ internal sealed class KeptSession
     [Name("userId")] public object? UserId;
     [Name("accessToken")] public object? AccessToken;
     [Name("homeserverUrl")] public object? HomeserverUrl;
-}
-
-/// <summary>What WizardChat stores: { active, accounts: { user id: { session } } }.</summary>
-[ObjectLiteral]
-internal sealed class KeptAccounts
-{
-    [Name("active")] public object? Active;
-    [Name("accounts")] public object? Accounts;
-}
-
-[ObjectLiteral]
-internal sealed class KeptAccount
-{
-    [Name("session")] public object? Session;
 }
 
 /// <summary>What is sent to sign in.</summary>

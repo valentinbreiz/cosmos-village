@@ -8,7 +8,7 @@ public sealed partial class Host
     {
         _view.Live = "connecting";
         _stay?.Begin();
-        _live = new Live(Js.As<Session>(_session), HostPage.LiveAddress(), LivePlace.Of(_view.MapId, _view.X, _view.Y, _view.Facing), Handlers());
+        _live = _near.Live = new Live(Js.As<Session>(_session), HostPage.LiveAddress(), LivePlace.Of(_view.MapId, _view.X, _view.Y, _view.Facing), Handlers());
         _server = ServerOf(_live);
         _global.Live = _live;
         DrawChat();
@@ -18,43 +18,13 @@ public sealed partial class Host
     {
         LiveHandlers on = new LiveHandlers();
         on.Welcome = Welcome;
-        on.Furniture = change =>
-        {
-            BuildResult? result = _furniture.Change(change);
-            if (result != null)
-            {
-                Apply(result);
-            }
-
-            _objects?.Changed();
-        };
-        on.Parcels = TellParcels;
-        on.Houses = TellHouses;
-        on.Painted = change =>
-        {
-            _engine?.RollbackBuildPreview();
-            string? mapId = _paint.Change(change);
-            if (mapId != null)
-            {
-                LayPaint(Rows.Of(mapId));
-            }
-        };
+        _near.Listen(on);
         on.Music = said => _music.Tell(said);
         on.Film = said => _film.Tell(said);
-        on.Lying = TellLying;
         on.Bag = TellBag;
         on.Body = mine => _body?.Tell(mine);
-        on.Level = gain => ShowLevel(Js.As<HostLevel>(gain));
-        on.Animals = said => Animals.TellAnimals(said);
-        on.Tended = deed => ShowTended(Js.As<Tended>(deed));
-        on.Soil = change => Items.Grow(Js.As<LandChange>(change));
-        on.Buried = places => Items.ShowBuried(Js.As<Rows<Rows<object>>?>(places));
-        on.Thrown = ShowThrown;
-        on.Did = deed => ShowDeed(Js.As<HostDeed>(deed));
-        on.Done = (userId, got) => Acts.EndAct(userId, got);
-        on.Tells = ShowRead;
+        on.Level = gain => ShowLevel(Js.As<ToldLevel>(gain));
         on.Stand = () => _objects?.Stood();
-        on.Used = ShowUsed;
         on.Says = ShowSaid;
         on.Manager = () =>
         {
@@ -84,25 +54,9 @@ public sealed partial class Host
         _view.Manager = false;
         _rooms = info.Rooms;
         ReadySpeech(info.Speech);
-        if (info.Furniture != null)
-        {
-            Furnish(info.Furniture);
-        }
-
-        TellParcels(info.Parcels);
-        TellHouses(info.Houses);
-        TellPaint(info.Paint);
+        _near.Welcome(info);
         _music.Tell(info.Music);
         _film.Tell(info.Film);
-        HostThings? things = Js.As<HostThings?>(info.Items);
-        if (things != null)
-        {
-            Items.LieAll(things.Lying);
-            Items.GrowAll(things.Soil);
-        }
-
-        Animals.TellAnimals(info.Animals);
-        Items.ShowBuried(things?.Buried);
         TellBag(info.Items);
         _body?.Tell(info.Body);
         OpenRoom();
@@ -112,16 +66,8 @@ public sealed partial class Host
     /// <summary>Who else is on the map, and from outdoors who is in the buildings.</summary>
     private void Meet(Rows<LivePerson> list, Rows<LiveIndoors> indoors)
     {
-        // Whoever walked onto the map is no longer a ghost on it
-        for (int i = 0; i < list.Count; i++)
-        {
-            Ghosts.Leave(list[i].UserId);
-        }
-
-        _engine?.SetPresences(Js.As<Rows<Presence>>(list));
+        _near.Meet(list);
         _minimap?.People(Js.As<Rows<MinimapPerson>>(list), Js.As<Rows<MinimapPerson>>(indoors));
-        SeatOthers(list);
-        DressOthers(list);
         _view.People = list.Count;
         DrawMap();
     }

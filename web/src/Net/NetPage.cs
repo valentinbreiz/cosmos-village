@@ -6,20 +6,6 @@ using Dom = Transpose.Core.dom;
 
 namespace Village;
 
-/// <summary>What is asked of `fetch` with an address: only the keys that are set are there.</summary>
-[ObjectLiteral]
-internal sealed class HttpOptions
-{
-    [Name("method")] public string? Method;
-    [Name("headers")] public object? Headers;
-    [Name("body")] public object? Body;
-    [Name("cache")] public string? Cache;
-    [Name("credentials")] public string? Credentials;
-    [Name("referrerPolicy")] public string? ReferrerPolicy;
-    [Name("redirect")] public string? Redirect;
-    [Name("signal")] public object? Signal;
-}
-
 /// <summary>What `fetch` gives. Its promises are seen as tasks: see NetPage.</summary>
 [External, Name("Response")]
 internal sealed class HttpAnswer
@@ -110,6 +96,7 @@ internal static class NetPage
     [Template("document.addEventListener({type}, {then})")] public static extern void ListenPage(string type, Action then);
     /// <summary>An address beside the page, as new URL(name, import.meta.url) is for a script beside it.</summary>
     [Template("new URL({name}, document.baseURI)")] public static extern object Beside(string name);
+    [Template("Date.parse({text})")] public static extern double DateOf(string? text);
     [Template("clearTimeout({id})")] public static extern void Forget(int? id);
 
     /// <summary>

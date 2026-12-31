@@ -4,7 +4,7 @@ using Dom = Transpose.Core.dom;
 
 namespace Village;
 
-// The world: what it is read from, and what members changed of it
+// The world: what it is read from
 public sealed partial class Host
 {
     /// <summary>What a guest reads of the live server beside the page, or null. Never fails.</summary>
@@ -14,21 +14,6 @@ public sealed partial class Host
         {
             HttpAnswer answer = await NetPage.Fetch(NetPage.Beside(name), new HttpOptions { Cache = "no-store" });
             return answer.Ok ? await answer.Json() : null;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    private static async Task<HostChanged?> AskChanged()
-    {
-        try
-        {
-            HttpAnswer answer = await NetPage.Fetch(NetPage.Beside("live?furniture"), new HttpOptions { Cache = "no-store" });
-            // The hour of the village and its weather go by the server's clock (Sky)
-            Sky.SetClock(HostPage.DateOf(answer.Header("date")));
-            return answer.Ok ? Js.As<HostChanged?>(await answer.Json()) : null;
         }
         catch (Exception)
         {
@@ -108,77 +93,6 @@ public sealed partial class Host
     }
 
     private bool IsOutdoors() => _maps.Get(_view.MapId)?.MapKind == "Outdoor";
-
-    /// <summary>What was said of the village as members changed it. Not over what the live server told since, which is newer.</summary>
-    private async Task TakeChanged(Task<HostChanged?> asked)
-    {
-        HostChanged? said = await asked;
-        if (_live?.Info != null)
-        {
-            return;
-        }
-
-        if (said != null && Js.Truthy(said.Maps))
-        {
-            Furnish(said.Maps);
-        }
-
-        if (said != null && Js.IsArray(said.Taken))
-        {
-            TellParcels(HostPage.Unnamed(Js.As<Rows<string>>(said.Taken)));
-        }
-
-        if (said != null && Js.Truthy(said.Houses))
-        {
-            TellHouses(said.Houses);
-        }
-
-        if (said != null && Js.Truthy(said.Paint))
-        {
-            TellPaint(said.Paint);
-        }
-
-        if (said != null && Js.Truthy(said.Lying))
-        {
-            Items.LieAll(said.Lying);
-        }
-
-        if (said != null && Js.Truthy(said.Soil))
-        {
-            Items.GrowAll(said.Soil);
-        }
-
-        Animals.TellAnimals(said?.Animals);
-    }
-
-    // --- the furniture ---
-
-    /// <summary>Puts what changed on a map: on the large one, and on the small one.</summary>
-    private void Apply(BuildResult result)
-    {
-        _engine?.ApplyBuildResult(result);
-        _minimap?.Changed(result.MapId ?? "");
-    }
-
-    /// <summary>No furniture changed on that map: the engine forgets where one could stand, and draws.</summary>
-    private void Look(string mapId)
-    {
-        BuildResult nothing = new BuildResult();
-        nothing.MapId = mapId;
-        Apply(nothing);
-    }
-
-    /// <summary>Everything that was changed since the world was built, over whatever is shown.</summary>
-    private void Furnish(object? maps)
-    {
-        Rows<BuildResult> results = _furniture.All(maps);
-        for (int i = 0; i < results.Count; i++)
-        {
-            Apply(results[i]);
-        }
-
-        _objects?.Changed();
-    }
 
     // --- the club and the cinema ---
 

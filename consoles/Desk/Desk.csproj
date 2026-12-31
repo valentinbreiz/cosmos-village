@@ -8,4 +8,9 @@
     <ServerGarbageCollector>false</ServerGarbageCollector>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Program/Together.cs" LinkBase="Program" />
+    <!-- Of ../Wire/build.sh linux: for `online` alone -->
+    <None Include="../../out/wire/linux/libwire.so" Condition="Exists('../../out/wire/linux/libwire.so')" CopyToOutputDirectory="PreserveNewest" Link="libwire.so" />
+  </ItemGroup>
 </Project>

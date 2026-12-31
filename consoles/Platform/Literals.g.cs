@@ -31,9 +31,23 @@ internal static partial class Plains
         Know<HouseBook>(new HouseBookShape());
         Know<HouseParcel>(new HouseParcelShape());
         Know<HousePlan>(new HousePlanShape());
+        Know<HttpOptions>(new HttpOptionsShape());
+        Know<KeptSession>(new KeptSessionShape());
         Know<Lamp>(new LampShape());
         Know<LandChange>(new LandChangeShape());
+        Know<LiveAnswer>(new LiveAnswerShape());
+        Know<LiveChoice>(new LiveChoiceShape());
+        Know<LiveEvent>(new LiveEventShape());
+        Know<LiveHeard>(new LiveHeardShape());
+        Know<LiveIndoors>(new LiveIndoorsShape());
+        Know<LiveInfo>(new LiveInfoShape());
+        Know<LivePerson>(new LivePersonShape());
+        Know<LivePlace>(new LivePlaceShape());
+        Know<LiveRoom>(new LiveRoomShape());
+        Know<LiveSent>(new LiveSentShape());
+        Know<LiveStep>(new LiveStepShape());
         Know<Map>(new MapShape());
+        Know<MatrixBody>(new MatrixBodyShape());
         Know<Outfit>(new OutfitShape());
         Know<PaintBox>(new PaintBoxShape());
         Know<PaintGround>(new PaintGroundShape());
@@ -45,6 +59,8 @@ internal static partial class Plains
         Know<Presence>(new PresenceShape());
         Know<Scene>(new SceneShape());
         Know<SeatPlan>(new SeatPlanShape());
+        Know<SignInName>(new SignInNameShape());
+        Know<SignInQuestion>(new SignInQuestionShape());
         Know<Skill>(new SkillShape());
         Know<SkyTrial>(new SkyTrialShape());
         Know<Spot>(new SpotShape());
@@ -56,6 +72,11 @@ internal static partial class Plains
         Know<ThingUse>(new ThingUseShape());
         Know<TileDefinition>(new TileDefinitionShape());
         Know<TilesetFile>(new TilesetFileShape());
+        Know<ToldBy>(new ToldByShape());
+        Know<ToldChanges>(new ToldChangesShape());
+        Know<ToldDeed>(new ToldDeedShape());
+        Know<ToldLevel>(new ToldLevelShape());
+        Know<ToldThings>(new ToldThingsShape());
         Know<WallSet>(new WallSetShape());
         KnowRows<Animal>();
         KnowRows<Box>();
@@ -63,6 +84,11 @@ internal static partial class Plains
         KnowRows<Character>();
         KnowRows<Credit>();
         KnowRows<Furnishing>();
+        KnowRows<LiveChoice>();
+        KnowRows<LiveHeard>();
+        KnowRows<LiveIndoors>();
+        KnowRows<LivePerson>();
+        KnowRows<LiveStep>();
         KnowRows<Map>();
         KnowRows<PaintGround>();
         KnowRows<PaintTile>();
@@ -1131,6 +1157,90 @@ internal static partial class Plains
         }
     }
 
+    private sealed class HttpOptionsShape : Shape
+    {
+        private static readonly string[] s_names = { "method", "headers", "body", "cache", "credentials", "referrerPolicy", "redirect", "signal" };
+        public override string[] Names => s_names;
+        public override object New() => new HttpOptions();
+
+        public override object? Get(object item, string key)
+        {
+            HttpOptions one = (HttpOptions)item;
+            switch (key)
+            {
+                case "method": return one.Method;
+                case "headers": return one.Headers;
+                case "body": return one.Body;
+                case "cache": return one.Cache;
+                case "credentials": return one.Credentials;
+                case "referrerPolicy": return one.ReferrerPolicy;
+                case "redirect": return one.Redirect;
+                case "signal": return one.Signal;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            HttpOptions one = (HttpOptions)item;
+            switch (key)
+            {
+                case "method": one.Method = Js.As<string>(value); return true;
+                case "headers": one.Headers = Js.As<object>(value); return true;
+                case "body": one.Body = Js.As<object>(value); return true;
+                case "cache": one.Cache = Js.As<string>(value); return true;
+                case "credentials": one.Credentials = Js.As<string>(value); return true;
+                case "referrerPolicy": one.ReferrerPolicy = Js.As<string>(value); return true;
+                case "redirect": one.Redirect = Js.As<string>(value); return true;
+                case "signal": one.Signal = Js.As<object>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            HttpOptions one = (HttpOptions)item;
+            return new HttpOptions { Method = one.Method, Headers = one.Headers, Body = one.Body, Cache = one.Cache, Credentials = one.Credentials, ReferrerPolicy = one.ReferrerPolicy, Redirect = one.Redirect, Signal = one.Signal };
+        }
+    }
+
+    private sealed class KeptSessionShape : Shape
+    {
+        private static readonly string[] s_names = { "userId", "accessToken", "homeserverUrl" };
+        public override string[] Names => s_names;
+        public override object New() => new KeptSession();
+
+        public override object? Get(object item, string key)
+        {
+            KeptSession one = (KeptSession)item;
+            switch (key)
+            {
+                case "userId": return one.UserId;
+                case "accessToken": return one.AccessToken;
+                case "homeserverUrl": return one.HomeserverUrl;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            KeptSession one = (KeptSession)item;
+            switch (key)
+            {
+                case "userId": one.UserId = Js.As<object>(value); return true;
+                case "accessToken": one.AccessToken = Js.As<object>(value); return true;
+                case "homeserverUrl": one.HomeserverUrl = Js.As<object>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            KeptSession one = (KeptSession)item;
+            return new KeptSession { UserId = one.UserId, AccessToken = one.AccessToken, HomeserverUrl = one.HomeserverUrl };
+        }
+    }
+
     private sealed class LampShape : Shape
     {
         private static readonly string[] s_names = { "size", "at" };
@@ -1202,6 +1312,551 @@ internal static partial class Plains
         {
             LandChange one = (LandChange)item;
             return new LandChange { Map = one.Map, Put = one.Put, Gone = one.Gone, Ms = one.Ms };
+        }
+    }
+
+    private sealed class LiveAnswerShape : Shape
+    {
+        private static readonly string[] s_names = { "error", "rooms", "got", "mine", "count", "walls", "title", "picture" };
+        public override string[] Names => s_names;
+        public override object New() => new LiveAnswer();
+
+        public override object? Get(object item, string key)
+        {
+            LiveAnswer one = (LiveAnswer)item;
+            switch (key)
+            {
+                case "error": return one.Error;
+                case "rooms": return one.Rooms;
+                case "got": return one.Got;
+                case "mine": return one.Mine;
+                case "count": return one.Count;
+                case "walls": return one.Walls;
+                case "title": return one.Title;
+                case "picture": return one.Picture;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LiveAnswer one = (LiveAnswer)item;
+            switch (key)
+            {
+                case "error": one.Error = Js.As<string>(value); return true;
+                case "rooms": one.Rooms = Js.As<Rows<LiveChoice>>(value); return true;
+                case "got": one.Got = Js.As<object>(value); return true;
+                case "mine": one.Mine = Js.As<object>(value); return true;
+                case "count": one.Count = Js.As<double?>(value); return true;
+                case "walls": one.Walls = Js.As<double?>(value); return true;
+                case "title": one.Title = Js.As<object>(value); return true;
+                case "picture": one.Picture = Js.As<object>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LiveAnswer one = (LiveAnswer)item;
+            return new LiveAnswer { Error = one.Error, Rooms = one.Rooms, Got = one.Got, Mine = one.Mine, Count = one.Count, Walls = one.Walls, Title = one.Title, Picture = one.Picture };
+        }
+    }
+
+    private sealed class LiveChoiceShape : Shape
+    {
+        private static readonly string[] s_names = { "room", "name", "under" };
+        public override string[] Names => s_names;
+        public override object New() => new LiveChoice();
+
+        public override object? Get(object item, string key)
+        {
+            LiveChoice one = (LiveChoice)item;
+            switch (key)
+            {
+                case "room": return one.Room;
+                case "name": return one.Name;
+                case "under": return one.Under;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LiveChoice one = (LiveChoice)item;
+            switch (key)
+            {
+                case "room": one.Room = Js.As<string>(value); return true;
+                case "name": one.Name = Js.As<string>(value); return true;
+                case "under": one.Under = Js.As<string>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LiveChoice one = (LiveChoice)item;
+            return new LiveChoice { Room = one.Room, Name = one.Name, Under = one.Under };
+        }
+    }
+
+    private sealed class LiveEventShape : Shape
+    {
+        private static readonly string[] s_names = { "data", "persisted" };
+        public override string[] Names => s_names;
+        public override object New() => new LiveEvent();
+
+        public override object? Get(object item, string key)
+        {
+            LiveEvent one = (LiveEvent)item;
+            switch (key)
+            {
+                case "data": return one.Data;
+                case "persisted": return one.Persisted;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LiveEvent one = (LiveEvent)item;
+            switch (key)
+            {
+                case "data": one.Data = Js.As<object>(value); return true;
+                case "persisted": one.Persisted = Js.As<object>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LiveEvent one = (LiveEvent)item;
+            return new LiveEvent { Data = one.Data, Persisted = one.Persisted };
+        }
+    }
+
+    private sealed class LiveHeardShape : Shape
+    {
+        private static readonly string[] s_names = { "t", "n", "id", "x", "y", "f", "s", "w", "z", "g", "you", "map", "players", "indoors", "rooms", "speech", "furniture", "parcels", "houses", "paint", "music", "film", "items", "body", "animals", "piece", "text", "who", "skill", "level", "animal", "at", "do", "got", "for", "is", "on", "why" };
+        public override string[] Names => s_names;
+        public override object New() => new LiveHeard();
+
+        public override object? Get(object item, string key)
+        {
+            LiveHeard one = (LiveHeard)item;
+            switch (key)
+            {
+                case "t": return one.T;
+                case "n": return one.N;
+                case "id": return one.Id;
+                case "x": return one.X;
+                case "y": return one.Y;
+                case "f": return one.F;
+                case "s": return one.S;
+                case "w": return one.W;
+                case "z": return one.Z;
+                case "g": return one.G;
+                case "you": return one.You;
+                case "map": return one.Map;
+                case "players": return one.Players;
+                case "indoors": return one.Indoors;
+                case "rooms": return one.Rooms;
+                case "speech": return one.Speech;
+                case "furniture": return one.Furniture;
+                case "parcels": return one.Parcels;
+                case "houses": return one.Houses;
+                case "paint": return one.Paint;
+                case "music": return one.Music;
+                case "film": return one.Film;
+                case "items": return one.Items;
+                case "body": return one.Body;
+                case "animals": return one.Animals;
+                case "piece": return one.Piece;
+                case "text": return one.Text;
+                case "who": return one.Who;
+                case "skill": return one.Skill;
+                case "level": return one.Level;
+                case "animal": return one.Animal;
+                case "at": return one.At;
+                case "do": return one.Do;
+                case "got": return one.Got;
+                case "for": return one.For;
+                case "is": return one.Is;
+                case "on": return one.On;
+                case "why": return one.Why;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LiveHeard one = (LiveHeard)item;
+            switch (key)
+            {
+                case "t": one.T = Js.As<string>(value); return true;
+                case "n": one.N = Js.As<object>(value); return true;
+                case "id": one.Id = Js.As<object>(value); return true;
+                case "x": one.X = Js.As<object>(value); return true;
+                case "y": one.Y = Js.As<object>(value); return true;
+                case "f": one.F = Js.As<object>(value); return true;
+                case "s": one.S = Js.As<object>(value); return true;
+                case "w": one.W = Js.As<object>(value); return true;
+                case "z": one.Z = Js.As<object>(value); return true;
+                case "g": one.G = Js.As<object>(value); return true;
+                case "you": one.You = Js.As<string>(value); return true;
+                case "map": one.Map = Js.As<object>(value); return true;
+                case "players": one.Players = Js.As<object>(value); return true;
+                case "indoors": one.Indoors = Js.As<object>(value); return true;
+                case "rooms": one.Rooms = Js.As<object>(value); return true;
+                case "speech": one.Speech = Js.As<object>(value); return true;
+                case "furniture": one.Furniture = Js.As<object>(value); return true;
+                case "parcels": one.Parcels = Js.As<object>(value); return true;
+                case "houses": one.Houses = Js.As<object>(value); return true;
+                case "paint": one.Paint = Js.As<object>(value); return true;
+                case "music": one.Music = Js.As<object>(value); return true;
+                case "film": one.Film = Js.As<object>(value); return true;
+                case "items": one.Items = Js.As<object>(value); return true;
+                case "body": one.Body = Js.As<object>(value); return true;
+                case "animals": one.Animals = Js.As<object>(value); return true;
+                case "piece": one.Piece = Js.As<object>(value); return true;
+                case "text": one.Text = Js.As<object>(value); return true;
+                case "who": one.Who = Js.As<object>(value); return true;
+                case "skill": one.Skill = Js.As<object>(value); return true;
+                case "level": one.Level = Js.As<object>(value); return true;
+                case "animal": one.Animal = Js.As<object>(value); return true;
+                case "at": one.At = Js.As<object>(value); return true;
+                case "do": one.Do = Js.As<object>(value); return true;
+                case "got": one.Got = Js.As<object>(value); return true;
+                case "for": one.For = Js.As<object>(value); return true;
+                case "is": one.Is = Js.As<object>(value); return true;
+                case "on": one.On = Js.As<object>(value); return true;
+                case "why": one.Why = Js.As<object>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LiveHeard one = (LiveHeard)item;
+            return new LiveHeard { T = one.T, N = one.N, Id = one.Id, X = one.X, Y = one.Y, F = one.F, S = one.S, W = one.W, Z = one.Z, G = one.G, You = one.You, Map = one.Map, Players = one.Players, Indoors = one.Indoors, Rooms = one.Rooms, Speech = one.Speech, Furniture = one.Furniture, Parcels = one.Parcels, Houses = one.Houses, Paint = one.Paint, Music = one.Music, Film = one.Film, Items = one.Items, Body = one.Body, Animals = one.Animals, Piece = one.Piece, Text = one.Text, Who = one.Who, Skill = one.Skill, Level = one.Level, Animal = one.Animal, At = one.At, Do = one.Do, Got = one.Got, For = one.For, Is = one.Is, On = one.On, Why = one.Why };
+        }
+    }
+
+    private sealed class LiveIndoorsShape : Shape
+    {
+        private static readonly string[] s_names = { "userId", "name", "avatarUrl", "map" };
+        public override string[] Names => s_names;
+        public override object New() => new LiveIndoors();
+
+        public override object? Get(object item, string key)
+        {
+            LiveIndoors one = (LiveIndoors)item;
+            switch (key)
+            {
+                case "userId": return one.UserId;
+                case "name": return one.Name;
+                case "avatarUrl": return one.AvatarUrl;
+                case "map": return one.Map;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LiveIndoors one = (LiveIndoors)item;
+            switch (key)
+            {
+                case "userId": one.UserId = Js.As<string>(value); return true;
+                case "name": one.Name = Js.As<string>(value); return true;
+                case "avatarUrl": one.AvatarUrl = Js.As<string>(value); return true;
+                case "map": one.Map = Js.As<string>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LiveIndoors one = (LiveIndoors)item;
+            return new LiveIndoors { UserId = one.UserId, Name = one.Name, AvatarUrl = one.AvatarUrl, Map = one.Map };
+        }
+    }
+
+    private sealed class LiveInfoShape : Shape
+    {
+        private static readonly string[] s_names = { "you", "rooms", "speech", "furniture", "parcels", "houses", "paint", "music", "film", "items", "body", "animals" };
+        public override string[] Names => s_names;
+        public override object New() => new LiveInfo();
+
+        public override object? Get(object item, string key)
+        {
+            LiveInfo one = (LiveInfo)item;
+            switch (key)
+            {
+                case "you": return one.You;
+                case "rooms": return one.Rooms;
+                case "speech": return one.Speech;
+                case "furniture": return one.Furniture;
+                case "parcels": return one.Parcels;
+                case "houses": return one.Houses;
+                case "paint": return one.Paint;
+                case "music": return one.Music;
+                case "film": return one.Film;
+                case "items": return one.Items;
+                case "body": return one.Body;
+                case "animals": return one.Animals;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LiveInfo one = (LiveInfo)item;
+            switch (key)
+            {
+                case "you": one.You = Js.As<string>(value); return true;
+                case "rooms": one.Rooms = Js.As<object>(value); return true;
+                case "speech": one.Speech = Js.As<bool>(value); return true;
+                case "furniture": one.Furniture = Js.As<object>(value); return true;
+                case "parcels": one.Parcels = Js.As<object>(value); return true;
+                case "houses": one.Houses = Js.As<object>(value); return true;
+                case "paint": one.Paint = Js.As<object>(value); return true;
+                case "music": one.Music = Js.As<object>(value); return true;
+                case "film": one.Film = Js.As<object>(value); return true;
+                case "items": one.Items = Js.As<object>(value); return true;
+                case "body": one.Body = Js.As<object>(value); return true;
+                case "animals": one.Animals = Js.As<object>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LiveInfo one = (LiveInfo)item;
+            return new LiveInfo { You = one.You, Rooms = one.Rooms, Speech = one.Speech, Furniture = one.Furniture, Parcels = one.Parcels, Houses = one.Houses, Paint = one.Paint, Music = one.Music, Film = one.Film, Items = one.Items, Body = one.Body, Animals = one.Animals };
+        }
+    }
+
+    private sealed class LivePersonShape : Shape
+    {
+        private static readonly string[] s_names = { "userId", "name", "avatarUrl", "x", "y", "facing", "buildingId", "seat", "worn", "small", "ghost" };
+        public override string[] Names => s_names;
+        public override object New() => new LivePerson();
+
+        public override object? Get(object item, string key)
+        {
+            LivePerson one = (LivePerson)item;
+            switch (key)
+            {
+                case "userId": return one.UserId;
+                case "name": return one.Name;
+                case "avatarUrl": return one.AvatarUrl;
+                case "x": return one.X;
+                case "y": return one.Y;
+                case "facing": return one.Facing;
+                case "buildingId": return one.BuildingId;
+                case "seat": return one.Seat;
+                case "worn": return one.Worn;
+                case "small": return one.Small;
+                case "ghost": return one.Ghost;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LivePerson one = (LivePerson)item;
+            switch (key)
+            {
+                case "userId": one.UserId = Js.As<string>(value); return true;
+                case "name": one.Name = Js.As<string>(value); return true;
+                case "avatarUrl": one.AvatarUrl = Js.As<string>(value); return true;
+                case "x": one.X = Js.As<double>(value); return true;
+                case "y": one.Y = Js.As<double>(value); return true;
+                case "facing": one.Facing = Js.As<double>(value); return true;
+                case "buildingId": one.BuildingId = Js.As<string>(value); return true;
+                case "seat": one.Seat = Js.As<Rows<object>>(value); return true;
+                case "worn": one.Worn = Js.As<Outfit>(value); return true;
+                case "small": one.Small = Js.As<double>(value); return true;
+                case "ghost": one.Ghost = Js.As<bool>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LivePerson one = (LivePerson)item;
+            return new LivePerson { UserId = one.UserId, Name = one.Name, AvatarUrl = one.AvatarUrl, X = one.X, Y = one.Y, Facing = one.Facing, BuildingId = one.BuildingId, Seat = one.Seat, Worn = one.Worn, Small = one.Small, Ghost = one.Ghost };
+        }
+    }
+
+    private sealed class LivePlaceShape : Shape
+    {
+        private static readonly string[] s_names = { "map", "x", "y", "f" };
+        public override string[] Names => s_names;
+        public override object New() => new LivePlace();
+
+        public override object? Get(object item, string key)
+        {
+            LivePlace one = (LivePlace)item;
+            switch (key)
+            {
+                case "map": return one.Map;
+                case "x": return one.X;
+                case "y": return one.Y;
+                case "f": return one.F;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LivePlace one = (LivePlace)item;
+            switch (key)
+            {
+                case "map": one.Map = Js.As<string>(value); return true;
+                case "x": one.X = Js.As<double>(value); return true;
+                case "y": one.Y = Js.As<double>(value); return true;
+                case "f": one.F = Js.As<double>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LivePlace one = (LivePlace)item;
+            return new LivePlace { Map = one.Map, X = one.X, Y = one.Y, F = one.F };
+        }
+    }
+
+    private sealed class LiveRoomShape : Shape
+    {
+        private static readonly string[] s_names = { "room", "name" };
+        public override string[] Names => s_names;
+        public override object New() => new LiveRoom();
+
+        public override object? Get(object item, string key)
+        {
+            LiveRoom one = (LiveRoom)item;
+            switch (key)
+            {
+                case "room": return one.Room;
+                case "name": return one.Name;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LiveRoom one = (LiveRoom)item;
+            switch (key)
+            {
+                case "room": one.Room = Js.As<string>(value); return true;
+                case "name": one.Name = Js.As<string>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LiveRoom one = (LiveRoom)item;
+            return new LiveRoom { Room = one.Room, Name = one.Name };
+        }
+    }
+
+    private sealed class LiveSentShape : Shape
+    {
+        private static readonly string[] s_names = { "t", "token", "map", "room", "id", "at", "x", "y", "f", "n", "who", "text", "do", "k", "seconds" };
+        public override string[] Names => s_names;
+        public override object New() => new LiveSent();
+
+        public override object? Get(object item, string key)
+        {
+            LiveSent one = (LiveSent)item;
+            switch (key)
+            {
+                case "t": return one.T;
+                case "token": return one.Token;
+                case "map": return one.Map;
+                case "room": return one.Room;
+                case "id": return one.Id;
+                case "at": return one.At;
+                case "x": return one.X;
+                case "y": return one.Y;
+                case "f": return one.F;
+                case "n": return one.N;
+                case "who": return one.Who;
+                case "text": return one.Text;
+                case "do": return one.Do;
+                case "k": return one.K;
+                case "seconds": return one.Seconds;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LiveSent one = (LiveSent)item;
+            switch (key)
+            {
+                case "t": one.T = Js.As<string>(value); return true;
+                case "token": one.Token = Js.As<string>(value); return true;
+                case "map": one.Map = Js.As<string>(value); return true;
+                case "room": one.Room = Js.As<string>(value); return true;
+                case "id": one.Id = Js.As<string>(value); return true;
+                case "at": one.At = Js.As<double?>(value); return true;
+                case "x": one.X = Js.As<double?>(value); return true;
+                case "y": one.Y = Js.As<double?>(value); return true;
+                case "f": one.F = Js.As<double?>(value); return true;
+                case "n": one.N = Js.As<int?>(value); return true;
+                case "who": one.Who = Js.As<string>(value); return true;
+                case "text": one.Text = Js.As<string>(value); return true;
+                case "do": one.Do = Js.As<string>(value); return true;
+                case "k": one.K = Js.As<object>(value); return true;
+                case "seconds": one.Seconds = Js.As<double?>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LiveSent one = (LiveSent)item;
+            return new LiveSent { T = one.T, Token = one.Token, Map = one.Map, Room = one.Room, Id = one.Id, At = one.At, X = one.X, Y = one.Y, F = one.F, N = one.N, Who = one.Who, Text = one.Text, Do = one.Do, K = one.K, Seconds = one.Seconds };
+        }
+    }
+
+    private sealed class LiveStepShape : Shape
+    {
+        private static readonly string[] s_names = { "x", "y", "f" };
+        public override string[] Names => s_names;
+        public override object New() => new LiveStep();
+
+        public override object? Get(object item, string key)
+        {
+            LiveStep one = (LiveStep)item;
+            switch (key)
+            {
+                case "x": return one.X;
+                case "y": return one.Y;
+                case "f": return one.F;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LiveStep one = (LiveStep)item;
+            switch (key)
+            {
+                case "x": one.X = Js.As<double>(value); return true;
+                case "y": one.Y = Js.As<double>(value); return true;
+                case "f": one.F = Js.As<double>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LiveStep one = (LiveStep)item;
+            return new LiveStep { X = one.X, Y = one.Y, F = one.F };
         }
     }
 
@@ -1279,6 +1934,61 @@ internal static partial class Plains
         {
             Map one = (Map)item;
             return new Map { Id = one.Id, Name = one.Name, MapKind = one.MapKind, Width = one.Width, Height = one.Height, TileSize = one.TileSize, BackgroundColor = one.BackgroundColor, BaseTileTextureUrl = one.BaseTileTextureUrl, BaseTileDefinitionKey = one.BaseTileDefinitionKey, TilesetKey = one.TilesetKey, CanEdit = one.CanEdit, ParentBuildingId = one.ParentBuildingId, SpawnTile = one.SpawnTile, Plots = one.Plots, GroundTiles = one.GroundTiles, Decorations = one.Decorations, Buildings = one.Buildings, BlockedTiles = one.BlockedTiles, Portals = one.Portals, Forest = one.Forest, Closed = one.Closed, Light = one.Light, Paintable = one.Paintable };
+        }
+    }
+
+    private sealed class MatrixBodyShape : Shape
+    {
+        private static readonly string[] s_names = { "user_id", "access_token", "retry_after_ms", "displayname", "avatar_url", "content_uri", "event_id", "name", "start", "end", "state", "chunk" };
+        public override string[] Names => s_names;
+        public override object New() => new MatrixBody();
+
+        public override object? Get(object item, string key)
+        {
+            MatrixBody one = (MatrixBody)item;
+            switch (key)
+            {
+                case "user_id": return one.UserId;
+                case "access_token": return one.AccessToken;
+                case "retry_after_ms": return one.RetryAfterMs;
+                case "displayname": return one.DisplayName;
+                case "avatar_url": return one.AvatarUrl;
+                case "content_uri": return one.ContentUri;
+                case "event_id": return one.EventId;
+                case "name": return one.Name;
+                case "start": return one.Start;
+                case "end": return one.End;
+                case "state": return one.State;
+                case "chunk": return one.Chunk;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            MatrixBody one = (MatrixBody)item;
+            switch (key)
+            {
+                case "user_id": one.UserId = Js.As<object>(value); return true;
+                case "access_token": one.AccessToken = Js.As<object>(value); return true;
+                case "retry_after_ms": one.RetryAfterMs = Js.As<object>(value); return true;
+                case "displayname": one.DisplayName = Js.As<object>(value); return true;
+                case "avatar_url": one.AvatarUrl = Js.As<object>(value); return true;
+                case "content_uri": one.ContentUri = Js.As<object>(value); return true;
+                case "event_id": one.EventId = Js.As<object>(value); return true;
+                case "name": one.Name = Js.As<object>(value); return true;
+                case "start": one.Start = Js.As<object>(value); return true;
+                case "end": one.End = Js.As<object>(value); return true;
+                case "state": one.State = Js.As<object>(value); return true;
+                case "chunk": one.Chunk = Js.As<object>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            MatrixBody one = (MatrixBody)item;
+            return new MatrixBody { UserId = one.UserId, AccessToken = one.AccessToken, RetryAfterMs = one.RetryAfterMs, DisplayName = one.DisplayName, AvatarUrl = one.AvatarUrl, ContentUri = one.ContentUri, EventId = one.EventId, Name = one.Name, Start = one.Start, End = one.End, State = one.State, Chunk = one.Chunk };
         }
     }
 
@@ -1791,6 +2501,80 @@ internal static partial class Plains
         }
     }
 
+    private sealed class SignInNameShape : Shape
+    {
+        private static readonly string[] s_names = { "type", "user" };
+        public override string[] Names => s_names;
+        public override object New() => new SignInName();
+
+        public override object? Get(object item, string key)
+        {
+            SignInName one = (SignInName)item;
+            switch (key)
+            {
+                case "type": return one.Type;
+                case "user": return one.User;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            SignInName one = (SignInName)item;
+            switch (key)
+            {
+                case "type": one.Type = Js.As<string>(value); return true;
+                case "user": one.User = Js.As<string>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            SignInName one = (SignInName)item;
+            return new SignInName { Type = one.Type, User = one.User };
+        }
+    }
+
+    private sealed class SignInQuestionShape : Shape
+    {
+        private static readonly string[] s_names = { "type", "identifier", "password", "initial_device_display_name" };
+        public override string[] Names => s_names;
+        public override object New() => new SignInQuestion();
+
+        public override object? Get(object item, string key)
+        {
+            SignInQuestion one = (SignInQuestion)item;
+            switch (key)
+            {
+                case "type": return one.Type;
+                case "identifier": return one.Identifier;
+                case "password": return one.Password;
+                case "initial_device_display_name": return one.Device;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            SignInQuestion one = (SignInQuestion)item;
+            switch (key)
+            {
+                case "type": one.Type = Js.As<string>(value); return true;
+                case "identifier": one.Identifier = Js.As<SignInName>(value); return true;
+                case "password": one.Password = Js.As<string>(value); return true;
+                case "initial_device_display_name": one.Device = Js.As<string>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            SignInQuestion one = (SignInQuestion)item;
+            return new SignInQuestion { Type = one.Type, Identifier = one.Identifier, Password = one.Password, Device = one.Device };
+        }
+    }
+
     private sealed class SkillShape : Shape
     {
         private static readonly string[] s_names = { "key", "name", "thing", "least", "more", "says" };
@@ -2271,6 +3055,205 @@ internal static partial class Plains
         {
             TilesetFile one = (TilesetFile)item;
             return new TilesetFile { Image = one.Image, TileSize = one.TileSize, Definitions = one.Definitions, Terrains = one.Terrains, Frames = one.Frames, Sway = one.Sway, Lamps = one.Lamps, Panes = one.Panes };
+        }
+    }
+
+    private sealed class ToldByShape : Shape
+    {
+        private static readonly string[] s_names = { "map", "by" };
+        public override string[] Names => s_names;
+        public override object New() => new ToldBy();
+
+        public override object? Get(object item, string key)
+        {
+            ToldBy one = (ToldBy)item;
+            switch (key)
+            {
+                case "map": return one.Map;
+                case "by": return one.By;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            ToldBy one = (ToldBy)item;
+            switch (key)
+            {
+                case "map": one.Map = Js.As<string>(value); return true;
+                case "by": one.By = Js.As<string>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            ToldBy one = (ToldBy)item;
+            return new ToldBy { Map = one.Map, By = one.By };
+        }
+    }
+
+    private sealed class ToldChangesShape : Shape
+    {
+        private static readonly string[] s_names = { "maps", "taken", "houses", "paint", "lying", "soil", "animals" };
+        public override string[] Names => s_names;
+        public override object New() => new ToldChanges();
+
+        public override object? Get(object item, string key)
+        {
+            ToldChanges one = (ToldChanges)item;
+            switch (key)
+            {
+                case "maps": return one.Maps;
+                case "taken": return one.Taken;
+                case "houses": return one.Houses;
+                case "paint": return one.Paint;
+                case "lying": return one.Lying;
+                case "soil": return one.Soil;
+                case "animals": return one.Animals;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            ToldChanges one = (ToldChanges)item;
+            switch (key)
+            {
+                case "maps": one.Maps = Js.As<object>(value); return true;
+                case "taken": one.Taken = Js.As<Rows<string>>(value); return true;
+                case "houses": one.Houses = Js.As<object>(value); return true;
+                case "paint": one.Paint = Js.As<object>(value); return true;
+                case "lying": one.Lying = Js.As<object>(value); return true;
+                case "soil": one.Soil = Js.As<object>(value); return true;
+                case "animals": one.Animals = Js.As<object>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            ToldChanges one = (ToldChanges)item;
+            return new ToldChanges { Maps = one.Maps, Taken = one.Taken, Houses = one.Houses, Paint = one.Paint, Lying = one.Lying, Soil = one.Soil, Animals = one.Animals };
+        }
+    }
+
+    private sealed class ToldDeedShape : Shape
+    {
+        private static readonly string[] s_names = { "id", "do", "key", "piece", "to", "got" };
+        public override string[] Names => s_names;
+        public override object New() => new ToldDeed();
+
+        public override object? Get(object item, string key)
+        {
+            ToldDeed one = (ToldDeed)item;
+            switch (key)
+            {
+                case "id": return one.Id;
+                case "do": return one.Do;
+                case "key": return one.Key;
+                case "piece": return one.Piece;
+                case "to": return one.To;
+                case "got": return one.Got;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            ToldDeed one = (ToldDeed)item;
+            switch (key)
+            {
+                case "id": one.Id = Js.As<string>(value); return true;
+                case "do": one.Do = Js.As<string>(value); return true;
+                case "key": one.Key = Js.As<string>(value); return true;
+                case "piece": one.Piece = Js.As<string>(value); return true;
+                case "to": one.To = Js.As<Rows<Rows<double>>>(value); return true;
+                case "got": one.Got = Js.As<object>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            ToldDeed one = (ToldDeed)item;
+            return new ToldDeed { Id = one.Id, Do = one.Do, Key = one.Key, Piece = one.Piece, To = one.To, Got = one.Got };
+        }
+    }
+
+    private sealed class ToldLevelShape : Shape
+    {
+        private static readonly string[] s_names = { "id", "skill", "level" };
+        public override string[] Names => s_names;
+        public override object New() => new ToldLevel();
+
+        public override object? Get(object item, string key)
+        {
+            ToldLevel one = (ToldLevel)item;
+            switch (key)
+            {
+                case "id": return one.Id;
+                case "skill": return one.Skill;
+                case "level": return one.Level;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            ToldLevel one = (ToldLevel)item;
+            switch (key)
+            {
+                case "id": one.Id = Js.As<string>(value); return true;
+                case "skill": one.Skill = Js.As<string>(value); return true;
+                case "level": one.Level = Js.As<double>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            ToldLevel one = (ToldLevel)item;
+            return new ToldLevel { Id = one.Id, Skill = one.Skill, Level = one.Level };
+        }
+    }
+
+    private sealed class ToldThingsShape : Shape
+    {
+        private static readonly string[] s_names = { "lying", "soil", "buried", "on" };
+        public override string[] Names => s_names;
+        public override object New() => new ToldThings();
+
+        public override object? Get(object item, string key)
+        {
+            ToldThings one = (ToldThings)item;
+            switch (key)
+            {
+                case "lying": return one.Lying;
+                case "soil": return one.Soil;
+                case "buried": return one.Buried;
+                case "on": return one.On;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            ToldThings one = (ToldThings)item;
+            switch (key)
+            {
+                case "lying": one.Lying = Js.As<object>(value); return true;
+                case "soil": one.Soil = Js.As<object>(value); return true;
+                case "buried": one.Buried = Js.As<Rows<Rows<object>>>(value); return true;
+                case "on": one.On = Js.As<object>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            ToldThings one = (ToldThings)item;
+            return new ToldThings { Lying = one.Lying, Soil = one.Soil, Buried = one.Buried, On = one.On };
         }
     }
 

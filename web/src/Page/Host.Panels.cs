@@ -130,7 +130,7 @@ public sealed partial class Host
         options.Deed = piece => _bag?.At(piece);
         options.Act = (piece, act) =>
         {
-            ShowUse(Me(), act);
+            _near.ShowUse(Me(), act);
             if (_arcade.Is(piece))
             {
                 NetPage.Loose(_arcade.Play(piece));

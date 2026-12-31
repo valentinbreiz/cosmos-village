@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The artist against Chromium: check.sh [record] drawings|tapes|png|text|habits [RENDERER] [WHICH]
+# The artist against Chromium: check.sh [record] drawings|tapes|png|jpeg|text|habits [RENDERER] [WHICH]
 # What is seen, theirs and the difference are in out/seen. MOST=1024: small textures only. MOST=512: all as on a 3DS.
 # `record` plays the drawings and the scenes in the browser again first. Never opens a window.
 set -euo pipefail
@@ -15,5 +15,6 @@ if [[ "${1:-}" == record ]]; then
     node "$here/browser/scenes.mjs"
 fi
 [[ -d "$here/out/pngs" ]] || python3.13 -I "$here/../tools/make-pngs.py" "$here/out/pngs"
+[[ -d "$here/out/jpegs" ]] || /usr/bin/python3 -I "$here/../tools/make-jpegs.py" "$here/out/jpegs"
 dotnet build "$here/ArtistCheck.csproj" -c Release -v q --nologo -clp:ErrorsOnly
 exec dotnet "$here/bin/Release/net11.0/ArtistCheck.dll" "$@"

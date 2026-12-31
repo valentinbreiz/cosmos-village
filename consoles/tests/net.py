@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""net.py OPENSSL DESK WORLD: the network of the consoles (Desk online) against an invented homeserver and an invented
+village, over TLS, that answer well, badly and not at all. Without a network: net.sh runs it in scripts/box.sh."""
+import base64
+import hashlib
+import json
+import os
+import queue
+import socket
+import ssl
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+OPENSSL, DESK, WORLD = sys.argv[1], sys.argv[2], sys.argv[3]
+WORK = Path(tempfile.mkdtemp())
+TOKEN, OPEN, PASSWORD = "syt_invented_SECRETofADA", "openid.invented-0000", 'invented "password" é \\'
+ME, BOB, CY = "@ada:gocosmos.org", "@bob:gocosmos.org", "@cy:gocosmos.org"
+wrong = 0
+
+
+def check(what, good, more=""):
+    global wrong
+    wrong += not good
+    print(("OK    " if good else "WRONG ") + what + (f": {more}" if not good else ""), flush=True)
+
+
+def certificate(name):
+    """One root, and a certificate of localhost by it."""
+    def run(*words):
+        subprocess.run([OPENSSL, *words], check=True, capture_output=True, cwd=WORK)
+    run("req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:secp384r1", "-nodes", "-keyout", f"{name}-root.key", "-out", f"{name}-root.pem",
+        "-subj", f"/CN={name}", "-days", "30", "-addext", "keyUsage=critical,keyCertSign")
+    (WORK / "ext").write_text("subjectAltName=DNS:localhost\nextendedKeyUsage=serverAuth\n")
+    run("req", "-new", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", f"{name}.key", "-out", "csr", "-subj", "/CN=localhost")
+    run("x509", "-req", "-in", "csr", "-CA", f"{name}-root.pem", "-CAkey", f"{name}-root.key", "-CAcreateserial", "-days", "20", "-extfile", "ext", "-out", f"{name}.pem")
+
+
+class Server:
+    """HTTP/1.1 over TLS. `answer(server, one, method, path, headers, body)` gives (status, headers, body), or None when it did it all."""
+
+    def __init__(self, name, answer, wanted="good"):
+        self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        self.context.load_cert_chain(WORK / f"{wanted}.pem", WORK / f"{wanted}.key")
+        self.name, self.answer, self.asked, self.lines, self.chunked, self.hasty = name, answer, [], 0, False, False
+        self.listening = socket.create_server(("127.0.0.1", 0))
+        self.port = self.listening.getsockname()[1]
+        threading.Thread(target=self.serve, daemon=True).start()
+
+    @property
+    def address(self):
+        return f"https://localhost:{self.port}"
+
+    def serve(self):
+        while True:
+            one, _ = self.listening.accept()
+            threading.Thread(target=self.meet, args=(one,), daemon=True).start()
+
+    def meet(self, one):
+        try:
+            one = self.context.wrap_socket(one, server_side=True)
+            self.lines += 1
+            stream = one.makefile("rb")
+            while first := stream.readline():
+                method, path, _ = first.decode().split(" ")
+                headers = {}
+                while (line := stream.readline()) not in (b"\r\n", b""):
+                    key, _, value = line.decode("latin-1").partition(":")
+                    headers[key.lower()] = value.strip()
+                body = stream.read(int(headers.get("content-length", 0)))
+                self.asked.append((method, path, headers, body))
+                said = self.answer(self, one, method, path, headers, body)
+                if said is None:
+                    return
+                status, more, text = said
+                text = text if isinstance(text, bytes) else (text if isinstance(text, str) else json.dumps(text)).encode()
+                head = f"HTTP/1.1 {status} Whatever\r\n" + "".join(f"{key}: {value}\r\n" for key, value in more.items())
+                if self.chunked:
+                    parts = [text[at:at + 700] for at in range(0, len(text), 700)]
+                    sent = head.encode() + b"Transfer-Encoding: chunked\r\n\r\n" + b"".join(b"%x;a=b\r\n%s\r\n" % (len(part), part) for part in parts) + b"0\r\nX-After: 1\r\n\r\n"
+                    for at in range(0, len(sent), 333):     # cut anywhere
+                        one.sendall(sent[at:at + 333])
+                else:
+                    one.sendall(head.encode() + f"Content-Length: {len(text)}\r\n\r\n".encode() + text)
+                if self.hasty:
+                    one.close()
+                    return
+        except (OSError, ValueError):
+            pass
+
+
+# --- the homeserver ---
+
+plans = {"login": (200, {"user_id": ME, "access_token": TOKEN}), "whoami": (200, {"user_id": ME}), "openid": (200, {"access_token": OPEN, "expires_in": 3600}), "logout": (200, {})}
+NAMES = {ME: "Ada", BOB: "Bob  the\u202e builder", CY: "字 Cy 😀"}
+
+
+def homeserver(server, one, method, path, headers, body):
+    def plan(name):
+        status, said = plans[name]
+        more = {"Location": f"{elsewhere.address}/"} if 300 <= status < 400 else {}
+        return status, {"Content-Type": "application/json", **more}, said
+    if path == "/_matrix/client/v3/login":
+        return plan("login")
+    if headers.get("authorization") != "Bearer " + TOKEN:
+        return 401, {}, {"errcode": "M_UNKNOWN_TOKEN"}
+    if path == "/_matrix/client/v3/account/whoami":
+        return plan("whoami")
+    if path == "/_matrix/client/v3/user/%40ada%3Agocosmos.org/openid/request_token" and method == "POST" and body == b"{}":
+        return plan("openid")
+    if path.startswith("/_matrix/client/v3/profile/"):
+        user = path.rsplit("/", 1)[1].replace("%40", "@").replace("%3A", ":")
+        return 200, {}, {"displayname": NAMES.get(user), "avatar_url": "mxc://gocosmos.org/" + user[1:4]}
+    if path.startswith("/_matrix/client/v1/media/thumbnail/gocosmos.org/"):
+        return 200, {"Content-Type": "image/png"}, PNG
+    if path == "/_matrix/client/v3/logout" and method == "POST":
+        return plan("logout")
+    return 404, {}, {}
+
+
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+
+# --- the village ---
+
+CHANGED = {"maps": {"1": {"put": [["m1", "commerce.market-stall", 30, 27]], "gone": ["533"]}}, "taken": [], "houses": {"100716": ["buildings.house-medium", 79, 13]}, "paint": {}, "lying": {}, "soil": {}, "animals": None}
+WELCOME = {"t": "welcome", "you": ME, "rooms": {}, "speech": False, "furniture": {"1": {"put": [["m1", "commerce.market-stall", 22, 27]], "gone": ["533"]}}, "parcels": {"100715": BOB},
+           "houses": {"100715": ["buildings.house-medium", 67, 13]}, "paint": {"1": {"ground": {"dirt-path": [22, 22, 4]}, "walls": {}}}, "music": None, "film": None,
+           "items": {"lying": {"1": [["h1", "apple", 3, 27, 26]]}, "soil": {}, "buried": [], "bag": {}, "on": {"head": "cap.blue"}}, "body": None, "animals": None}
+
+
+class Socket:
+    def __init__(self, one):
+        self.one, self.heard, self.open = one, queue.Queue(), True
+
+    def frame(self, kind, data, last=True, mask=False):
+        size = len(data)
+        head = bytes([(0x80 if last else 0) | kind]) + (bytes([size]) if size < 126 else b"\x7e" + struct.pack(">H", size) if size < 65536 else b"\x7f" + struct.pack(">Q", size))
+        self.one.sendall(head + data)
+
+    def tell(self, message):
+        self.frame(1, json.dumps(message).encode())
+
+    def listen(self):
+        stream = self.one.makefile("rb")
+        try:
+            while head := stream.read(2):
+                kind, size = head[0] & 15, head[1] & 127
+                assert head[1] & 0x80, "what a client sends is mixed"
+                size = struct.unpack(">H", stream.read(2))[0] if size == 126 else struct.unpack(">Q", stream.read(8))[0] if size == 127 else size
+                mask = stream.read(4)
+                data = bytes(letter ^ mask[at & 3] for at, letter in enumerate(stream.read(size)))
+                self.heard.put((kind, data))
+                if kind == 8:
+                    break
+        except OSError:
+            pass
+        self.open = False
+        self.heard.put((None, b""))
+
+    def next(self, kind=1, wait=8):
+        until = time.monotonic() + wait
+        while True:
+            try:
+                got, data = self.heard.get(timeout=max(0.01, until - time.monotonic()))
+            except queue.Empty:
+                return None
+            if got is None:
+                return None
+            if got == kind:
+                return json.loads(data) if kind == 1 else data
+
+
+sockets = queue.Queue()
+spoiled = []
+
+
+def village(server, one, method, path, headers, body):
+    if path == "/village/homeserver":
+        return 200, {}, matrix.address + "\n"
+    if path == "/village/live?furniture":
+        return 200, {"Date": "Thu, 31 Dec 2026 04:25:37 GMT"}, CHANGED
+    if path == "/village/live" and headers.get("upgrade") == "websocket":
+        if headers.get("origin") != server.address:
+            return 403, {}, ""
+        why = spoiled.pop(0) if spoiled else ""
+        if why == "403":
+            return 403, {}, "no"
+        accept = base64.b64encode(hashlib.sha1((headers["sec-websocket-key"] + ("x" if why == "key" else "") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+        one.sendall(f"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n".encode())
+        made = Socket(one)
+        if not why:
+            sockets.put(made)
+        made.listen()
+        return None
+    return 404, {}, ""
+
+
+class Game:
+    """`Desk online`, its lines as they come."""
+
+    def __init__(self, site, roots="good", kept="kept.json"):
+        self.seen = []
+        self.process = subprocess.Popen([DESK, "online", site + "/village/", WORLD, WORK / f"{roots}-root.pem", WORK / kept], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.coming = queue.Queue()
+        threading.Thread(target=lambda: [self.coming.put(line.rstrip("\n")) for line in self.process.stdout], daemon=True).start()
+
+    def type(self, line):
+        self.process.stdin.write(line + "\n")
+        self.process.stdin.flush()
+
+    def until(self, start, wait=12):
+        """The next line that begins so, or None."""
+        end = time.monotonic() + wait
+        while True:
+            try:
+                line = self.coming.get(timeout=max(0.01, end - time.monotonic()))
+            except queue.Empty:
+                return None
+            self.seen.append(line)
+            if line.startswith(start):
+                return line
+
+    def ask(self, line, start):
+        self.type(line)
+        return self.until(start)
+
+    def quit(self):
+        self.type("quit")
+        try:
+            return self.process.wait(8)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            return "killed"
+
+
+def people(game):
+    game.type("people")
+    found = {}
+    while (line := game.until("pe", 3)) not in ("people.", None):
+        parts = line[7:].split(" | ")
+        found[parts[0]] = parts[1:]
+    return found
+
+
+def kept_token():
+    return TOKEN in (WORK / "kept.json").read_text()
+
+
+def guest():
+    game = Game(site.address)
+    check("starts", game.until("ready") == "ready")
+    check("a guest", game.until("state") == "state guest |  |  | 0")
+    game.until("redrawn", 5)
+    time.sleep(0.3)
+    check("what members furnished is there", game.ask("piece 1 m1", "piece") == "piece commerce.market-stall 30 27")
+    check("and the houses they built", game.ask("house 100716", "house") == "house True")
+    check("nobody was asked with a name", not matrix.asked)
+    # Signing in, badly
+    check("one of another server", game.ask("in ada:elsewhere.org x", "in:") == "in: Only accounts of gocosmos.org can sign in here.")
+    check("   whose password went nowhere", not matrix.asked)
+    plans["login"] = (403, {"errcode": "M_FORBIDDEN"})
+    check("a wrong password", game.ask("in ada x", "in:") == "in: Wrong username or password.")
+    plans["login"] = (429, {"errcode": "M_LIMIT_EXCEEDED", "retry_after_ms": 4200})
+    check("too many tries", game.ask("in ada x", "in:") == "in: Too many tries. Wait 5 seconds.")
+    plans["login"] = (502, "<html>")
+    check("the homeserver is away", game.ask("in ada x", "in:") == "in: The chat's server does not answer. Try again.")
+    plans["login"] = (307, {})
+    check("one that sends elsewhere", game.ask("in ada x", "in:") == "in: The chat's server does not answer. Try again.")
+    check("   is not followed", not elsewhere.asked)
+    plans["login"] = (200, {"user_id": ME, "access_token": "two\r\nlines"})
+    check("a token that is none", game.ask("in ada x", "in:") == "in: Sign-in failed. Try again.")
+    check("and nothing was kept", not (WORK / "kept.json").exists())
+    plans["login"] = (200, {"user_id": ME, "access_token": TOKEN})
+    return game
+
+
+def member(game):
+    matrix.asked.clear()
+    check("signs in", game.ask("in  Ada " .replace("  ", " ").strip() + " " + PASSWORD, "in:") == "in: ")
+    method, path, headers, body = matrix.asked[0]
+    check("with what was typed", json.loads(body) == {"type": "m.login.password", "identifier": {"type": "m.id.user", "user": "ada"}, "password": PASSWORD, "initial_device_display_name": "Cosmos village"}, body)
+    kept = json.loads(json.loads((WORK / "kept.json").read_text())["village.account"])
+    check("keeps the three things, and no password", kept == {"userId": ME, "accessToken": TOKEN, "homeserverUrl": matrix.address}, kept)
+    line = sockets.get(timeout=10)
+    hello = line.next()
+    check("says hello, with the token that opens nothing", hello == {"t": "hello", "token": OPEN, "map": "1", "x": hello["x"], "y": hello["y"], "f": 0, "n": 1}, hello)
+    line.tell(WELCOME)
+    line.tell({"t": "here", "n": 1, "map": "1", "players": [5]})     # which fails, and changes nothing of the connection
+    line.tell({"t": "here", "n": 1, "map": "1", "players": [{"id": BOB, "x": 28, "y": 25, "f": 1, "w": {"hand": "shovel"}}, {"id": CY, "x": 23.25, "y": 24, "f": 2, "z": 40, "g": True}, {"id": "bad"}, None]})
+    check("is there", (game.until("state live") or "").startswith("state live | Ada | " + ME), game.seen[-5:])
+    time.sleep(0.8)
+    there = people(game)
+    check("the others, by their names", there.get(BOB, [""])[0] == "Bob the builder" and there.get(CY, [""])[0] == "字 Cy 😀", there)
+    check("where they are, and how", there.get(BOB, [0] * 5)[1:] == ["28 25 1", "a picture", '{"hand":"shovel"}', "alive"] and there.get(CY, [0] * 5)[1] == "23.25 24 2" and there[CY][4] == "ghost", there)
+    check("what the server says of the furniture is newer", game.ask("piece 1 m1", "piece") == "piece commerce.market-stall 22 27")
+    check("as of the houses", game.ask("house 100716", "house") == "house False" and game.ask("house 100715", "house") == "house True")
+    line.tell({"t": "furniture", "map": "1", "put": [["m1", "commerce.market-stall", 24, 27]], "gone": []})
+    time.sleep(0.3)
+    check("somebody moves a piece", game.ask("piece 1 m1", "piece") == "piece commerce.market-stall 24 27")
+    line.tell({"t": "move", "id": BOB, "x": 28.25, "y": 25, "f": 3})
+    line.tell({"t": "leave", "id": CY})
+    time.sleep(0.3)
+    there = people(game)
+    check("one walks, with what they hold, and one leaves", CY not in there and there[BOB][1] == "28.25 25 3" and there[BOB][3] == '{"hand":"shovel"}', there)
+    for said in ({"t": "did", "id": BOB, "do": "dig", "key": "shovel", "to": [[28, 26]]}, {"t": "thrown", "map": "1", "id": "f1", "key": "stick", "from": [28, 25], "to": [30, 25], "ms": 300, "by": BOB}, {"t": "tells", "id": BOB, "text": "Once"},
+                 {"t": "lying", "map": "1", "put": [["h2", "stick", 1, 24, 27]], "gone": ["h1"], "by": BOB}, {"t": "soil", "map": "1", "put": [["s1", "sunflower", 28, 28, 0]], "gone": []}, {"t": "wears", "id": BOB, "on": {"head": "cap.blue"}},
+                 {"t": "painted", "map": "1", "ground": {"dirt-path": [20, 26, 5]}, "walls": {}}, {"t": "says", "map": "1", "piece": "m1", "text": "Fresh!"}, {"t": "bag", "bag": {}, "on": {}}, {"t": "used", "id": BOB, "piece": "m1"},
+                 {"t": "parcels", "parcels": {"100715": ME}}, {"t": "houses", "houses": {}}, {"t": "done", "id": BOB, "got": {"apple": 1}}, {"t": "buried", "at": [["1", 40, 26]]}, {"t": "unheard-of"}, {"t": "level", "id": BOB, "skill": "dig", "level": 2}):
+        line.tell(said)
+    line.frame(1, b"{ no json")
+    line.frame(1, b"[1, 2]")
+    line.frame(2, b"\0\0\0\1sound")
+    line.frame(9, b"there?")
+    check("answers a ping", line.next(10) == b"there?")
+    big = json.dumps({"t": "wears", "id": BOB, "on": {"hand": "shovel"}, "more": "é" * 200000}).encode()
+    line.frame(1, big[:100001], last=False)
+    line.frame(9, b"")
+    line.frame(0, big[100001:250000], last=False)
+    line.frame(0, big[250000:])
+    time.sleep(0.6)
+    check("a long message in three parts, a ping in between", people(game)[BOB][3] == '{"hand":"shovel"}', people(game))
+    before = len(game.seen)
+    where = game.ask("where", "where").split()
+    game.ask("step left", "step")
+    moved = line.next()
+    check("a step is told", moved is not None and moved["t"] == "move" and moved["x"] == float(where[2]) - 0.25, (moved, where))
+    game.ask("map 2", "map 2")
+    asked = line.next()
+    while asked and asked["t"] == "move":
+        asked = line.next()
+    check("a door too", asked is not None and (asked["t"], asked["map"], asked["n"]) == ("map", "2", 2), asked)
+    line.tell({"t": "here", "n": 2, "map": "2", "players": []})
+    line.tell({"t": "indoors", "indoors": {"5": [CY]}})
+    time.sleep(0.4)
+    check("nobody there", people(game) == {})
+    errors = [text for text in game.seen if "error" in text]
+    check("no error on the way but the one asked for", len(errors) == 1 and "System.Double" in errors[0], errors[:3])
+    return line
+
+
+def ups_and_downs(game, line):
+    line.one.shutdown(socket.SHUT_RDWR)
+    line.one.close()
+    check("a cut", (game.until("state offline") or "").startswith("state offline"))
+    line = sockets.get(timeout=10)
+    hello = line.next()
+    check("comes back by itself, where one is", hello is not None and hello["t"] == "hello" and hello["map"] == "2", hello)
+    line.tell(WELCOME)
+    line.tell({"t": "here", "n": hello["n"], "map": "2", "players": []})
+    check("   and is there again", game.until("state live") is not None)
+    spoiled.extend(["key", "403"])
+    line.frame(8, struct.pack(">H", 1012))
+    check("a goodbye", game.until("state offline") is not None)
+    line = sockets.get(timeout=20)
+    check("two bad answers, then a good one", line.next()["t"] == "hello" and not spoiled)
+    line.tell(WELCOME)
+    line.tell({"t": "here", "n": 4, "map": "2", "players": []})
+    line.tell({"t": "bye", "why": "replaced"})
+    line.frame(8, struct.pack(">H", 1000) + b"replaced")
+    check("open elsewhere", game.until("state elsewhere") is not None, game.seen[-6:])
+    time.sleep(1.5)
+    check("   which is not taken back", sockets.empty())
+    game.type("again")
+    line = sockets.get(timeout=10)
+    check("   but when one asks", line.next()["t"] == "hello")
+    check("leaves", game.quit() == 0)
+    check("   with a word to the server", line.next(8) is not None or not line.open)
+
+
+def another_evening():
+    matrix.asked.clear()
+    matrix.chunked, site.chunked, matrix.hasty = True, True, True
+    game = Game(site.address)
+    line = sockets.get(timeout=15)
+    check("the next time one is in at once, whatever the answers are cut in", line.next()["t"] == "hello" and not [one for one in matrix.asked if one[1].endswith("/login")])
+    line.tell(WELCOME)
+    line.tell({"t": "here", "n": 1, "map": "1", "players": [{"id": BOB, "x": 28, "y": 25, "f": 1}]})
+    time.sleep(1)
+    check("and a homeserver that keeps no connection", people(game).get(BOB, [""])[0] == "Bob the builder", game.seen[-5:])
+    matrix.chunked, site.chunked, matrix.hasty = False, False, False
+    plans["logout"] = (503, "")
+    check("cannot sign out while the homeserver is away", game.ask("out", "out:") == "out: The chat's server does not answer. Try again." and kept_token())
+    plans["logout"] = (200, {})
+    matrix.asked.clear()
+    check("signs out", game.ask("out", "out:") == "out: ")
+    check("   the homeserver knows", [one[1] for one in matrix.asked if one[0] == "POST"] == ["/_matrix/client/v3/logout"] and matrix.asked[0][2]["authorization"] == "Bearer " + TOKEN)
+    check("   and nothing is kept", not kept_token())
+    time.sleep(0.5)
+    check("   nobody is there, and the furniture is a guest's again", people(game) == {} and game.ask("piece 1 m1", "piece") == "piece commerce.market-stall 30 27")
+    game.quit()
+    (WORK / "kept.json").write_text(json.dumps({"village.account": json.dumps({"userId": ME, "accessToken": TOKEN, "homeserverUrl": matrix.address})}))
+    plans["whoami"] = (401, {"errcode": "M_UNKNOWN_TOKEN"})
+    game = Game(site.address)
+    check("a token that is over makes a guest", game.until("state refused") is not None and not kept_token())
+    game.quit()
+    (WORK / "kept.json").write_text('{"village.account": "{\\"userId\\": 5')
+    game = Game(site.address)
+    check("a file that was cut makes one too", game.until("state guest") is not None)
+    game.quit()
+    (WORK / "kept.json").unlink()
+
+
+def strangers():
+    strange = Server("strange", village, wanted="strange")
+    game = Game(strange.address)
+    check("a village nobody vouches for is not asked", game.until("network:") is not None and game.ask("in ada " + PASSWORD, "in:") == "in: The chat's server does not answer. Try again." and not strange.asked, game.seen)
+    game.quit()
+    before = len(matrix.asked)
+    game = Game("https://localhost:9")
+    check("no network at all", game.until("ready") and game.ask("in ada x", "in:") == "in: The chat's server does not answer. Try again." and len(matrix.asked) == before)
+    game.quit()
+
+
+certificate("good")
+certificate("strange")
+matrix, site, elsewhere = Server("matrix", homeserver), Server("site", village), Server("elsewhere", lambda *_: (200, {}, {}))
+game = guest()
+ups_and_downs(game, member(game))
+another_evening()
+strangers()
+secrets = [one for one in site.asked if TOKEN in str(one) or PASSWORD in str(one) or "authorization" in one[2]]
+check("the site never saw the token of the account, nor the password", not secrets)
+check("no address has a secret in it", not [one for one in matrix.asked + site.asked if TOKEN in one[1] or OPEN in one[1]])
+print(f"DONE {wrong} wrong")
+sys.exit(wrong != 0)

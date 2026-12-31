@@ -5,6 +5,7 @@
 # The game then keeps its log there too: Eden holds back the last lines of its own.
 # The steps are those of tools/drive.py, which plays once the program says READY.
 # The emulator has no network beyond the sandbox's own loopback.
+# LAB=DIR: with the village of consoles/tests/lab.sh within reach, which is running. KEPT=FILE: the account kept there, before and after.
 set -euo pipefail
 
 spike="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -34,12 +35,17 @@ flush_line\default=false
 flush_line=true
 INI
 
+account="$run/data/eden/sdmc/switch/village-account.json"
+
 cat > "$run/inside.sh" <<'INSIDE'
 #!/usr/bin/env bash
 set -u
 spike="$1" run="$2" nro="$3" seconds="$4"
 shift 4
 mkdir -p /tmp/.X11-unix
+if [[ -e "$run/lab" ]]; then
+    /usr/bin/python3 -I "$spike/consoles/tests/front.py" tls "$(cat "$run/lab")" >"$run/front.log" 2>&1 &
+fi
 # GLX crashes in the NVIDIA EGL library inside the sandbox. Eden draws with Vulkan.
 "$spike/tools/xvfb/usr/bin/Xvfb" :7 -screen 0 1280x720x24 -nolisten tcp -extension GLX >"$run/xvfb.log" 2>&1 &
 sleep 2
@@ -75,7 +81,17 @@ echo "stopped"
 kill "$eden" 2>/dev/null
 INSIDE
 
+if [[ -n "${LAB:-}" ]]; then
+    realpath -- "$LAB" > "$run/lab"
+    HOSTS="$(realpath -- "$LAB")/hosts"
+    export HOSTS
+fi
+if [[ -n "${KEPT:-}" && -s "$KEPT" ]]; then
+    mkdir -p "$(dirname "$account")"
+    cp "$KEPT" "$account"
+fi
 BOX_CWD="$run" "$spike/scripts/box.sh" bash "$run/inside.sh" "$spike" "$run" "$nro" "$seconds" "$@" || true
+if [[ -n "${KEPT:-}" && -e "$account" ]]; then cp "$account" "$KEPT"; fi
 echo "run: $run"
 find "$run" -name 'eden_log.txt' -o -name '*.png' | sort
 # The program's own lines, without the prefix that Eden adds.

@@ -37,6 +37,7 @@ internal static class Program
             "drawings" => Drawings(which),
             "tapes" => Tapes(which),
             "png" => PngCheck.Run(),
+            "jpeg" => JpegCheck.Run(),
             "text" => TextCheck.Run(s_artist),
             "habits" => HabitsCheck.Run(s_artist, Frame),
             _ => throw new ArgumentException(what),

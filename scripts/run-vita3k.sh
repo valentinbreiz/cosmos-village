@@ -4,6 +4,7 @@
 # START in the environment is written to ux0:/data/village-start.txt.
 # The steps are those of tools/drive.py, which plays once the program says READY.
 # No Sony firmware is installed: Vita3K uses its own modules.
+# LAB=DIR: with the village of consoles/tests/lab.sh within reach, which is running. KEPT=FILE: the account kept there, before and after.
 set -euo pipefail
 
 spike="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,12 +24,17 @@ fi
 # A .vpk is a zip. The title ID follows its key's data in param.sfo.
 title="$(unzip -p "$vpk" sce_sys/param.sfo | strings | grep -E '^[A-Z]{4}[0-9]{5}$' | head -1)"
 
+account="$run/data/Vita3K/Vita3K/ux0/data/village-account.json"
+
 cat > "$run/inside.sh" <<'INSIDE'
 #!/usr/bin/env bash
 set -u
 spike="$1" run="$2" vpk="$3" title="$4" seconds="$5"
 shift 5
 mkdir -p /tmp/.X11-unix
+if [[ -e "$run/lab" ]]; then
+    /usr/bin/python3 -I "$spike/consoles/tests/front.py" tls "$(cat "$run/lab")" >"$run/front.log" 2>&1 &
+fi
 "$spike/tools/xvfb/usr/bin/Xvfb" :9 -screen 0 1280x720x24 -nolisten tcp -extension GLX >"$run/xvfb.log" 2>&1 &
 sleep 2
 export DISPLAY=:9 SDL_VIDEODRIVER=x11 SDL_VIDEO_DRIVER=x11 SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy
@@ -63,6 +69,16 @@ kill "$emulator" 2>/dev/null
 exit 0
 INSIDE
 
+if [[ -n "${LAB:-}" ]]; then
+    realpath -- "$LAB" > "$run/lab"
+    HOSTS="$(realpath -- "$LAB")/hosts"
+    export HOSTS
+fi
+if [[ -n "${KEPT:-}" && -s "$KEPT" ]]; then
+    mkdir -p "$(dirname "$account")"
+    cp "$KEPT" "$account"
+fi
 BOX_CWD="$run" "$spike/scripts/box.sh" bash "$run/inside.sh" "$spike" "$run" "$vpk" "$title" "$seconds" "$@" || true
+if [[ -n "${KEPT:-}" && -e "$account" ]]; then cp "$account" "$KEPT"; fi
 echo "run: $run ($title)"
 grep -aoE '(C# on|OK |FAIL |DONE |READY |METER |SLOW |screen [0-9]|PackageSmoke ).*' "$run/out.log" | awk '!seen[$0]++' || true

@@ -26,4 +26,17 @@ namespace Transpose.Core
         public Promise(System.Threading.Tasks.Task<T> task) { _task = task; }
         public System.Threading.Tasks.Task<T> ToTask() => _task;
     }
+
+    /// <summary>What the common code has of the types of JavaScript itself.</summary>
+    public static class es5
+    {
+        /// <summary>Bytes of the network.</summary>
+        public sealed class ArrayBuffer
+        {
+            internal readonly byte[] Data;
+            public ArrayBuffer(byte[] data) { Data = data; }
+            public int byteLength => Data.Length;
+            public ArrayBuffer slice(int from) => new ArrayBuffer(System.MemoryExtensions.AsSpan(Data, from).ToArray());
+        }
+    }
 }

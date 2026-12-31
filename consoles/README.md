@@ -3,7 +3,7 @@
 The same game as the web (`../game`, C#), compiled by NativeAOT. `Platform/` stands for the browser, `Artist/` draws with SDL3 what
 a canvas would, `Program/` is the program (window, gamepad, fingers, sky, meter), `switch/`, `vita/` and `3ds/` what only that one
 has. In each: `Village/` is the game, `Check/` plays the reel without a picture, `Drawings/` the drawings of `ArtistCheck/`.
-`Desk/` is the game on this PC, for the tests. `runtime/` checks .NET itself.
+`Wire/` is the network, in C. `Desk/` is the game on this PC, for the tests. `runtime/` checks .NET itself.
 
     tests/reel.sh ../web/out.js                     # 2427 steps, the same line by line as the site
     make-literals.py                                # after a change of an [ObjectLiteral] class: writes Platform/Literals.g.cs
@@ -19,8 +19,10 @@ has. In each: `Village/` is the game, `Check/` plays the reel without a picture,
     3ds/publish.sh Drawings                         # ../out/3ds-drawings: the drawings of ArtistCheck on the 3DS, through 3ds/sdl.c
     LINEAR_MIB=4 3ds/publish.sh Check               # ../out/3ds-check: the reel on the 3DS (it needs the memory of the pictures)
     START="1 26 14 21 0 0.5" ../scripts/run-azahar.sh ../out/3ds/Village.3dsx 60 wait:5 shot:door hold:Up:4 shot:inside
+    Wire/build.sh linux switch vita 3ds             # ../out/wire/*/libwire.a; publish.sh does it when it is needed
+    tests/net.sh OPENSSL                            # the network on this PC, against invented servers (OpenSSL 3.4 or later)
     Cost/scenes.sh 20                               # instructions a frame, by method, in five scenes (6 minutes)
-    ArtistCheck/check.sh drawings|tapes|text|png|habits      # the artist against Chromium; MOST=512: as the 3DS keeps pictures
+    ArtistCheck/check.sh drawings|tapes|text|png|jpeg|habits # the artist against Chromium; MOST=512: as the 3DS keeps pictures
 
 In Azahar the steps are the keys of its own map: `s` is B (sprint), `z` X (weather), `x` Y, `q` and `w` L and R, `t` and `g` the cross, `n` Select, `m` Start.
 
@@ -28,10 +30,38 @@ START is MAP X Y HOUR WEATHER ZOOM (0 fair, 1 rain, 2 storm). With it the game k
 
 The .nro, the .vpk and the .3dsx hold the pictures of LimeZu: not to be published.
 
+## The network
+
+One signs in with the account of the chat: Y on a Switch and a 3DS, Square on a Vita, then the keyboard of the panel
+(`Program/AccountPanel.cs`) with the stick or a finger. Then the others are there, with their names and pictures, and the village is as
+members made it: furniture, houses, paint, things on the ground. Without an account one is a guest, and without a network alone.
+
+- The way in is the page's (`../game/Net`): the site names the homeserver, the homeserver takes the password and gives a token, and the
+  site's live server gets an OpenID token alone, that opens nothing. The password is not kept, nor written in a log.
+- **The token is kept in the clear on the card**, as a browser keeps it: `/switch/village-account.json`, `ux0:/data/village-account.json`,
+  `/village-account.json`. Whoever has the card has the account until one signs out, which ends the token on the homeserver too.
+- `Wire/wire.c` has the connections, on a thread of its own: mbedTLS 3.6.8 over the sockets of the console, because .NET's own do not
+  link on a 3DS. TLS 1.2. Certificates are always checked, against `Wire/roots.pem` alone (Let's Encrypt): **another authority behind
+  the site wants a new package**. A console whose date is wrong is told so.
+- `Platform/Net` stands for `fetch` and `WebSocket` over it. No redirection is followed.
+- `Program/Together.cs` is what `Host` is on the page. `../game/Net/Neighbours.cs`, which both use, puts what the server says in the game.
+- One account is in the village once: signing in here moves it away from the page, and the other way round.
+
+A lab of the village on this PC, in the emulators, which have no network: `tests/lab.sh OPENSSL SITE_PORT HOME_PORT` stays running, then
+
+    LAB=$PWD/../out/lab switch/publish.sh           # a package for that lab: publish again without LAB afterwards
+    LAB=../out/lab START="1 26 26 14 0 1" ../scripts/run-eden.sh ../out/switch/Village.nro 150 wait:4 $(tests/keys.py eden NAME PASSWORD) wait:7 shot:in
+
+Checked so on 2026-12-31, on the three, against a Synapse and the live server of the site: signing in with the pad, seeing a second
+member and being seen, a door, a cut of the network and the way back, the account kept from one evening to the next, signing out.
+The real site was asked only what it tells anybody, and whether it takes the origin the consoles send: it does. **Nobody signed in to it
+from a console yet.**
+
 ## Not there yet
 
-- Sound, the network (chat, other players), the panels of the page (bag, palette, places).
-- Nothing ran on a real console. The fingers are written, not tried.
+- Sound, the chat, the panels of the page (bag, palette, places), and what one does oneself (picking up, digging, building): seen
+  when others do it, not to be done from a console.
+- Nothing ran on a real console, its Wi-Fi neither. The fingers are written, not tried.
 - 7 to 125 KB are allocated a frame by the common code.
 
 ## The 3DS

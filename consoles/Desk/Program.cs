@@ -12,8 +12,10 @@ internal static class Program
         {
             case "reel": return Reel.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]));
             case "bench": return Bench.Run(Path.GetFullPath(args[1]), Console.WriteLine);
+            case "rules": return Rules.Run(Path.GetFullPath(args[1]));
+            case "online": return Online.Run(args[1], Path.GetFullPath(args[2]), Path.GetFullPath(args[3]), Path.GetFullPath(args[4]));
             default:
-                Console.WriteLine("reel SITE FOLDER | bench SITE");
+                Console.WriteLine("reel SITE FOLDER | bench SITE | rules FILE | online SITE WORLD ROOTS KEPT");
                 return 2;
         }
     }

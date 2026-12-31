@@ -13,16 +13,16 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Program/*.cs;../../Artist/*.cs" />
-    <DirectPInvoke Include="SDL3" />
+    <DirectPInvoke Include="SDL3;wire" />
     <!-- 32 MB before the garbage collector looks (in hexadecimal), or it does every other frame -->
     <IlcArg Include="--runtimeopt:GCgen0size=2000000" />
   </ItemGroup>
 
-  <!-- The SDK links one object. A linker script stands for it, which names that object and SDL's libraries. -->
+  <!-- The SDK links one object. A linker script stands for it, which names that object, SDL's libraries and that of the network. -->
   <Target Name="LinkSdl" BeforeTargets="LinkNative">
     <PropertyGroup>
       <_SdlScript>$([System.IO.Path]::GetFullPath('$(NativeIntermediateOutputPath)village.ld'))</_SdlScript>
-      <_SdlInputs>INPUT("$([System.IO.Path]::GetFullPath('$(NativeObject)'))" "$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../../kit/sdl3-switch/lib/libSDL3.a'))" "$([System.IO.Path]::GetFullPath('$(Portlibs)/libGLESv2.a'))")</_SdlInputs>
+      <_SdlInputs>INPUT("$([System.IO.Path]::GetFullPath('$(NativeObject)'))" "$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../../kit/sdl3-switch/lib/libSDL3.a'))" "$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../../out/wire/switch/libwire.a'))" "$([System.IO.Path]::GetFullPath('$(Portlibs)/libGLESv2.a'))")</_SdlInputs>
     </PropertyGroup>
     <WriteLinesToFile File="$(_SdlScript)" Lines="$(_SdlInputs)" Overwrite="true" />
     <PropertyGroup>

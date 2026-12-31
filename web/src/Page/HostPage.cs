@@ -111,12 +111,10 @@ internal static class HostPage
 
     // --- values ---
 
-    [Template("Date.parse({text})")] public static extern double DateOf(string? text);
     [Template("/^https:\\/\\//.test({address})")] public static extern bool IsSafe(string? address);
     [Template("{text}.trim()")] public static extern string Trim(string text);
     /// <summary>A number, seen as anything: C# would wrap it in an object of its own.</summary>
     [Template("{x}")] public static extern object Raw(double x);
-    [Template("Object.fromEntries({ids}.map((id) => [id, \"\"]))")] public static extern object Unnamed(Rows<string> ids);
     /// <summary>Whether that hand holds the thing one sees far with, as the scene has it.</summary>
     [Template("({worn}.hand === {things}?.far)")] public static extern bool HoldsFar(Outfit worn, ThingBook? things);
 }

@@ -186,7 +186,8 @@ public static class Js
     public static T As<T>(T? item) where T : struct => item.GetValueOrDefault();
     public static T Copy<T>(T item) => (T)Plains.Copy(item!);
     public static T Clone<T>(T item) => (T)Plains.Clone(item)!;
-    public static T Parse<T>(string text) => As<T>(Json.Read(System.Text.Encoding.UTF8.GetBytes(text)));
+    public static T Parse<T>(string text) => As<T>(Village.Json.Read(System.Text.Encoding.UTF8.GetBytes(text)));
+    public static string Json(object? item) => Village.Json.Text(item);
     public static Rows<string> Keys(object item) => Plains.Keys(item);
     public static T? Field<T>(object item, string key) => As<T>(Plains.Field(item, key));
     public static void SetField(object item, string key, object? value) => Plains.SetField(item, key, value);

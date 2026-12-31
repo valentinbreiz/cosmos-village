@@ -23,7 +23,7 @@ arm-none-eabi-gcc "${flags[@]}" -O2 -Wall -c "$here/round.c" -o round.o
 
 arm-none-eabi-g++ "${flags[@]}" -Wl,--no-enum-size-warning,--wrap=fmod,--wrap=floor,--wrap=ceil,--wrap=roundeven -o app.elf host.o sdl.o shader.o fmod.o round.o "${objects[@]}" "$sdk/libbootstrapperdll.Llvm.o" \
     -L"$sdk" -Wl,--gc-sections,-Map,app.map -Wl,--start-group -lRuntime.Llvm -lEmulatedExceptionHandling \
-    -lstandalonegc-disabled.Llvm -lSystem.Native -laotminipal -L"$DEVKITPRO/libctru/lib" -lcitro3d -lctru -lm -Wl,--end-group
+    "$SPIKE/out/wire/3ds/libwire.a" -lstandalonegc-disabled.Llvm -lSystem.Native -laotminipal -L"$DEVKITPRO/libctru/lib" -lcitro3d -lctru -lm -Wl,--end-group
 arm-none-eabi-size app.elf
 python3 "$smoke/package-smoke/specialize-arm-unwind.py" horizon app.elf
 python3 "$smoke/validate-instructions.py" --json app.isa.json horizon "${objects[@]}" app.elf

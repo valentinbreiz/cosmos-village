@@ -8,6 +8,7 @@
 # program; NEW=1 makes it a New 3DS. FAST=1 lets it run faster than a console. It draws with Vulkan (RENDERER=2): its OpenGL
 # (1) imitates GPU_BLEND_MAX where the driver has no blend_minmax_factor, and then keeps the source instead of the largest:
 # a square of light around the player at night. RENDERER=0 is its own, by the processor: no smoothing as on the chip.
+# LAB=DIR: with the village of consoles/tests/lab.sh within reach, which is running. KEPT=FILE: the account kept there, before and after.
 set -euo pipefail
 
 spike="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -33,6 +34,8 @@ if [[ -n "${PROFILE:-}" ]]; then
 fi
 printf '%s' "${PROFILE:-}" > "$run/profile"
 
+account="$run/data/azahar-emu/sdmc/village-account.json"
+
 cat > "$run/inside.sh" <<'INSIDE'
 #!/usr/bin/env bash
 set -u
@@ -40,6 +43,9 @@ spike="$1" run="$2" program="$3" seconds="$4"
 shift 4
 kept="$run/data/azahar-emu/sdmc/village-log.txt"
 mkdir -p /tmp/.X11-unix
+if [[ -e "$run/lab" ]]; then
+    /usr/bin/python3 -I "$spike/consoles/tests/front.py" tls "$(cat "$run/lab")" >"$run/front.log" 2>&1 &
+fi
 # GLX crashes in the NVIDIA EGL library inside the sandbox, so Mesa serves GL.
 export __GLX_VENDOR_LIBRARY_NAME=mesa LIBGL_ALWAYS_SOFTWARE=1
 export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
@@ -80,7 +86,17 @@ kill "$emulator" 2>/dev/null
 exit 0
 INSIDE
 
+if [[ -n "${LAB:-}" ]]; then
+    realpath -- "$LAB" > "$run/lab"
+    HOSTS="$(realpath -- "$LAB")/hosts"
+    export HOSTS
+fi
+if [[ -n "${KEPT:-}" && -s "$KEPT" ]]; then
+    mkdir -p "$(dirname "$account")"
+    cp "$KEPT" "$account"
+fi
 BOX_CWD="$run" "$spike/scripts/box.sh" bash "$run/inside.sh" "$spike" "$run" "$program" "$seconds" "$@" || true
+if [[ -n "${KEPT:-}" && -e "$account" ]]; then cp "$account" "$KEPT"; fi
 echo "run: $run"
 find "$run/data" -name smoke.log -exec cat {} \;
 if [[ -e "$card/village-log.txt" ]]; then

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs a command in a sandbox: the system is read-only, the home directory
 # and the session's sockets are hidden, and only the spike directory is
-# writable. NET=1 keeps the network.
+# writable. NET=1 keeps the network. HOSTS=FILE stands for /etc/hosts.
 set -euo pipefail
 
 spike="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,6 +23,7 @@ exec bwrap \
     --ro-bind "$real_home/.dotnet" "$real_home/.dotnet" \
     --ro-bind "$real_home/miniforge3" "$real_home/miniforge3" \
     --bind "$spike" "$spike" \
+    ${HOSTS:+--ro-bind "$HOSTS" /etc/hosts} \
     --unshare-pid --unshare-ipc --die-with-parent "${net[@]}" \
     --clearenv \
     --setenv HOME "$spike/home" \

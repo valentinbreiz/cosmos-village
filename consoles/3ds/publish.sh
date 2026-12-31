@@ -2,6 +2,7 @@
 # publish.sh [Village|Check|Drawings]: builds the game for the 3DS into out/3ds/Village.3dsx.
 # The two others go into out/3ds-check and out/3ds-drawings. For Check, ../tests/reel.sh has to have run: the reel and its
 # numbers go in it. For Drawings, ../ArtistCheck/check.sh record.
+# LAB=DIR: with roots.pem and site.txt of that directory, for a village on one's own machine (../tests/lab.sh).
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 consoles="$(cd -- "$here/.." && pwd)"
@@ -19,6 +20,8 @@ if [[ "$name" == Check ]]; then
     cp "$consoles/out/reel.json" "$consoles/out/reel.sums" "$out/romfs/"
 else
     cp "$consoles"/fonts/*.ttf "$out/romfs/fonts/"
+    cp "${LAB:-$consoles/Wire}/roots.pem" "$out/romfs/"
+    if [[ -n "${LAB:-}" ]]; then cp "$LAB/site.txt" "$out/romfs/"; fi
     if [[ "$name" == Drawings ]]; then
         cp "$consoles/ArtistCheck/tapes/drawings.json" "$out/romfs/"
     fi
@@ -44,12 +47,12 @@ grep -q -- ' --Ot ' "$compile"
 
 echo "== ILC, ARM11 =="
 "$spike/scripts/box.sh" env ILC="$spike/kit/ilc-llvm/tools/ilc" SDK="$sdk" OUT="$out" \
-    bash "$compile" horizon "$dll" "-r:$sdk/llvm/*.dll" "-r:$sdk/framework/*.dll" --directpinvoke:SDL3 \
+    bash "$compile" horizon "$dll" "-r:$sdk/llvm/*.dll" "-r:$sdk/framework/*.dll" --directpinvoke:SDL3 --directpinvoke:wire \
     --codegenopt:JitStackOverflowChecks=0 ${JIT:-} \
     "--runtimeopt:GCgen0size=$(printf %x $((${GC_GEN0_MIB:-4} * 1048576)))"
 
 echo "== devkitARM =="
-podman run --rm --network none -v "$spike/kit:$spike/kit:ro" -v "$consoles:$consoles:ro" -v "$out:$out" \
+podman run --rm --network none -v "$spike/kit:$spike/kit:ro" -v "$consoles:$consoles:ro" -v "$out:$out" -v "$(dirname "$("$consoles/Wire/ready.sh" 3ds)"):$spike/out/wire/3ds:ro" \
     -e SPIKE="$spike" -e OUT="$out" -e LINEAR_MIB="${LINEAR_MIB:-20}" -e DEVKITPRO=/opt/devkitpro -e PYTHONDONTWRITEBYTECODE=1 \
     docker.io/devkitpro/devkitarm:20260610 bash "$here/link.sh"
 rm -rf -- "$out/artifacts" "$out"/app.*.o "$out/app.o" "$out/romfs"

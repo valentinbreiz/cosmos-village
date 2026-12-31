@@ -54,10 +54,12 @@ public sealed partial class Host : IEngineHost
     /// <summary>Map id -> LiveRoom, as the live server lists them: a plain object.</summary>
     private object _rooms = NetPage.Nothing<object>();
 
-    private HouseKeeper _houses = null;
-    private FurnitureKeeper _furniture = null;
-    private ParcelKeeper _parcels = null;
-    private PaintKeeper _paint = null;
+    /// <summary>The village as its members make it, on the maps and on the engine.</summary>
+    private Neighbours _near = null;
+    private HouseKeeper _houses => _near.Houses;
+    private FurnitureKeeper _furniture => _near.Furniture;
+    private ParcelKeeper _parcels => _near.Parcels;
+    private PaintKeeper _paint => _near.Paint;
     private MusicPanel _music = null;
     private Film _film = null;
     private Arcade _arcade = null;
@@ -175,26 +177,21 @@ public sealed partial class Host : IEngineHost
         FollowAccount();
         // What members changed of the furniture. A member is told again when the
         // live server knows them; a guest only has this
-        Task<HostChanged?> changed = AskChanged();
+        Task<ToldChanges?> changed = Neighbours.AskChanged();
         _scene = await ReadScene();
         NameArtists();
 
         // The rooms of the houses are maps like the others from here on
-        _houses = new HouseKeeper(_scene);
+        _near = new Neighbours(_scene);
+        _near.Where = () => LivePlace.Of(_view.MapId, _view.X, _view.Y, _view.Facing);
+        _near.Me = Me;
+        ListenNear();
         for (int i = 0; i < _scene.Maps.Count; i++)
         {
             _maps.Set(_scene.Maps[i].Id, _scene.Maps[i]);
         }
 
-        Bases.Know(_scene.BuildCatalog);
-        Items.Know(_scene.Items);
         Body.Know(_scene.Body);
-        Acts.KnowWater(_scene.Maps);
-        Animals.KnowAnimals(_scene.Animals);
-        Animals.LoadFauna();
-        _furniture = new FurnitureKeeper(_scene);
-        _parcels = new ParcelKeeper(_scene);
-        _paint = new PaintKeeper(_scene);
         _music = Music.MakeMusic(MusicPage());
         _film = MakeFilm();
         ListenPlace();
@@ -237,7 +234,7 @@ public sealed partial class Host : IEngineHost
         ReadyBag();
         ReadyBody();
         ReadyMeeting();
-        NetPage.Loose(TakeChanged(changed));
+        NetPage.Loose(_near.TakeChanged(changed));
         if (_member != null)
         {
             Together(_member);
@@ -253,7 +250,7 @@ public sealed partial class Host : IEngineHost
         // asked upstream (build.py takes that out): LibreWolf answers five on a
         // desktop. A real touch turns the joystick on in any case
         Engine engine = new Engine("village-canvas", this, _scene, _finger);
-        _engine = engine;
+        _engine = _near.Engine = engine;
         _global.Engine = engine;
         MinimapOptions options = new MinimapOptions();
         options.Engine = engine;
@@ -293,7 +290,7 @@ public sealed partial class Host : IEngineHost
         _me.Name = who.Name ?? "";
         _scene.LocalMemberId = who.UserId ?? "";
         NetPage.Loose(TakeFace(_me, who));
-        _member = who;
+        _member = _near.Member = who;
         if (_engine != null)
         {
             Together(who);

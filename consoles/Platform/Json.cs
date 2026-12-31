@@ -126,6 +126,12 @@ internal static partial class Plains
             return made;
         }
 
+        // An object of one type seen as another: what the live server said, handed on to whoever knows more of it
+        if (Maker<T>.Make != null && s_shapes.TryGetValue(item.GetType(), out Shape? shape))
+        {
+            return Maker<T>.Make(PlainOf(item, shape));
+        }
+
         if (typeof(T) == typeof(double) || typeof(T) == typeof(double?))
         {
             return (T)(object)Js.Number(item);
@@ -148,6 +154,30 @@ internal static partial class Plains
 
         throw Unlike<T>(item);
     }
+
+    /// <summary>All the fields it has, those its type does not know too.</summary>
+    private static PlainObject PlainOf(object item, Shape shape)
+    {
+        PlainObject made = new PlainObject();
+        foreach (string name in shape.Names)
+        {
+            object? value = shape.Get(item, name);
+            if (value != null)
+            {
+                made[name] = value;
+            }
+        }
+
+        if (s_rest.TryGetValue(item, out PlainObject? rest))
+        {
+            rest.Fields.Each((value, key) => made[key] = value);
+        }
+
+        return made;
+    }
+
+    /// <summary>As a plain object, for whoever writes it: what is one, or an object of a known type.</summary>
+    internal static PlainObject Opened(object item) => item as PlainObject ?? PlainOf(item, ShapeOf(item));
 
     private static Shape ShapeOf(object item) => s_shapes.TryGetValue(item.GetType(), out Shape? shape) ? shape : throw new InvalidCastException(item.GetType() + " has no shape: is it an [ObjectLiteral]?");
 
@@ -292,9 +322,13 @@ internal static partial class Plains
     }
 }
 
-/// <summary>Reads JSON: into PlainObject, Rows of anything, text, double, bool and null.</summary>
-public static class Json
+/// <summary>Reads JSON: into PlainObject, Rows of anything, text, double, bool and null. And writes it.</summary>
+public static partial class Json
 {
+    /// <summary>The short texts of the last small ones that were read: what a server says has the same names each time.</summary>
+    private static readonly string?[] s_usual = new string?[256];
+    private const int Small = 65536;
+
     public static object? Read(ReadOnlySpan<byte> text)
     {
         if (text.StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }))
@@ -319,7 +353,7 @@ public static class Json
         {
             _text = text;
             _at = 0;
-            _known = new string?[Places];
+            _known = text.Length < Small ? s_usual : new string?[Places];
         }
 
         public readonly FormatException Wrong() => new FormatException("No JSON at " + _at + ".");
@@ -546,7 +580,7 @@ public static class Json
                     return Of(plain);
                 }
 
-                ref string? known = ref _known[(hash ^ (hash >> 12)) & (Places - 1)];
+                ref string? known = ref _known[(hash ^ (hash >> 12)) & (_known.Length - 1)];
                 return known != null && IsSame(known, plain) ? known : known = Of(plain);
             }
 

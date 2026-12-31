@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # publish.sh [Village|Check]: builds the game for the Switch into out/switch/Village.nro, in the sandbox of scripts/box.sh.
 # Check goes into out/switch-check/Check.nro. ../tests/reel.sh has to have run: the reel and its numbers go in the .nro.
+# LAB=DIR: with roots.pem and site.txt of that directory, for a village on one's own machine (../tests/lab.sh).
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 consoles="$(cd -- "$here/.." && pwd)"
@@ -23,6 +24,9 @@ elif [[ "$name" == Village ]]; then
     cp "$site/media/library-atlas.vtex.bin" "$files/media/"
     cp "$site/tilesets/exterior-tileset-0.json" "$files/tilesets/"
     cp "$consoles"/fonts/* "$files/fonts/"
+    cp "${LAB:-$consoles/Wire}"/roots.pem "$files/"
+    if [[ -n "${LAB:-}" ]]; then cp "$LAB/site.txt" "$files/"; fi
+    "$consoles/Wire/ready.sh" switch
 else
     echo "Village or Check, not $name" >&2; exit 1
 fi

@@ -7,7 +7,9 @@ namespace Village;
 internal sealed unsafe class Controls
 {
     // The buttons by their place: South is B on a Switch and Cross on a Vita
-    private const int South = 0, West = 2, North = 3, Back = 4, Start = 6, LeftShoulder = 9, RightShoulder = 10, Up = 11, Down = 12, Left = 13, Right = 14;
+    private const int South = 0, East = 1, West = 2, North = 3, Back = 4, Start = 6, LeftShoulder = 9, RightShoulder = 10, Up = 11, Down = 12, Left = 13, Right = 14;
+    /// <summary>The sides of the cross of a 3DS, whose up and down are the right stick: 3ds/sdl.c alone answers for them.</summary>
+    private const int CrossLeft = 40, CrossRight = 41;
     private const int AxisX = 0, AxisY = 1, RightAxisY = 3, LeftTrigger = 4, RightTrigger = 5;
     private const double DeadZone = 9000, Pulled = 12000;
 
@@ -15,18 +17,29 @@ internal sealed unsafe class Controls
     private readonly bool[] _held = new bool[4];
     private readonly List<ulong> _fingers = new List<ulong>();
     private nint _pad;
+    /// <summary>The buttons held a frame ago, by their place: whatever they do, one that was held is not pressed again.</summary>
     private int _before;
     private bool _sprints;
+    /// <summary>The way the stick is pushed on a panel, and when it counts once more.</summary>
+    private int _pushed;
+    private double _pushedAgain;
 
     /// <summary>What was pressed since the last frame.</summary>
     [Flags]
     public enum Pressed
     {
-        None = 0, Weather = 1, Earlier = 2, Later = 4, RealSky = 8, Closer = 16, Further = 32, Leave = 64,
+        None = 0, Weather = 1, Earlier = 2, Later = 4, RealSky = 8, Closer = 16, Further = 32, Leave = 64, Account = 128,
+        // On a panel
+        Up = 256, Down = 512, Left = 1024, Right = 2048, Yes = 4096, No = 8192, Erase = 16384, Space = 32768, Capitals = 65536, Signs = 131072, Next = 262144,
     }
 
-    /// <summary>Reads all that happened. Asked once a frame.</summary>
-    public Pressed Read()
+    /// <summary>On a Switch and a 3DS one says yes with the button at the right, on a Vita with the one at the bottom.</summary>
+    public bool SaysYesAtRight = true;
+    /// <summary>Who is told of a finger while a panel is open: where, in units of the canvas.</summary>
+    public Action<double, double>? Touched;
+
+    /// <summary>Reads all that happened. Asked once a frame. `isPanel`: the buttons are for a panel, and nobody walks.</summary>
+    public Pressed Read(bool isPanel)
     {
         Pressed pressed = Pressed.None;
         SdlWindow.Event next;
@@ -41,6 +54,7 @@ internal sealed unsafe class Controls
                     SdlWindow.SDL_CloseGamepad(_pad);
                     _pad = 0;
                     break;
+                case SdlWindow.FingerDown when isPanel: Touched?.Invoke(next.X * Stage.Box.Width, next.Y * Stage.Box.Height); break;
                 case SdlWindow.FingerDown: Finger("pointerdown", next); break;
                 case SdlWindow.FingerMotion: Finger("pointermove", next); break;
                 case SdlWindow.FingerUp: Finger("pointerup", next); break;
@@ -51,7 +65,7 @@ internal sealed unsafe class Controls
         if (_pad == 0)
         {
             Walk(0, 0, false);
-            _before = 0;
+            _before = _pushed = 0;
             return pressed;
         }
 
@@ -62,12 +76,53 @@ internal sealed unsafe class Controls
             y = (Is(Down) ? 1 : 0) - (Is(Up) ? 1 : 0);
         }
 
-        Walk(x, y, Is(South));
-        int now = (Is(North) ? 1 : 0) | (Is(LeftShoulder) ? 2 : 0) | (Is(RightShoulder) ? 4 : 0) | (Is(Back) ? 8 : 0)
-            | (IsPulled(RightTrigger, 1) || IsPulled(RightAxisY, -1) ? 16 : 0) | (IsPulled(LeftTrigger, 1) || IsPulled(RightAxisY, 1) ? 32 : 0) | (Is(Start) ? 64 : 0);
-        pressed |= (Pressed)(now & ~_before);
+        int now = 0;
+        for (int button = South; button <= RightShoulder; button++)
+        {
+            now |= Is(button) ? 1 << button : 0;
+        }
+
+        now |= (IsPulled(RightTrigger, 1) || IsPulled(RightAxisY, -1) ? Closer : 0) | (IsPulled(LeftTrigger, 1) || IsPulled(RightAxisY, 1) ? Further : 0);
+        int fresh = now & ~_before;
         _before = now;
-        return pressed;
+        if (isPanel)
+        {
+            Walk(0, 0, false);
+            return pressed | OnPanel(fresh) | Push(x, y);
+        }
+
+        _pushed = 0;
+        Walk(x, y, Is(South));
+        return pressed | If(fresh, North, Pressed.Weather) | If(fresh, LeftShoulder, Pressed.Earlier) | If(fresh, RightShoulder, Pressed.Later) | If(fresh, Back, Pressed.RealSky) | If(fresh, West, Pressed.Account)
+            | ((fresh & Closer) != 0 ? Pressed.Closer : 0) | ((fresh & Further) != 0 ? Pressed.Further : 0) | If(fresh, Start, Pressed.Leave);
+    }
+
+    /// <summary>Among the buttons held, what the triggers and the right stick stand for: after the last of them.</summary>
+    private const int Closer = 1 << 20, Further = 1 << 21;
+
+    private static Pressed If(int buttons, int button, Pressed what) => (buttons & (1 << button)) != 0 ? what : Pressed.None;
+
+    private Pressed OnPanel(int buttons) =>
+        If(buttons, SaysYesAtRight ? East : South, Pressed.Yes) | If(buttons, SaysYesAtRight ? South : East, Pressed.No) | If(buttons, West, Pressed.Erase) | If(buttons, North, Pressed.Space)
+        | If(buttons, LeftShoulder, Pressed.Capitals) | If(buttons, RightShoulder, Pressed.Signs) | If(buttons, Start, Pressed.Next);
+
+    /// <summary>The stick, or the cross, as steps on a panel: one at once, then others while it is held.</summary>
+    private Pressed Push(double x, double y)
+    {
+        const double FirstMs = 330, OthersMs = 95;
+        // The cross of a 3DS
+        x = x != 0 ? x : (Is(CrossRight) ? 1 : 0) - (Is(CrossLeft) ? 1 : 0);
+        y = y != 0 ? y : (IsPulled(RightAxisY, 1) ? 1 : 0) - (IsPulled(RightAxisY, -1) ? 1 : 0);
+        Pressed way = x == 0 && y == 0 ? Pressed.None : Math.Abs(x) > Math.Abs(y) ? (x > 0 ? Pressed.Right : Pressed.Left) : y > 0 ? Pressed.Down : Pressed.Up;
+        double now = Stage.Now();
+        if ((int)way == _pushed && (way == Pressed.None || now < _pushedAgain))
+        {
+            return Pressed.None;
+        }
+
+        _pushedAgain = now + ((int)way == _pushed ? OthersMs : FirstMs);
+        _pushed = (int)way;
+        return way;
     }
 
     /// <summary>A door makes the engine let go of all keys. A keyboard repeats the one still held; here it is pressed again.</summary>

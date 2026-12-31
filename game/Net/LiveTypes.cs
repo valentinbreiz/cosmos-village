@@ -5,28 +5,26 @@ namespace Village;
 
 /// <summary>Where the player stands: a map, a place on it, and the way they look.</summary>
 [ObjectLiteral]
-public sealed class LivePlace
+public sealed partial class LivePlace
 {
     [Name("map")] public string? Map;
     [Name("x")] public double X;
     [Name("y")] public double Y;
     [Name("f")] public double F;
-    [Template("({ map: {map}, x: {x}, y: {y}, f: {f} })")] public static extern LivePlace Of(string? map, double x, double y, double f);
 }
 
 /// <summary>A step made while the server was being told where.</summary>
 [ObjectLiteral]
-internal sealed class LiveStep
+internal sealed partial class LiveStep
 {
     [Name("x")] public double X;
     [Name("y")] public double Y;
     [Name("f")] public double F;
-    [Template("({ x: {x}, y: {y}, f: {f} })")] public static extern LiveStep Of(double x, double y, double f);
 }
 
 /// <summary>Somebody else on the map, as the engine and the panels draw them. A plain object: an engine's Presence is a part of it.</summary>
 [ObjectLiteral]
-public sealed class LivePerson
+public sealed partial class LivePerson
 {
     [Name("userId")] public string UserId = "";
     [Name("name")] public string Name = "";
@@ -42,9 +40,6 @@ public sealed class LivePerson
     [Name("small")] public double Small;
     /// <summary>They have no heart left.</summary>
     [Name("ghost")] public bool Ghost;
-
-    [Template("({ userId: {userId}, name: {name}, avatarUrl: {avatarUrl}, x: {x}, y: {y}, facing: {facing}, buildingId: null, seat: {seat}, worn: {worn}, small: {small}, ghost: {ghost} })")]
-    public static extern LivePerson Of(string userId, string name, string avatarUrl, double x, double y, double facing, Rows<object>? seat, Outfit worn, double small, bool ghost);
 }
 
 /// <summary>Somebody in a building, while the player is outdoors. `Map`: the inside they are on.</summary>
@@ -190,7 +185,7 @@ public sealed class LiveHandlers
 
 /// <summary>What the page sends, as live.py takes it: only the keys that are set are there, in the order they are set.</summary>
 [ObjectLiteral]
-internal sealed class LiveSent
+internal sealed partial class LiveSent
 {
     [Name("t")] public string T = "";
     /// <summary>The OpenID token, which proves a name and opens nothing. In the hello alone.</summary>
@@ -199,22 +194,15 @@ internal sealed class LiveSent
     [Name("room")] public string? Room;
     [Name("id")] public string? Id;
     [Name("at")] public double? At;
-    [Name("x")] public double X;
-    [Name("y")] public double Y;
-    [Name("f")] public double F;
-    [Name("n")] public int N;
+    [Name("x")] public double? X;
+    [Name("y")] public double? Y;
+    [Name("f")] public double? F;
+    [Name("n")] public int? N;
     [Name("who")] public string? Who;
     [Name("text")] public string? Text;
     [Name("do")] public string? Do;
     [Name("k")] public object? K;
-    [Name("seconds")] public double Seconds;
-
-    /// <summary>A step.</summary>
-    [Template("({ t: \"move\", x: {x}, y: {y}, f: {f} })")] public static extern object Move(double x, double y, double f);
-    /// <summary>That kind of question, about whatever `more` has.</summary>
-    [Template("({ t: {t}, ...{more} })")] public static extern object About(string t, object? more);
-    /// <summary>And its number, which its answer carries.</summary>
-    [Template("({ ...{asked}, n: {n} })")] public static extern object Numbered(object asked, int n);
+    [Name("seconds")] public double? Seconds;
 }
 
 /// <summary>What the server says. Nothing in it is sure: each part is looked at before it is used.</summary>

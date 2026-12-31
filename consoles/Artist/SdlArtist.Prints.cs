@@ -240,7 +240,7 @@ public sealed unsafe partial class SdlArtist
 
     // --- photographs ---
 
-    /// <summary>Reads a PNG into that photo. One that cannot be read is lost, as in a browser.</summary>
+    /// <summary>Reads a PNG, or the JPEG of a member, into that photo. One that cannot be read is lost, as in a browser.</summary>
     public void Develop(Photo photo, byte[] png)
     {
         Png.Picture picture = default;
@@ -260,7 +260,7 @@ public sealed unsafe partial class SdlArtist
             }
             else
             {
-                picture = Png.Read(png);
+                picture = Jpeg.Is(png) ? Jpeg.Read(png) : Png.Read(png);
             }
         }
         catch (InvalidDataException)

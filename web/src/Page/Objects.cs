@@ -384,32 +384,11 @@ public sealed partial class Objects
     // --- sitting ---
 
     /// <summary>Where a member on that seat is drawn (Seats), or null for no seat.</summary>
-    public SeatPlace? PlaceOf(string map, string id, double place)
+    private SeatPlace? PlaceOf(string map, string id, double place)
     {
         Piece? piece = _options.Piece(map, id);
-        SeatPlan? seat = piece == null ? null : _catalog.Get(piece.DefinitionKey)?.Seat;
-        if (piece == null || seat == null)
-        {
-            return null;
-        }
-
-        double? across = PlaceAt(PlacesOf(seat), place);
-        if (across == null)
-        {
-            return null;
-        }
-
-        SeatPlace there = new SeatPlace();
-        there.Map = map;
-        there.X = piece.X + across.Value;
-        there.Y = piece.Y + piece.Height - 1 - seat.Lift;
-        there.Front = Bases.DepthOf(piece);
-        there.Behind = seat.Behind;
-        return there;
+        return Seats.PlaceOn(map, piece, piece == null ? null : _catalog.Get(piece.DefinitionKey), place);
     }
-
-    /// <summary>A place no seat has gives null, whatever a server said.</summary>
-    [Template("{places}[{place}]")] private static extern double? PlaceAt(Rows<double> places, double place);
 
     private async Task Sit(string map, string id, double place)
     {

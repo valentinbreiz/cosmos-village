@@ -67,6 +67,8 @@ public static class Stage
     public static IArtist Artist = null!;
     /// <summary>A file of the game by its name ("scene.json", "media/x"), or null.</summary>
     public static Func<string, Task<byte[]?>> Files = _ => Task.FromResult<byte[]?>(null);
+    /// <summary>What goes on beside the game, a step further each turn: the network, once somebody asked for it.</summary>
+    public static Action? Beside;
     public static bool LessMovement, IsHidden;
     /// <summary>Where the screen is and how large, in units of the canvas, and how many of its pixels one is.</summary>
     public static Bounds Box = new Bounds(0, 0, 1280, 720);
@@ -97,6 +99,7 @@ public static class Stage
     /// <summary>Whatever was waited for and is there, then the timers whose time has come.</summary>
     public static void Turn()
     {
+        Beside?.Invoke();
         Run();
         if (s_timers.Count == 0)
         {

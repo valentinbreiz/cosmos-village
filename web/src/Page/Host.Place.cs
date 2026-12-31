@@ -37,7 +37,7 @@ public sealed partial class Host
             return;
         }
 
-        _placeName.textContent = lot != null ? Called(lot) : building != null ? building.Name : plot?.Name;
+        _placeName.textContent = lot != null ? _near.Called(lot) : building != null ? building.Name : plot?.Name;
         bool own = building != null && lot == null;
         string said = DrawParcel(own ? null : plot, lot != null);
         _placeHint.textContent = own ? building?.Hint : said;
@@ -60,23 +60,6 @@ public sealed partial class Host
     }
 
     // --- the parcels ---
-
-    /// <summary>What a member's house is called: by who lives there.</summary>
-    private string Called(Plot plot)
-    {
-        string? state = _parcels.State(plot);
-        if (state == "mine")
-        {
-            return "Your house";
-        }
-
-        if (state != "theirs")
-        {
-            return "Empty house";
-        }
-
-        return _parcels.Named(plot) ? plot.OwnerName + "'s house" : "Somebody's house";
-    }
 
     /// <summary>The parcel the card is of: the one clicked, or that of the house clicked.</summary>
     private string? ShownParcel() => _houses.PlotOf(_view.Building)?.Id ?? _view.Plot;
@@ -153,25 +136,30 @@ public sealed partial class Host
         return nobody + (stands ? " Claim it: the house is yours, with what is in it." : " Claim it, and only you furnish it.");
     }
 
-    /// <summary>What the live server, or the page for a guest, was told of whose they are.</summary>
-    private void TellParcels(object? owners)
+    /// <summary>What Neighbours has done, of what the live server says of the village, or what a guest is told of it.</summary>
+    private void ListenNear()
     {
-        string? me = _member?.UserId;
-        _parcels.Tell(owners, me);
-        if (_member != null)
+        _near.Redrawn = mapId => _minimap?.Changed(mapId);
+        _near.Furnished = () => _objects?.Changed();
+        _near.Parcelled = Parcelled;
+        _near.Named = () =>
         {
-            _parcels.Name(_member.UserId, _member.Name);
-        }
-
-        Rows<string> ids = _parcels.Owners;
-        for (int i = 0; i < ids.Count; i++)
+            DrawPlace();
+            DrawMap();
+        };
+        _near.Built = LeaveHouse;
+        _near.Housed = () =>
         {
-            if (ids[i] != me && _live != null)
-            {
-                NetPage.Loose(NameParcel(ids[i], _live.Called(ids[i])));
-            }
-        }
+            _palette?.Refresh();
+            _objects?.Close();
+            DrawPlace();
+            DrawMap();
+        };
+        _near.Painted = () => { _view.Painted = _paint.Count; };
+    }
 
+    private void Parcelled(object? owners)
+    {
         _view.Parcels = owners == null ? null : HostView.ParcelsOf(_parcels.Mine?.Id, Js.Keys(owners).Count);
         // What one may do with a piece there may have changed with it, and
         // whether one may build
@@ -181,24 +169,10 @@ public sealed partial class Host
         DrawMap();
     }
 
-    private async Task NameParcel(string id, Task<string> asked)
+    /// <summary>The house one was looking at was taken down: its parcel is what is left of it.</summary>
+    private void LeaveHouse()
     {
-        _parcels.Name(id, await asked);
-        DrawPlace();
-        DrawMap();
-    }
-
-    /// <summary>What the live server, or the page for a guest, was told of the houses that stand.</summary>
-    private void TellHouses(object? list)
-    {
-        Rows<string> changed = _houses.Tell(list);
-        for (int i = 0; i < changed.Count; i++)
-        {
-            Look(changed[i]);
-        }
-
         _view.Houses = _houses.Count;
-        // The house one was looking at: its parcel is what is left of it
         if (_view.Building != null && BuildingOf(_view.Building) == null)
         {
             string? plot = ParcelUnder(_view.Building);
@@ -207,24 +181,6 @@ public sealed partial class Host
             _view.Plot = plot;
             _parcelSure = null;
         }
-
-        // Those who were in it are out, and those who stood where one was
-        // built are before its door. The live server has them there already
-        if (!_houses.Open(_view.MapId) && _engine != null)
-        {
-            NetPage.Loose(_engine.SetMap(Js.As<string>(_houses.Outside(_view.MapId))));
-        }
-
-        Spot? aside = _houses.Aside(_view.MapId, _view.X, _view.Y);
-        if (aside != null)
-        {
-            _engine?.Put(aside.X, aside.Y);
-        }
-
-        _palette?.Refresh();
-        _objects?.Close();
-        DrawPlace();
-        DrawMap();
     }
 
     /// <summary>The parcel a house stood on, or null.</summary>
@@ -293,26 +249,6 @@ public sealed partial class Host
 
     // --- the ground and the walls ---
 
-    /// <summary>Puts what is painted on those maps.</summary>
-    private void LayPaint(Rows<string> ids)
-    {
-        for (int i = 0; i < ids.Count; i++)
-        {
-            _paint.Lay(ids[i]);
-            Look(ids[i]);
-        }
-
-        _view.Painted = _paint.Count;
-    }
-
-    /// <summary>What the live server, or the page for a guest, was told of all that was painted.</summary>
-    private void TellPaint(object? list)
-    {
-        // A stroke being drawn put its own tiles on the map: those before it come back first
-        _engine?.RollbackBuildPreview();
-        LayPaint(_paint.All(list));
-    }
-
     /// <summary>Whether the member lives there, of the room of a house.</summary>
     private bool IsHome(Plot plot) => _parcels.State(plot) == "mine";
 
@@ -342,7 +278,7 @@ public sealed partial class Host
     private string PlaceName()
     {
         Plot? plot = _houses.PlotOfRoom(_view.MapId);
-        return plot != null ? Called(plot) : _maps.Get(_view.MapId)?.Name ?? "";
+        return plot != null ? _near.Called(plot) : _maps.Get(_view.MapId)?.Name ?? "";
     }
 
     private void DrawMap()

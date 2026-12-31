@@ -16,6 +16,16 @@ public sealed unsafe class Play : IEngineHost
     private readonly Scene _scene;
     private readonly Engine _engine;
     private readonly Controls _controls = new Controls();
+    private readonly Together _together;
+    private readonly AccountPanel _account;
+    /// <summary>Where the player stands, as the engine last said.</summary>
+    private string _map;
+    private double _x, _y, _facing;
+    private const string HintFont = "18px sans-serif";
+    private string[]? _hintRows;
+    /// <summary>What was said of the connection last.</summary>
+    private string _state = Together.Guest;
+    private bool _hasBeenThere;
     private string _said = "", _placed = "", _shown = "";
     private double _saidUntil, _hintsUntil;
     /// <summary>How many of its letters are there yet: a new one takes a 3DS a few milliseconds.</summary>
@@ -37,11 +47,14 @@ public sealed unsafe class Play : IEngineHost
         double known = Stage.Now();
         _scene = Js.As<Scene>(scene);
         machine.Log($"scene: file {read - began:F0}, JSON {known - read:F0}, objects {Stage.Now() - known:F0} ms, begun at {began:F0}");
-        Bases.Know(_scene.BuildCatalog);
-        Items.Know(_scene.Items);
-        Animals.KnowAnimals(_scene.Animals);
-        Animals.LoadFauna();
-        Acts.KnowWater(_scene.Maps);
+        Character? me = _scene.Characters.Find(character => character.IsLocalPlayer);
+        _map = _scene.StartingMapId;
+        _x = me?.X ?? 0;
+        _y = me?.Y ?? 0;
+        _together = new Together(_scene, () => LivePlace.Of(_map, _x, _y, _facing)) { Changed = Connected };
+        _account = new AccountPanel(_together) { Hints = machine.PanelHints };
+        _controls.SaysYesAtRight = machine.SaysYesAtRight;
+        _controls.Touched = _account.Touch;
         _engine = new Engine("village-canvas", this, _scene, false);
     }
 
@@ -90,10 +103,30 @@ public sealed unsafe class Play : IEngineHost
         play._engine.KnowBlocked();
         play._isNewPlace = false;
         play._hintsUntil = machine.ShowPanel == null ? Stage.Now() + HintsMs : 0;
+        play.Connect();
         GC.Collect();
         machine.Log($"READY in {Stage.Now():F0} ms, {GC.GetTotalMemory(false) / 1048576} MB, {artist.TextureBytes / 1048576} MB of textures");
         play.Loop(renderer, artist);
+        play._together.Leave();
+        Wires.Stop();
         SdlWindow.SDL_Quit();
+    }
+
+    /// <summary>The network: without one, the village is walked alone.</summary>
+    private void Connect()
+    {
+        SiteStorage.Path = _machine.KeepPath;
+        // For a trial: a village on one's own machine, that a package of its own names
+        byte[]? site = Read(Path.Combine(_machine.Root, "site.txt")), roots = Read(Path.Combine(_machine.Root, "roots.pem"));
+        if (site != null)
+        {
+            NetPage.Site = System.Text.Encoding.ASCII.GetString(site).Trim();
+        }
+
+        if (roots != null && Wires.Start(roots))
+        {
+            NetPage.Loose(_together.Begin(_engine));
+        }
     }
 
     private static byte[]? Read(string path) => File.Exists(path) ? File.ReadAllBytes(path) : null;
@@ -105,13 +138,17 @@ public sealed unsafe class Play : IEngineHost
         {
             _machine.Mark?.Invoke();
             double began = Stage.Now();
-            Controls.Pressed pressed = _controls.Read();
+            Controls.Pressed pressed = _controls.Read(_account.IsOpen);
             if ((pressed & Controls.Pressed.Leave) != 0)
             {
                 return;
             }
 
-            if (pressed != Controls.Pressed.None)
+            if (_account.IsOpen)
+            {
+                _account.Do(pressed);
+            }
+            else if (pressed != Controls.Pressed.None)
             {
                 Do(pressed);
             }
@@ -119,7 +156,15 @@ public sealed unsafe class Play : IEngineHost
             Stage.Turn();
             artist.Begin();
             Stage.Frame(began);
-            Overlay(Stage.Screen.Pen(), began);
+            if (_account.IsOpen)
+            {
+                _account.Draw(Stage.Screen.Pen());
+            }
+            else
+            {
+                Overlay(Stage.Screen.Pen(), began);
+            }
+
             Panel();
             if (_isNewPlace)
             {
@@ -145,6 +190,12 @@ public sealed unsafe class Play : IEngineHost
 
     private void Do(Controls.Pressed pressed)
     {
+        if ((pressed & Controls.Pressed.Account) != 0)
+        {
+            _account.Open();
+            return;
+        }
+
         if ((pressed & Controls.Pressed.Closer) != 0)
         {
             _engine.ZoomIn();
@@ -215,10 +266,37 @@ public sealed unsafe class Play : IEngineHost
 
         if (now < _hintsUntil)
         {
-            Write(pen, _machine.Hints, _machine.Hints.Length, "18px sans-serif", Stage.Box.Height - 34, (_hintsUntil - now) / FadeMs);
+            _hintRows ??= HintRows(pen);
+            for (int i = 0; i < _hintRows.Length; i++)
+            {
+                Write(pen, _hintRows[i], _hintRows[i].Length, HintFont, Stage.Box.Height - 34 - ((_hintRows.Length - 1 - i) * 24), (_hintsUntil - now) / FadeMs);
+            }
         }
 
         pen.Restore();
+    }
+
+    /// <summary>What the buttons do, on as many rows as the width of this screen asks for.</summary>
+    private string[] HintRows(Canvas pen)
+    {
+        const string Between = "    ";
+        const double Edge = 24;
+        pen.Font = HintFont;
+        System.Collections.Generic.List<string> rows = new System.Collections.Generic.List<string>();
+        foreach (string hint in _machine.Hints.Split(Between))
+        {
+            string longer = rows.Count == 0 ? hint : rows[^1] + Between + hint;
+            if (rows.Count == 0 || pen.MeasureText(longer).Width > Stage.Box.Width - (2 * Edge))
+            {
+                rows.Add(hint);
+            }
+            else
+            {
+                rows[^1] = longer;
+            }
+        }
+
+        return rows.ToArray();
     }
 
     /// <summary>The second screen, drawn again when something on it changed.</summary>
@@ -231,7 +309,8 @@ public sealed unsafe class Play : IEngineHost
 
         SkyState sky = Sky.Now();
         string weather = sky.Storm > 0.3 ? "Storm" : sky.Rain > 0.3 ? "Rain" : "Fair";
-        string line = weather + ", " + Js.Text(Math.Floor(sky.Hour)) + " h" + (_hour == null && _weather == null ? "" : "  (not the real sky)");
+        string line = weather + ", " + Js.Text(Math.Floor(sky.Hour)) + " h" + (_hour == null && _weather == null ? "" : "  (not the real sky)")
+            + (_together.UserId == "" ? "" : "\n" + (AccountPanel.Words(_state) is string words and not "" ? words : "Signed in as " + _together.Name));
         if (_placed + line == _shown)
         {
             return;
@@ -248,12 +327,17 @@ public sealed unsafe class Play : IEngineHost
         pen.FillText(_placed, 18, 28);
         pen.FillStyle = "#aab2d0";
         pen.Font = "14px sans-serif";
-        pen.FillText(line, 18, 54);
+        string[] lines = line.Split('\n');
+        for (int i = 0; i < lines.Length; i++)
+        {
+            pen.FillText(lines[i], 18, 52 + (i * 18));
+        }
+
         string[] hints = _machine.Hints.Split('\n');
         for (int i = 0; i < hints.Length; i++)
         {
             string[] halves = hints[i].Split(": ");
-            double y = 92 + (i * 20);
+            double y = 98 + (i * 18);
             pen.FillStyle = "#ffd58a";
             pen.FillText(halves[0], 18, y);
             pen.FillStyle = "#dfe3f3";
@@ -293,7 +377,44 @@ public sealed unsafe class Play : IEngineHost
         pen.TextAlign = "center";
     }
 
-    private string PlaceName(string mapId) => _scene.Maps.Find(map => map.Id == mapId)?.Name ?? "";
+    /// <summary>What that place is called, a house by who lives there.</summary>
+    private string PlaceName(string mapId)
+    {
+        Plot? plot = _together.Near.Houses.PlotOfRoom(mapId);
+        return plot != null ? _together.Near.Called(plot) : _scene.Maps.Find(map => map.Id == mapId)?.Name ?? "";
+    }
+
+    /// <summary>The place, and how many are there when one is not alone.</summary>
+    private void Place() => _placed = PlaceName(_map) + (_together.People == 0 ? "" : ", " + Js.Text(_together.People + 1) + " here");
+
+    /// <summary>Something of the others is not as it was: the connection, how many they are, whose a house is.</summary>
+    private void Connected()
+    {
+        Place();
+        string state = _together.State;
+        if (state == _state)
+        {
+            return;
+        }
+
+        _state = state;
+        _machine.Log("village: " + state);
+        if (state == Together.Joined)
+        {
+            // Back after a cut: nothing more to say
+            Say(_hasBeenThere ? "Back with the others" : "Welcome, " + _together.Name);
+            _hasBeenThere = true;
+        }
+        else if (state == Together.Guest)
+        {
+            _hasBeenThere = false;
+            Say("Signed out");
+        }
+        else if (state is Together.Offline or Together.Elsewhere or Together.Refused or Together.Unreachable)
+        {
+            Say(AccountPanel.Words(state));
+        }
+    }
 
     // --- a trial ---
 
@@ -326,7 +447,15 @@ public sealed unsafe class Play : IEngineHost
 
     public bool OnMapChanged(string mapId, double x, double y)
     {
-        _placed = PlaceName(mapId);
+        // The house was taken down while they walked in
+        if (!_together.Near.Houses.Open(mapId))
+        {
+            return false;
+        }
+
+        (_map, _x, _y) = (mapId, x, y);
+        _together.At(mapId, x, y, _facing);
+        Place();
         _isNewPlace = true;
         Say(_placed);
         Zoom();
@@ -334,7 +463,12 @@ public sealed unsafe class Play : IEngineHost
         return true;
     }
 
-    public void OnLocalMoved(double x, double y, double facing, string? buildingId, string mapId) { }
+    public void OnLocalMoved(double x, double y, double facing, string? buildingId, string mapId)
+    {
+        (_map, _x, _y, _facing) = (mapId, x, y, facing);
+        _together.At(mapId, x, y, facing);
+    }
+
     public void OnObjectSelected(string? objectId, string mapId, double left, double top, double x, double y, double size) { }
     public void OnBuildingSelected(string? buildingId, string mapId) { }
     public void OnPlotSelected(string? plotId, string mapId) { }

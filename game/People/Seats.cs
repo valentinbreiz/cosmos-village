@@ -37,6 +37,24 @@ public static class Seats
         public Seated(SeatPlace place, double down, double x, double y) { Place = place; Down = down; X = x; Y = y; }
     }
 
+    /// <summary>Where a member on that place of a piece is drawn, or null for no seat, or a place it has not.</summary>
+    public static SeatPlace? PlaceOn(string map, Piece? piece, Furnishing? kind, double place)
+    {
+        SeatPlan? seat = kind?.Seat;
+        if (piece == null || seat == null || !Js.IsInteger(place) || place < 0 || place >= seat.Places.Count)
+        {
+            return null;
+        }
+
+        SeatPlace there = new SeatPlace();
+        there.Map = map;
+        there.X = piece.X + seat.Places[Js.Int(place)];
+        there.Y = piece.Y + piece.Height - 1 - seat.Lift;
+        there.Front = Bases.DepthOf(piece);
+        there.Behind = seat.Behind;
+        return there;
+    }
+
     /// <summary>That member sits there, or gets up with null.</summary>
     public static void Seat(string userId, SeatPlace? place)
     {

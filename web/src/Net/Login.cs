@@ -8,19 +8,16 @@ namespace Village;
 
 /// <summary>
 /// The page one signs in from on a phone, and out (login.js, for login.html).
-/// What goes to the homeserver and what is kept is Account's; here are the form
-/// and its words. Program starts it where there is no village on the page.
+/// What goes to the homeserver and what is kept is Account's, and what is said of
+/// it Entry's; here is the form. Program starts it where there is no village on the page.
 /// </summary>
 public static class LoginPage
 {
     private const string Village = "./";
 
-    private const string Other = "Only accounts of " + Account.Server + " can sign in here.";
     private const string Unproved = "Please complete the anti-bot check first.";
     private const string Robot = "Anti-bot check failed. Try again.";
     private const string Wrong = "Wrong username or password.";
-    private const string Unreachable = "The chat's server does not answer. Try again.";
-    private const string Refused = "Sign-in failed. Try again.";
     private const string Unkept = "This browser keeps nothing for this site, so you cannot stay signed in. A private window may be why.";
 
     /// <summary>A solved captcha, for the server of /join.</summary>
@@ -44,28 +41,6 @@ public static class LoginPage
     [Template("{form}.dispatchEvent(new Event(\"reset\"))")] private static extern void StartOver(object form);
     [Template("location.replace({address})")] private static extern void GoTo(string address);
 
-    /// <summary>What to say of a homeserver that asks to wait.</summary>
-    private static string TooFast(double seconds)
-    {
-        double minutes = Math.Ceiling(seconds / 60);
-        return "Too many tries. Wait " + (seconds < 60 ? Js.Text(seconds) + " second" + (seconds == 1 ? "" : "s")
-            : Js.Text(minutes) + " minute" + (minutes == 1 ? "" : "s")) + ".";
-    }
-
-    /// <summary>Where the accounts are: the homeserver the page may talk to, as its own server names it (Caddyfile). Null without an answer.</summary>
-    private static async Task<string?> AccountsAt()
-    {
-        try
-        {
-            HttpAnswer answer = await NetPage.Fetch("homeserver", new HttpOptions { Cache = "no-store" });
-            return answer.Ok ? Account.Homeserver(NetPage.Trim(await answer.Text())) : null;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
     /// <summary>Has the server of /join look at a solved captcha (join/join.py), and that alone: the password is not for it. What is wrong, or "".</summary>
     private static async Task<string> Disproved(object altcha)
     {
@@ -83,7 +58,7 @@ public static class LoginPage
         }
         catch
         {
-            return Unreachable;
+            return Entry.Unreachable;
         }
     }
 
@@ -93,7 +68,7 @@ public static class LoginPage
         string? user = Account.AccountNamed(ById<Dom.HTMLInputElement>("username").value);
         if (user == null)
         {
-            return Other;
+            return Entry.Other;
         }
 
         object? altcha = Typed(ById<object>("form"), "altcha");
@@ -105,7 +80,7 @@ public static class LoginPage
         string wrong = await Disproved(altcha);
         if (wrong == "")
         {
-            wrong = await SignInAs(user);
+            wrong = await Entry.SignInAs(user, ById<Dom.HTMLInputElement>("password").value, Unkept);
         }
 
         // One try per solved challenge, as on /join: the widget starts over at
@@ -116,44 +91,6 @@ public static class LoginPage
         }
 
         return wrong;
-    }
-
-    private static async Task<string> SignInAs(string user)
-    {
-        string? server = await AccountsAt();
-        if (server == null)
-        {
-            return Unreachable;
-        }
-
-        SignedIn done = await Account.SignIn(server, user, ById<Dom.HTMLInputElement>("password").value);
-        if (done.Session == null)
-        {
-            return done.Why == "slow" ? TooFast(done.Seconds ?? 1) : done.Why == "wrong" ? Wrong : done.Why == "unreachable" ? Unreachable : Refused;
-        }
-
-        if (Account.KeepSession(done.Session))
-        {
-            return "";
-        }
-
-        // Nobody will hold that token: the homeserver forgets it too
-        await Account.SignOut(done.Session);
-        return Unkept;
-    }
-
-    private static async Task<string> Leave()
-    {
-        Session? session = Account.OwnSession();
-        // Kept until the homeserver has forgotten it: a token thrown away here
-        // alone would go on opening the account
-        if (session != null && !await Account.SignOut(session))
-        {
-            return Unreachable;
-        }
-
-        Account.ForgetSession();
-        return "";
     }
 
     /// <summary>Presses `button` for as long as `work` lasts, then goes to the village, or says in `note` why not.</summary>
@@ -194,7 +131,7 @@ public static class LoginPage
         });
         Listen(ById<object>("sign-out"), "click", (e) =>
         {
-            NetPage.Loose(Press(ById<Dom.HTMLButtonElement>("sign-out"), "Signing out…", ById<Dom.HTMLElement>("sign-out-msg"), Leave));
+            NetPage.Loose(Press(ById<Dom.HTMLButtonElement>("sign-out"), "Signing out…", ById<Dom.HTMLElement>("sign-out-msg"), Entry.Leave));
         });
 
         Session? signedIn = Account.OwnSession();

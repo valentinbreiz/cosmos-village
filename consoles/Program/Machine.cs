@@ -13,6 +13,12 @@ public sealed class Machine
     public ulong WindowFlags;
     /// <summary>What the buttons do, for whoever starts.</summary>
     public string Hints = "";
+    /// <summary>And on the panel one signs in from.</summary>
+    public string PanelHints = "";
+    /// <summary>Where the account signed in to is kept, or "": the token in it is the whole account, as in the storage of a browser.</summary>
+    public string KeepPath = "";
+    /// <summary>One says yes with the button at the right, or with the one at the bottom.</summary>
+    public bool SaysYesAtRight = true;
     /// <summary>How close one sees, on a screen where another way than the page's looks better; or 0.</summary>
     public double Zoom;
     /// <summary>A second screen, that shows where one is and what the buttons do: takes its pixels, red, green, blue and alpha.</summary>

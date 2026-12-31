@@ -1,19 +1,13 @@
-using Transpose.Core;
-
 namespace Village;
 
 /// <summary>
-/// Who the player is (account.js): the account the chat is signed in to, in
-/// this browser, or on a phone the one signed in to from here.
+/// Who the player is (account.js): the account signed in to from the village, on
+/// a console or on a phone, or the one the chat is signed in to in this browser
+/// (Account.Page.cs, of the page alone).
 ///
-/// On the chat's site the village shares the browser's origin with WizardChat,
-/// which keeps its session in localStorage. That text is read here, never
-/// written, and three things are taken from it: who (a Matrix user id), where
-/// (their homeserver) and the access token.
-///
-/// WizardChat does not open on a phone, its sign-in included. There the village
-/// has one of its own (login.html), and keeps the same three things under a key
-/// of its own. The password goes to the homeserver, once, and is kept nowhere.
+/// Of a session three things are kept: who (a Matrix user id), where (their
+/// homeserver) and the access token. A page has them in localStorage, a console
+/// in a file. The password goes to the homeserver, once, and is kept nowhere.
 ///
 /// The token is the member's whole account. Here it
 ///   - goes to the homeserver of its own session, in the Authorization header
@@ -29,18 +23,12 @@ namespace Village;
 ///     is the chat's to do, and a second renewal would sign it out
 ///
 /// This half reads and keeps the session. Account.Asks.cs has the requests.
-/// Nothing here touches the page.
+/// What a browser and a console each do their own way is in Own.
 /// </summary>
 public static partial class Account
 {
-    /// <summary>Where WizardChat keeps its accounts. Its key, not ours.</summary>
-    public const string AccountsKey = "wizardchat.accounts";
     /// <summary>Where the village keeps the account signed in to from its own page.</summary>
     public const string OwnKey = "village.account";
-    /// <summary>Where one signs in: the chat, at the root of the site the village is on.</summary>
-    public const string Chat = "/";
-    /// <summary>And where the chat does not open.</summary>
-    public const string Login = "login.html";
     /// <summary>The server whose accounts walk here, as their names end.</summary>
     public const string Server = "gocosmos.org";
     /// <summary>The longest name drawn under a token, in characters.</summary>
@@ -48,21 +36,6 @@ public static partial class Account
     /// <summary>The kinds of picture drawn here, and sent from here.</summary>
     public static readonly Rows<string> PictureTypes = Rows.Of("image/png", "image/jpeg", "image/webp", "image/gif");
 
-    private static readonly es5.RegExp s_userId = new es5.RegExp(@"^@[^\s:]+:[^\s]+$", "u");
-    /// <summary>What a header can carry.</summary>
-    private static readonly es5.RegExp s_token = new es5.RegExp(@"^[\x21-\x7e]+$");
-    private static readonly es5.RegExp s_mxc = new es5.RegExp(@"^mxc:\/\/([A-Za-z0-9.-]+(?::\d{1,5})?|\[[0-9A-Fa-f:.]+\](?::\d{1,5})?)\/([A-Za-z0-9_-]+)$");
-    /// <summary>
-    /// Not drawn, or drawn to mislead: controls, the marks that turn the
-    /// direction of text around, the space of no width. The joiners that
-    /// scripts and emoji need (U+200C, U+200D) stay.
-    /// </summary>
-    private static readonly es5.RegExp s_unseen = new es5.RegExp(@"[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]", "gu");
-    private static readonly es5.RegExp s_spaces = new es5.RegExp(@"\s+", "gu");
-    private static readonly es5.RegExp s_twoSpaces = new es5.RegExp(" {2,}", "g");
-    private static readonly es5.RegExp s_lastSlashes = new es5.RegExp(@"\/+$");
-    private static readonly es5.RegExp s_phone = new es5.RegExp("iPhone|iPod|Android.+Mobile", "i");
-    private static readonly es5.RegExp s_named = new es5.RegExp(@"^@?([^\s:@]+)(?::(\S+))?$", "u");
     private static readonly Rows<string> s_here = Rows.Of("localhost", "127.0.0.1", "[::1]");
 
     /// <summary>
@@ -97,46 +70,7 @@ public static partial class Account
             return null;
         }
 
-        return url.Origin + NetPage.Replace(url.Pathname, s_lastSlashes, "");
-    }
-
-    /// <summary>
-    /// The session of the chat's active account, from the text it stores, or
-    /// null. The shape is WizardChat's:
-    ///   { active: user id, accounts: { user id: { session: { userId, accessToken, homeserverUrl } } } }
-    /// Anything else is no session: a chat that changes its storage makes
-    /// guests, not errors.
-    /// </summary>
-    public static Session? SessionFrom(object? text)
-    {
-        if (!Js.IsString(text))
-        {
-            return null;
-        }
-
-        KeptAccounts state;
-        try
-        {
-            state = Js.Parse<KeptAccounts>(Js.As<string>(text));
-        }
-        catch
-        {
-            return null;
-        }
-
-        if (!NetPage.IsRecord(state) || !Js.IsString(state.Active) || !NetPage.IsRecord(state.Accounts))
-        {
-            return null;
-        }
-
-        object accounts = Js.As<object>(state.Accounts);
-        string active = Js.As<string>(state.Active);
-        if (!NetPage.Owns(accounts, active))
-        {
-            return null;
-        }
-
-        return Sound(Js.Field<KeptAccount>(accounts, active)?.Session);
+        return url.Origin + Own.WithoutLastSlashes(url.Pathname);
     }
 
     /// <summary>The three things taken from a session as it is stored, or null when one of them is not what it should be.</summary>
@@ -154,7 +88,7 @@ public static partial class Account
         }
 
         string userId = Js.As<string>(session.UserId);
-        if (userId.Length > 255 || !NetPage.Fits(s_userId, userId))
+        if (userId.Length > 255 || !Own.IsUserId(userId))
         {
             return null;
         }
@@ -165,7 +99,7 @@ public static partial class Account
         }
 
         string accessToken = Js.As<string>(session.AccessToken);
-        if (!NetPage.Fits(s_token, accessToken))
+        if (!Own.IsToken(accessToken))
         {
             return null;
         }
@@ -185,31 +119,6 @@ public static partial class Account
         catch
         {
             return null;
-        }
-    }
-
-    /// <summary>
-    /// The session to walk under, or null: the village's own, else the one the
-    /// chat keeps in this browser. The own one first: somebody signed in here
-    /// on purpose, and a session of the chat's that is no longer accepted would
-    /// otherwise stand in front of it for good.
-    /// </summary>
-    public static Session? ReadSession(SiteStorage? storage = null)
-    {
-        SiteStorage kept = storage ?? NetPage.Storage();
-        Session? own = OwnSession(kept);
-        if (own != null)
-        {
-            return own;
-        }
-
-        try
-        {
-            return SessionFrom(kept.Get(AccountsKey));
-        }
-        catch
-        {
-            return null;    // a browser that keeps nothing for this site
         }
     }
 
@@ -243,17 +152,6 @@ public static partial class Account
     }
 
     /// <summary>
-    /// Whether the chat opens in this browser. On a phone WizardChat shows a
-    /// page about its apps and nothing else, no sign-in: this is its own rule,
-    /// read in its script at v26.12.11.
-    /// </summary>
-    public static bool ChatOpens(BrowserSeen? browser = null)
-    {
-        BrowserSeen seen = browser ?? NetPage.Browser();
-        return !(seen.UserAgentData?.Mobile ?? NetPage.Fits(s_phone, seen.UserAgent));
-    }
-
-    /// <summary>
     /// The name drawn under a token: the display name, or the first part of the
     /// user id when there is none. A display name is whatever its owner typed,
     /// of any length, so it is cleaned and cut here.
@@ -278,9 +176,7 @@ public static partial class Account
     private static string Clean(object? value)
     {
         string text = Js.IsString(value) ? Js.As<string>(value) : "";
-        text = NetPage.Replace(text, s_spaces, " ");
-        text = NetPage.Replace(text, s_unseen, "");
-        return NetPage.Trim(NetPage.Replace(text, s_twoSpaces, " "));
+        return NetPage.Trim(Own.Plain(text));
     }
 
     private static string CutTo(string text, double length)
@@ -295,7 +191,7 @@ public static partial class Account
     /// </summary>
     public static string? AccountNamed(object? typed)
     {
-        Found? found = NetPage.Find(s_named, NetPage.Lower(NetPage.Trim(Js.TextOf(typed))));
-        return found != null && (found.Group(2) ?? Server) == Server ? found.Group(1) : null;
+        Rows<string?>? named = Own.Named(NetPage.Lower(NetPage.Trim(Js.TextOf(typed))));
+        return named != null && (named[1] ?? Server) == Server ? named[0] : null;
     }
 }
