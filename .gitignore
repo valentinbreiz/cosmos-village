@@ -9,6 +9,7 @@
 !/consoles/
 !/tools/
 !/web/
+!/screenshots/
 bin/
 obj/
 /tools/*
@@ -31,6 +32,7 @@ obj/
 !/web/bench/*.mjs
 !/web/bench/*.js
 *.png
+!/screenshots/*.png
 *.log
 *.bin
 *.json
