@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Numerics;
 
@@ -23,6 +24,9 @@ public sealed unsafe partial class SdlArtist : IArtist
     private int _looked;
     private readonly Sdl.Vertex[] _corners = new Sdl.Vertex[4];
     private readonly int[] _square = { 0, 1, 2, 0, 2, 3 };
+    /// <summary>Corners of triangles laid some at a time, and their order, which is the one they are in.</summary>
+    private readonly Sdl.Vertex[] _some = new Sdl.Vertex[96];
+    private readonly int[] _order = Enumerable.Range(0, 96).ToArray();
 
     internal readonly nint Renderer;
     internal readonly Coverage Coverage = new Coverage();
@@ -308,6 +312,28 @@ public sealed unsafe partial class SdlArtist : IArtist
     {
         plate.Set(way, false);
         Square(plate, left, top, right, bottom, (float)left / plate.Width, (float)top / plate.Height, (float)right / plate.Width, (float)bottom / plate.Height);
+    }
+
+    /// <summary>The pixels of a plate that these triangles cover, at the same place of the one aimed at, now.</summary>
+    internal void LayWhere(Plate plate, Sdl.Vertex[] vertices, ReadOnlySpan<int> indices)
+    {
+        fixed (Sdl.Vertex* corners = _some)
+        fixed (int* order = _order)
+        {
+            for (int from = 0; from < indices.Length; from += _some.Length)
+            {
+                int count = Math.Min(_some.Length, indices.Length - from);
+                for (int i = 0; i < count; i++)
+                {
+                    ref Sdl.Vertex corner = ref vertices[indices[from + i]];
+                    corners[i] = new Sdl.Vertex { X = corner.X, Y = corner.Y, Red = 1, Green = 1, Blue = 1, Alpha = 1, U = corner.X / plate.Width, V = corner.Y / plate.Height };
+                }
+
+                Sdl.Check(Sdl.SDL_RenderGeometry(Renderer, plate.Texture, corners, count, order, count) != 0, "a drawing");
+                DrawCalls++;
+                Triangles += count / 3;
+            }
+        }
     }
 
     private void Square(Plate plate, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1)
