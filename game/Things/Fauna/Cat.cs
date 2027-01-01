@@ -3,14 +3,17 @@ using System;
 namespace Village;
 
 /// <summary>
-/// What the pictures of the cat do not show (fauna-cat.js): which way it looks
-/// and how fast its legs go, that it sleeps, that it purrs, and what is left
-/// of the fish.
+/// What the pictures of the cat do not say (fauna-cat.js): which way it looks
+/// and how fast its legs go, when it sits, that it purrs, and what is left of
+/// the fish.
 /// </summary>
 internal sealed class Cat : AnimalScript
 {
-    /// <summary>How far it goes on one picture of its walk, in tiles: its paws do not slide, whether it strolls or runs.</summary>
-    private const double Step = 5.0 / 16;
+    /// <summary>
+    /// How far it goes on one picture of its walk, in tiles, whether it strolls or runs: at a stroll each lasts a tenth
+    /// of a second, as LimeZu shows them. And how many there are.
+    /// </summary>
+    private const double Step = 5.0 / 32, Steps = 6;
     /// <summary>It walks everywhere. Further than that at once it was not looked at meanwhile, or found no way: it comes into sight.</summary>
     private const double Jump = 1.5, Comes = 400;
     /// <summary>How long it stands before it sits down: whoever it follows may walk on.</summary>
@@ -74,54 +77,49 @@ internal sealed class Cat : AnimalScript
         {
             it.Way = state.Way;
             it.Moved = now;
-            state.Frame = Math.Floor(it.Trod / Step) % 4;
+            state.Frame = Math.Floor(it.Trod / Step) % Steps;
         }
         else
         {
             state.Way = it.Way;
         }
 
-        // It goes on looking where it went: at who called it
-        if (doing == "called" && now - it.Moved < Sits)
+        // It goes on looking where it went: at who called it. It sits, and eats, seen from the side alone: before or behind, it stands
+        string side = it.Way == "left" ? "left" : "right";
+        if (doing == "rest" || (doing == "called" && it.Way == side && now - it.Moved >= Sits))
         {
-            state.Pose = "cat.walk." + it.Way;
-            state.Frame = 1;
+            state.Pose = "cat.sit." + side;
+        }
+        else if (doing == "called" && it.Way == side)
+        {
+            state.Pose = "cat.walk." + side;
+            state.Frame = 0;
         }
         else if (doing == "called")
         {
-            state.Pose = "cat.sit." + it.Way;
+            state.Pose = "cat.idle." + it.Way;
         }
 
         if (doing == "fed")
         {
-            state.Pose = it.Way == "left" ? "cat.eat.left" : "cat.eat.right";
+            state.Pose = "cat.eat." + side;
         }
 
         double back = doing != "fed" ? 0 : it.Way == "left" ? Back : -Back, most = Math.Max(0, now - before) / StepsBack * Back;
         it.Back += Math.Max(-most, Math.Min(most, back - it.Back));
         state.X += it.Back;
-        // Its tail wags while it is up, and only then
-        if (doing == "sleep")
-        {
-            state.Frame = 0;
-        }
     }
 
-    /// <summary>The shadow of its feet, which the picture of it lying has already.</summary>
+    /// <summary>The shadow under it. Its foot is three pixels over the last row of its pictures (animals.py, cat).</summary>
     public override void Under(AnimalPen pen, AnimalSeen state, Animal one, double now)
     {
-        if (state.Pose == "cat.lie")
+        if (Js.Holds(state.Pose, "up") || Js.Holds(state.Pose, "down"))
         {
-            return;
-        }
-
-        if (Js.Holds(state.Pose, "left") || Js.Holds(state.Pose, "right"))
-        {
-            pen.Dot(-9.0, -1.0, 18, 2, Dark, 0.25);
+            pen.Dot(-6.0, -3.0, 10, 2, Dark, 0.25);
         }
         else
         {
-            pen.Dot(-5.0, -1.0, 10, 2, Dark, 0.25);
+            pen.Dot(-9.0, -4.0, 18, 2, Dark, 0.25);
         }
     }
 
@@ -153,43 +151,45 @@ internal sealed class Cat : AnimalScript
         }
     }
 
-    /// <summary>The bones, where its mouth is. Lying, before its belly: before its chin they would be under who fed it.</summary>
+    /// <summary>The bones, before its paws on the side of its mouth: further they would be under who fed it.</summary>
     private static void Bones(AnimalPen pen, AnimalSeen state)
     {
-        double left = state.Pose == "cat.eat.right" ? 9 : state.Pose == "cat.eat.left" ? -19.0 : -9.0;
-        pen.Dot(left, 3, 9, 1, Dark, 0.3);
+        double left = state.Pose == "cat.eat.right" ? 1 : state.Pose == "cat.eat.left" ? -10.0 : -5.0;
+        pen.Dot(left, 1, 9, 1, Dark, 0.3);
         for (int i = 0; i < s_bones.Count; i++)
         {
             Dab bone = s_bones[i];
-            pen.Dot(left + bone.X, bone.Y, bone.W, bone.H, bone.Colour);
+            pen.Dot(left + bone.X, bone.Y - 2, bone.W, bone.H, bone.Colour);
         }
     }
 
     /// <summary>Its purr, by its head: what it says is over it already, and hides what is there.</summary>
-    private static void Purr(AnimalPen pen, double since)
+    private static void Purr(AnimalPen pen, double since, AnimalSeen state)
     {
         if (since > 2700)
         {
             return;
         }
 
-        double t = since % 900;
+        double t = since % 900, high = state.Pose == "cat.sleep" ? 13 : 19;
+        bool left = Js.Holds(state.Pose, "left");
         if (t < 750)
         {
-            Wave(pen, 12, -11.0, 3, 0.9);
+            Wave(pen, left, 12, -high, 3, 0.9);
         }
 
         if (t > 250 && t < 750)
         {
-            Wave(pen, 15, -12.0, 5, 0.6);
+            Wave(pen, left, 15, -high - 1, 5, 0.6);
         }
     }
 
-    private static void Wave(AnimalPen pen, double x, double y, double tall, double alpha)
+    private static void Wave(AnimalPen pen, bool left, double x, double y, double tall, double alpha)
     {
-        pen.Dot(x, y, 1, 1, Dark, alpha);
-        pen.Dot(x + 1, y + 1, 1, tall, Dark, alpha);
-        pen.Dot(x, y + tall + 1, 1, 1, Dark, alpha);
+        double near = left ? -x - 1 : x, far = left ? -x - 2 : x + 1;
+        pen.Dot(near, y, 1, 1, Dark, alpha);
+        pen.Dot(far, y + 1, 1, tall, Dark, alpha);
+        pen.Dot(near, y + tall + 1, 1, 1, Dark, alpha);
     }
 
     public override void Tend(AnimalPen pen, AnimalSeen state, Animal one, Tended deed, double since)
@@ -200,7 +200,7 @@ internal sealed class Cat : AnimalScript
         }
         else
         {
-            Purr(pen, since);
+            Purr(pen, since, state);
         }
     }
 }
