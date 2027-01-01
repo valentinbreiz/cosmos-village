@@ -19,7 +19,7 @@
 /// The queue of citro3d has 32 places: two for each copy of a frame.
 #define MOST_COPIES 12
 /// Kept for the few drawings that load corners of their own between those of another.
-#define APART 512
+#define APART 2048
 #define STEPS_PER_SECOND 268111856.0
 
 #define ACCESS_TARGET 2

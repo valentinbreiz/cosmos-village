@@ -337,7 +337,18 @@ internal sealed unsafe class Plate
             }
 
             bool isBeside = batch.Blend == Blend.LightenPart && Blends.CanLighten;
-            Plate? beside = isBeside ? Aside(ref batch) : null;
+            if (isBeside)
+            {
+                if (wasClipped)
+                {
+                    Sdl.SDL_SetRenderClipRect(renderer, null);
+                    wasClipped = false;
+                }
+
+                LightenPart(ref batch);
+                continue;
+            }
+
             if (batch.IsClipped)
             {
                 Sdl.Rect clip = batch.Clip;
@@ -349,19 +360,8 @@ internal sealed unsafe class Plate
             }
 
             wasClipped = batch.IsClipped;
-            batch.Source.Set(isBeside ? Blend.LighterBy : batch.Blend, batch.Scale == Smooth);
+            batch.Source.Set(batch.Blend, batch.Scale == Smooth);
             Draw(ref batch);
-            if (beside != null)
-            {
-                if (wasClipped)
-                {
-                    Sdl.SDL_SetRenderClipRect(renderer, null);
-                    wasClipped = false;
-                }
-
-                _artist.Aim(this);
-                _artist.Lay(beside, Blend.LightenPart, batch.Left, batch.Top, batch.Right, batch.Bottom);
-            }
         }
 
         if (wasClipped)
@@ -377,9 +377,10 @@ internal sealed unsafe class Plate
     /// <summary>
     /// Lighten in part: max(target, source over target), which no blend does.
     /// Beside a copy of the target: the source less what the target has of it, and
-    /// never under nothing, is what is to be added to the target.
+    /// never under nothing, is what is to be added to the target. Only where the
+    /// call draws: around it and between its pieces, what is beside is the copy still.
     /// </summary>
-    private Plate Aside(ref Batch batch)
+    private void LightenPart(ref Batch batch)
     {
         batch.Left = Math.Max(0, batch.Left);
         batch.Top = Math.Max(0, batch.Top);
@@ -388,7 +389,37 @@ internal sealed unsafe class Plate
         Plate beside = _artist.Beside(Width, Height);
         _artist.Aim(beside);
         _artist.Lay(this, Blend.Copy, batch.Left, batch.Top, batch.Right, batch.Bottom);
-        return beside;
+        batch.Source.Set(Blend.LighterBy, batch.Scale == Smooth);
+        Clip(ref batch);
+        Draw(ref batch);
+        Unclip(ref batch);
+        _artist.Aim(this);
+        beside.Set(Blend.LightenPart, false);
+        Clip(ref batch);
+        for (int at = batch.First; at >= 0; at = _runs[at].Next)
+        {
+            _artist.LayWhere(beside, Vertices, Indices.AsSpan(_runs[at].From, _runs[at].Count));
+        }
+
+        Unclip(ref batch);
+    }
+
+    /// <summary>For the plate aimed at: SDL keeps a clip for each.</summary>
+    private void Clip(ref Batch batch)
+    {
+        if (batch.IsClipped)
+        {
+            Sdl.Rect clip = batch.Clip;
+            Sdl.SDL_SetRenderClipRect(_artist.Renderer, &clip);
+        }
+    }
+
+    private void Unclip(ref Batch batch)
+    {
+        if (batch.IsClipped)
+        {
+            Sdl.SDL_SetRenderClipRect(_artist.Renderer, null);
+        }
     }
 
     private void Draw(ref Batch batch)
