@@ -3,6 +3,29 @@
 One game in C#, for the browser, the Switch, the PS Vita and the 3DS. The page is online at
 <https://chat.gocosmos.org/village/>. The consoles run it in emulators: nothing here ran on a real one yet.
 
+**Nintendo Switch**: the square in the evening, and the abandoned castle
+
+<p>
+<img src="screenshots/switch-evening.png" width="49%" alt="Switch: the square in the evening, in front of the cinema">
+<img src="screenshots/switch-castle.png" width="49%" alt="Switch: the hall of the abandoned castle, lit by candles">
+</p>
+
+**PS Vita**: the square by day, and the forest in the rain
+
+<p>
+<img src="screenshots/vita-day.png" width="49%" alt="PS Vita: the square by day, around the fountain">
+<img src="screenshots/vita-forest.png" width="49%" alt="PS Vita: the forest in autumn, in the rain">
+</p>
+
+**Nintendo 3DS**, both screens: in front of the cinema, and inside
+
+<p>
+<img src="screenshots/3ds-evening.png" width="49%" alt="3DS: the cinema in the evening, and the buttons on the lower screen">
+<img src="screenshots/3ds-cinema.png" width="49%" alt="3DS: inside the cinema, and the buttons on the lower screen">
+</p>
+
+Version 1.0.0, in Eden, Vita3K and Azahar. The artwork is by [LimeZu](https://limezu.itch.io/).
+
 | Directory | What it holds |
 | --- | --- |
 | `game/` | The game, the same files for every version: engine, maps, collisions, sky, weather, people, animals, things, houses, the account and the other players, in `Play` the rules of all one does, and in `Ui` the panels the game draws itself |
