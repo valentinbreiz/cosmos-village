@@ -3,6 +3,7 @@
 !/.gitignore
 !/README.md
 !/NuGet.Config
+!/.github/
 !/scripts/
 !/game/
 !/consoles/

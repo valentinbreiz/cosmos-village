@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # publish.sh [Village|Check]: builds the game for the Switch into out/switch/Village.nro, in the sandbox of scripts/box.sh.
 # Check goes into out/switch-check/Check.nro. ../tests/reel.sh has to have run: the reel and its numbers go in the .nro.
+# VERSION=1.2.3: what the menu of the console says of it.
 # LAB=DIR: with roots.pem and site.txt of that directory, for a village on one's own machine (../tests/lab.sh).
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,4 +35,4 @@ fi
 rm -rf -- "${out:?}"
 NET=1 BOX_PATH="$spike/dotnet" "$spike/scripts/box.sh" \
     env DOTNET_ROOT="$spike/dotnet" DOTNET_CLI_HOME="$spike/dotnet/.cli-home" \
-    dotnet publish "$here/$name" -c Release -o "$out"
+    dotnet publish "$here/$name" -c Release -o "$out" ${VERSION:+"-p:LibnxVersion=$VERSION"}
