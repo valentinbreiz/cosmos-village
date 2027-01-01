@@ -21,14 +21,14 @@ exec bwrap \
     --tmpfs /home \
     --tmpfs "/run/user/$(id -u)" \
     --ro-bind "$real_home/.dotnet" "$real_home/.dotnet" \
-    --ro-bind "$real_home/miniforge3" "$real_home/miniforge3" \
+    --ro-bind-try "$real_home/miniforge3" "$real_home/miniforge3" \
     --bind "$spike" "$spike" \
     ${HOSTS:+--ro-bind "$HOSTS" /etc/hosts} \
     --unshare-pid --unshare-ipc --die-with-parent "${net[@]}" \
     --clearenv \
     --setenv HOME "$spike/home" \
     --setenv LANG C.UTF-8 \
-    --setenv PATH "${BOX_PATH:-$real_home/.dotnet}:$spike/tools/bin:/usr/bin:/bin" \
+    --setenv PATH "${BOX_PATH:-$real_home/.dotnet}:$spike/tools/bin:/usr/bin:/bin:/usr/local/bin" \
     --setenv DOTNET_CLI_TELEMETRY_OPTOUT 1 \
     --setenv DOTNET_NOLOGO 1 \
     --chdir "${BOX_CWD:-$spike/empty}" \

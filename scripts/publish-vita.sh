@@ -10,6 +10,7 @@
 #   OUT       where it goes, when it is not out/NAME
 #   GC_SEGMENT_MIB  4 (as the port has it), 8, 16, 32 or 64: what the garbage collector takes at once
 #   GC_GEN0_MIB     how much is allocated before it looks, when it is not to choose
+#   VERSION   1.2.3, of which the console takes 01.02
 # The port ships Windows tools only. Its compiler runs under Wine here, and the
 # Linux VitaSDK links. The options are those of eng/full-ilc.ps1, eng/link.ps1
 # and eng/pack.ps1.
@@ -22,6 +23,7 @@ source="${SOURCE:-$spike/consoles/runtime/$name}"
 port="$spike/kit/vita-port"
 full="$port/artifacts/sdk/full"
 vitasdk="$spike/kit/vitasdk/vitasdk"
+IFS=.- read -r major minor _ <<< "${VERSION:-1.0}"
 read -ra imports <<< "${IMPORTS:-}"
 read -ra link <<< "${LINK:-}"
 read -ra files <<< "${FILES:-}"
@@ -77,7 +79,7 @@ fi
 rm -- "$out/$name.dis"
 vita vita-elf-create "$out/$name.elf" "$out/$name.velf"
 vita vita-make-fself -s "$out/$name.velf" "$out/eboot.bin"
-vita vita-mksfoex -s "TITLE_ID=$title" -s APP_VER=01.00 -d PARENTAL_LEVEL=1 "$name" "$out/param.sfo"
+vita vita-mksfoex -s "TITLE_ID=$title" -s "APP_VER=$(printf %02d.%02d "$((10#$major))" "$((10#$minor))")" -d PARENTAL_LEVEL=1 "$name" "$out/param.sfo"
 vita vita-pack-vpk -a "$port/assets/icon0.png=sce_sys/icon0.png" \
     -a "$port/assets/livearea/contents/bg.png=sce_sys/livearea/contents/bg.png" \
     -a "$port/assets/livearea/contents/startup.png=sce_sys/livearea/contents/startup.png" \

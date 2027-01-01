@@ -5,6 +5,7 @@ a canvas would, `Program/` is the program (window, gamepad, fingers, sky, meter)
 has. In each: `Village/` is the game, `Check/` plays the reel without a picture, `Drawings/` the drawings of `ArtistCheck/`.
 `Wire/` is the network, in C. `Desk/` is the game on this PC, for the tests. `runtime/` checks .NET itself.
 
+    ../scripts/setup.sh switch vita 3ds             # once, in a new clone: the toolchains, SDL for each, the pictures and the maps
     tests/reel.sh ../web/out.js                     # 2427 steps, the same line by line as the site
     make-literals.py                                # after a change of an [ObjectLiteral] class: writes Platform/Literals.g.cs
     switch/publish.sh                               # ../out/switch/Village.nro
@@ -28,7 +29,7 @@ In Azahar the steps are the keys of its own map: `s` is B (sprint), `z` X (bag, 
 
 START is MAP X Y HOUR WEATHER ZOOM (0 fair, 1 rain, 2 storm). With it the game keeps its log, a METER line every 300 frames.
 
-The .nro, the .vpk and the .3dsx hold the pictures of LimeZu: not to be published.
+The .nro, the .vpk and the .3dsx hold the pictures of LimeZu: they go out in a release, with the credit (`../scripts/release.sh`). Not one made with `LAB`.
 
 ## The network
 

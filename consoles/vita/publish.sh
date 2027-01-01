@@ -2,6 +2,7 @@
 # publish.sh [Village|Check|Drawings]: builds the game for the Vita into out/vita/Village.vpk.
 # The two others go into out/vita-check and out/vita-drawings. For Check, ../tests/reel.sh has to have run: the reel and its
 # numbers go in the .vpk. For Drawings, ../ArtistCheck/check.sh record.
+# VERSION=1.2.3: the console has 01.02 of it.
 # LAB=DIR: with roots.pem and site.txt of that directory, for a village on one's own machine (../tests/lab.sh).
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

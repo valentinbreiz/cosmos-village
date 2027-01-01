@@ -1,0 +1,114 @@
+name: Build
+
+# The game for the three consoles, and the web page: a change of game/ for the one can break the others. release.yml calls this
+# for a tag, and hands on the games.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: 'The version the games say they are, as v1.2.3'
+        required: true
+        type: string
+
+# What is built with comes from several places: nothing here may write to the repository
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Where scripts/box.sh looks for it. The version is the one the ports were made for
+  DOTNET_INSTALL_DIR: /home/runner/.dotnet
+  DOTNET_VERSION: '11.0.101'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  console:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { console: switch, name: Switch, game: Village.nro, needs: '' }
+          # The port's compiler is a Windows program
+          - { console: vita, name: PS Vita, game: Village.vpk, needs: wine }
+          - { console: 3ds, name: 3DS, game: Village.3dsx, needs: '' }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # Ubuntu keeps bubblewrap from making its sandbox otherwise
+      - name: Install the sandbox
+        run: |
+          sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update -qq
+          sudo apt-get install -qq --no-install-recommends bubblewrap ${{ matrix.needs }}
+
+      - name: Cache the toolchain
+        uses: actions/cache@v6
+        with:
+          path: |
+            kit
+            dotnet
+          key: ${{ matrix.console }}-${{ runner.os }}-${{ env.DOTNET_VERSION }}-${{ hashFiles('scripts/setup.sh', 'scripts/build-sdl3-*.sh', 'tools/sdl3-vita.patch', 'tools/switch.cmake') }}
+
+      - name: Set up the toolchain and the pictures
+        run: scripts/setup.sh ${{ matrix.console }}
+
+      - name: Build the game
+        env:
+          TAG: ${{ inputs.version }}
+        run: VERSION="${TAG#v}" consoles/${{ matrix.console }}/publish.sh
+
+      - name: Upload the game
+        uses: actions/upload-artifact@v7
+        with:
+          name: village-${{ matrix.console }}
+          path: out/${{ matrix.console }}/${{ matrix.game }}
+          if-no-files-found: error
+          retention-days: 14
+
+  # Only whether Transpose takes the code: the page goes online from the site's repository (web/README.md), not in a release
+  web:
+    name: Web
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Install the sandbox
+        run: |
+          sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update -qq
+          sudo apt-get install -qq --no-install-recommends bubblewrap
+
+      - name: Build the page
+        run: |
+          scripts/setup.sh web
+          web/build.sh web/src web/out.js
