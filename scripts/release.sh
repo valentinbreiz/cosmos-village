@@ -30,7 +30,7 @@ The village of [chat.gocosmos.org](https://chat.gocosmos.org/village/) on three 
 | PS Vita | \`CosmosVillage-$version.vpk\` | Installed with VitaShell |
 | Nintendo 3DS | \`CosmosVillage-$version.3dsx\` | In \`/3ds/\` on the SD card, started from the Homebrew Launcher |
 
-A console that runs homebrew is needed. These games were played in emulators (Eden, Vita3K, Azahar), **not yet on a real console**. On a 3DS, the voices want \`/3ds/dspfirm.cdc\`, which DSP1 or the menu of Luma3DS writes. Once signed in, the account stays on the card until you sign out: do not lend the card before.
+A console that runs homebrew is needed. These games were played in emulators (Eden, Vita3K, Azahar). The 3DS one also ran on a New 3DS XL, **the two others not yet on a real console**. On a 3DS, the voices want \`/3ds/dspfirm.cdc\`, which DSP1 or the menu of Luma3DS writes. Once signed in, the account stays on the card until you sign out: do not lend the card before.
 
 ### Credits
 

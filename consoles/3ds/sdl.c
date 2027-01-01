@@ -18,6 +18,9 @@
 #define MOST_DEAD 256
 /// The queue of citro3d has 32 places: two for each copy of a frame.
 #define MOST_COPIES 12
+/// The widest and the highest the GPU draws on. It reads 1024, but counts the places it draws at from 0 to 1023: what ends at 1024
+/// ends at 0 for it, and is not drawn. An emulator may draw it all the same.
+#define MOST_TARGET 512
 /// Kept for the few drawings that load corners of their own between those of another.
 #define APART 512
 #define STEPS_PER_SECOND 268111856.0
@@ -266,6 +269,13 @@ Texture *SDL_CreateTexture(void *renderer, u32 format, int access, int width, in
     }
 
     made->isTarget = access == ACCESS_TARGET;
+    if (made->isTarget && (width > MOST_TARGET || height > MOST_TARGET))
+    {
+        free(made);
+        fail("a target too large to be drawn on up to its edge");
+        return NULL;
+    }
+
     void *data = made->isTarget ? take_vram(size, NULL) : take(size);
     if (!data)
     {

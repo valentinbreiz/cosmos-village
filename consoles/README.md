@@ -113,7 +113,7 @@ A voice that comes costs it one long frame: 50 ms, and up to 300 when memory is 
 - The music and the films. And claiming, feeding an animal, one's skills: the rules are compiled here (`../game/Play`), and want
   their panel drawn by the game, as the bag is (`../README.md`). Seen when others do it.
 - Looking for a piece by its name: with a stick, by its kind alone.
-- Nothing ran on a real console, its Wi-Fi neither. The fingers are written, not tried.
+- No real Switch or Vita ran it. A New 3DS XL did (v1.0.0), of which there are photographs and no measures. The fingers are written, not tried.
 - 7 to 125 KB are allocated a frame by the common code.
 
 ## The 3DS
@@ -123,6 +123,11 @@ program 64 MB, and its GPU draws on 6 MB of its own. So `Textures.KeepsLittle`: 
 (`Artist/Stock.cs`), large surfaces stay as what they were painted with (`Recipe.cs`), and only the parts in use are pixels
 (`Store.cs`). A target that finds no room among the 6 MB sends the oldest one out to the common memory.
 
+**The GPU counts the places it draws at from 0 to 1023.** What ends at 1024 ends at 0 for it, and is not drawn at all. The page of the grounds
+was 1024 wide: on a real 3DS, v1.0.0 left the last tile of some parts of a floor unpainted, and showed what the memory held before, in strips
+124 pixels high that changed with the zoom. `3ds/sdl.c` refuses a target over 512 now, and the grounds have two pages of 512. Azahar draws such a
+strip right, but for its own renderer since 2128.0-alpha: `RENDERER=0 FAST=1 ../scripts/run-azahar.sh` showed it, in every interior.
+
 Checked in Azahar on 2026-12-31, as an old 3DS with 64 MB:
 
 - The reel: 2427 steps, 0 that differ. The drawings: 128 (two were added since), 0 wrong, with Azahar's Vulkan. Its OpenGL gets three wrong (lighten): where
@@ -131,7 +136,7 @@ Checked in Azahar on 2026-12-31, as an old 3DS with 64 MB:
 - What still shows: a collection of all the memory, 0.17 s, about once in that time (`CollectsAtDoors` does one where a place opens
   anyway); 45 to 90 ms when a building or its lit windows come for the first time; 0.2 to 0.35 s at a door.
 - Azahar counts the cycles of the processor and leaves out the misses of its cache and the time of the GPU: 7 to 14 ms a frame for the
-  game are the least a real one takes. **An old 3DS may well be under 60.** No New 3DS was tried either (`NEW=1`).
+  game are the least a real one takes. **An old 3DS may well be under 60.** No New 3DS was measured either (`NEW=1`).
 - GCgen0size: 4 MB. 8 gave fewer collections and no fewer long ones. `GCLatencyMode.LowLatency` makes them 80 in 300 frames for 5.
 - The hour of the real sky is wrong: a 3DS keeps the local time without a zone. `Sky.SetClock` wants the server's.
 - The atlas is folded when the program is built (`ArtistCheck fold`): to unpack that PNG took the 3DS four seconds.
