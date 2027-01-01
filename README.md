@@ -1,7 +1,7 @@
 # The Cosmos village
 
 One game in C#, for the browser, the Switch, the PS Vita and the 3DS. The page is online at
-<https://chat.gocosmos.org/village/>. The consoles run it in emulators: nothing here ran on a real one yet.
+<https://chat.gocosmos.org/village/>. The consoles run it in emulators, and the 3DS game ran on a New 3DS XL: no real Switch or Vita yet.
 
 **Nintendo Switch**: an evening on the square with others, and the bag
 

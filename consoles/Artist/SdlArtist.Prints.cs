@@ -63,7 +63,7 @@ public sealed unsafe partial class SdlArtist
     /// <summary>The page a part of that picture is on, and where: made now if it was not there.</summary>
     internal Print Need(Store store, int part, out int x, out int y)
     {
-        Patches patches = store is Stock ? _artwork ??= new Patches(this, 1024, 1024, Textures.ArtworkPages, false) : _grounds ??= new Patches(this, 1024, 512, Textures.GroundPages, true);
+        Patches patches = store is Stock ? _artwork ??= new Patches(this, 1024, 1024, Textures.ArtworkPages, false) : _grounds ??= new Patches(this, 512, 512, Textures.GroundPages, true);
         return patches.Need(store, part, out x, out y);
     }
 

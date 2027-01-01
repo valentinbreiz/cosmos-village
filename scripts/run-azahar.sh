@@ -7,7 +7,8 @@
 # plays once the program says READY. The console is an old 3DS, with 64 MiB for a
 # program; NEW=1 makes it a New 3DS. FAST=1 lets it run faster than a console. It draws with Vulkan (RENDERER=2): its OpenGL
 # (1) imitates GPU_BLEND_MAX where the driver has no blend_minmax_factor, and then keeps the source instead of the largest:
-# a square of light around the player at night. RENDERER=0 is its own, by the processor: no smoothing as on the chip.
+# a square of light around the player at night. RENDERER=0 is its own, by the processor: no smoothing as on the chip,
+# but since 2128.0-alpha the only one that leaves out what the chip does, where a drawing ends at 1024 (consoles/README.md, "The 3DS").
 # LAB=DIR: with the village of consoles/tests/lab.sh within reach, which is running. KEPT=FILE: the account kept there, before and after.
 # SOUND=1: what it plays is written in sound.raw of the run, as the emulator gives it (tools/heard.py says what is in it). Without, nobody
 # hears it: it never reaches the speakers of this PC.

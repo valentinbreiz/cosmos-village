@@ -16,8 +16,8 @@ public static class Textures
     /// surfaces as what they were painted with (Recipe), and only the parts in use as pixels (Patches).
     /// </summary>
     public static bool KeepsLittle;
-    /// <summary>Then: how many pages of 1024 by 1024 the artwork in use may take, and of 1024 by 512 the grounds.</summary>
-    public static int ArtworkPages = 2, GroundPages = 1;
+    /// <summary>Then: how many pages of 1024 by 1024 the artwork in use may take, and of 512 by 512 the grounds, which are drawn on.</summary>
+    public static int ArtworkPages = 2, GroundPages = 2;
 
     internal static int Side(int size) => OnlyPowersOfTwo ? Math.Max(8, (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)size)) : size;
 }
