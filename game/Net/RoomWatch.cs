@@ -1,6 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using Transpose;
 
 namespace Village;
 
@@ -34,7 +33,7 @@ public sealed class RoomWatch
     private readonly string _roomId, _room;
     private readonly RoomWatchOptions _on;
     /// <summary>User id -> the name they go by in this room.</summary>
-    private readonly Table<string, string> _names;
+    private readonly Table<string, string> _names = new Table<string, string>();
     /// <summary>Ids of the lines shown, oldest first.</summary>
     private readonly Rows<string> _shown = new Rows<string>();
     /// <summary>Where the next read starts.</summary>
@@ -43,15 +42,17 @@ public sealed class RoomWatch
     private bool _stopped, _reading, _poked;
     private string _state = "loading";
 
-    [Template("new Map({pairs})")] private static extern Table<string, string> Named(Rows<Rows<string>>? pairs);
-
     public RoomWatch(Session session, string roomId, RoomWatchOptions? options = null)
     {
         _session = session;
         _roomId = roomId;
         _room = "v3/rooms/" + NetPage.Encoded(roomId);
         _on = options ?? new RoomWatchOptions();
-        _names = Named(_on.Known);
+        for (int i = 0; _on.Known != null && i < _on.Known.Count; i++)
+        {
+            _names.Set(_on.Known[i][0], _on.Known[i][1]);
+        }
+
         NetPage.Loose(Start());
     }
 
@@ -78,16 +79,11 @@ public sealed class RoomWatch
         Rows<object?> list = ListOf(events);
         for (int i = 0; i < list.Count; i++)
         {
-            if (!NetPage.IsRecord(list[i]))
+            object? whose = Rooms.Of(list[i], "state_key"), said = Rooms.Of(list[i], "content");
+            if (NetPage.Same(Rooms.Of(list[i], "type"), "m.room.member") && Js.IsString(whose) && NetPage.IsRecord(said))
             {
-                continue;
-            }
-
-            RoomEvent one = Js.As<RoomEvent>(list[i]);
-            if (NetPage.Same(one.Type, "m.room.member") && Js.IsString(one.StateKey) && NetPage.IsRecord(one.Content))
-            {
-                string who = Js.As<string>(one.StateKey);
-                _names.Set(who, Account.ShownName(one.Content?.DisplayName, who));
+                string who = Js.As<string>(whose);
+                _names.Set(who, Account.ShownName(Rooms.Of(said, "displayname"), who));
             }
         }
     }

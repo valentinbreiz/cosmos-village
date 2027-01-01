@@ -99,7 +99,7 @@ public sealed class Skin
         }
     }
 
-    /// <summary>Those words on lines no wider than that. With `most`, on no more than so many, each cut short with dots where it must be.</summary>
+    /// <summary>Those words on lines no wider than that, one that is too long by itself cut where the line ends. With `most`, on no more than so many, each cut short with dots where it must be.</summary>
     public static Rows<string> Wrap(Canvas pen, string text, double room, int most = 0)
     {
         Rows<string> lines = new Rows<string>(), words = Js.Split(text, " ");
@@ -115,6 +115,11 @@ public sealed class Skin
             else
             {
                 line = longer;
+            }
+
+            if (line == words[i] && pen.MeasureText(line).Width > room)
+            {
+                line = Break(pen, line, room, lines);
             }
         }
 
@@ -136,6 +141,25 @@ public sealed class Skin
         }
 
         return kept;
+    }
+
+    /// <summary>Puts on lines what fills some, and gives what is left for the next one.</summary>
+    private static string Break(Canvas pen, string word, double room, Rows<string> lines)
+    {
+        Rows<string> letters = Js.Letters(word);
+        string line = "";
+        for (int i = 0; i < letters.Count; i++)
+        {
+            if (line != "" && pen.MeasureText(line + letters[i]).Width > room)
+            {
+                lines.Add(line);
+                line = "";
+            }
+
+            line += letters[i];
+        }
+
+        return line;
     }
 
     private static string Shorten(Canvas pen, string line, double room)

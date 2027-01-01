@@ -36,8 +36,10 @@ def main():
                 now = None
                 if literal and not hidden:
                     now = shapes.setdefault(name, {"base": found.group(4), "fields": []})
-                literal = False
+                literal, end = False, found.group(1) + "}"
                 continue
+            if now is not None and line == end:
+                now = None      # what follows is of the class around it
             field = FIELD.match(line)
             if field and now is not None:
                 now["fields"].append((field.group(1), field.group(2), field.group(3)))

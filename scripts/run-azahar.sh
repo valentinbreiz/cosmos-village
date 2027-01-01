@@ -9,6 +9,8 @@
 # (1) imitates GPU_BLEND_MAX where the driver has no blend_minmax_factor, and then keeps the source instead of the largest:
 # a square of light around the player at night. RENDERER=0 is its own, by the processor: no smoothing as on the chip.
 # LAB=DIR: with the village of consoles/tests/lab.sh within reach, which is running. KEPT=FILE: the account kept there, before and after.
+# SOUND=1: what it plays is written in sound.raw of the run, as the emulator gives it (tools/heard.py says what is in it). Without, nobody
+# hears it: it never reaches the speakers of this PC.
 set -euo pipefail
 
 spike="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,6 +28,13 @@ if [[ "${NEW:-0}" == 1 ]]; then
 fi
 printf '[System]\nis_new_3ds=%s\nis_new_3ds\\default=false\n' "$new" > "$run/config/azahar-emu/qt-config.ini"
 printf '[Renderer]\ngraphics_api=%s\ngraphics_api\\default=false\n' "${RENDERER:-2}" >> "$run/config/azahar-emu/qt-config.ini"
+if [[ -n "${SOUND:-}" ]]; then
+    # Azahar imitates the DSP and does not look at its program, which the game asks for all the same
+    touch "$run/sound"
+    mkdir -p "$card/3ds"
+    head -c 49152 /dev/zero > "$card/3ds/dspfirm.cdc"
+    printf '[Audio]\noutput_type=4\noutput_type\\default=false\n' >> "$run/config/azahar-emu/qt-config.ini"
+fi
 if [[ -n "${FAST:-}" ]]; then
     printf 'frame_limit=0\nframe_limit\\default=false\n' >> "$run/config/azahar-emu/qt-config.ini"
 fi
@@ -52,6 +61,9 @@ export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
 "$spike/tools/xvfb/usr/bin/Xvfb" :8 -screen 0 1280x720x24 -nolisten tcp >"$run/xvfb.log" 2>&1 &
 sleep 2
 export DISPLAY=:8 QT_QPA_PLATFORM=xcb SDL_AUDIODRIVER=dummy
+if [[ -e "$run/sound" ]]; then
+    export SDL_AUDIODRIVER=disk SDL_AUDIO_DRIVER=disk SDL_DISKAUDIOFILE="$run/sound.raw" SDL_AUDIO_DISK_OUTPUT_FILE="$run/sound.raw"
+fi
 export XDG_CONFIG_HOME="$run/config" XDG_DATA_HOME="$run/data" XDG_CACHE_HOME="$run/cache"
 dbus-run-session --config-file="$spike/tools/dbus-session.conf" -- "$spike/emulators/azahar/AppDir/AppRun" "$program" >"$run/out.log" 2>"$run/err.log" &
 emulator=$!

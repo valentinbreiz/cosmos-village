@@ -18,6 +18,21 @@ public sealed class SentImage
     /// <summary>A GIF chosen in Discord's own list: the bridge hands over the silent video Discord made of it, and says so.</summary>
     public readonly bool Film;
 
+    /// <summary>The most it takes among the lines, in pixels, and what is kept for one whose size its sender did not say. village.css has less for a phone.</summary>
+    private const double Wide = 200, High = 72, UnsaidWide = 96;
+
+    /// <summary>How large it is among the lines.</summary>
+    public Spot Small
+    {
+        get
+        {
+            bool sized = Js.Truthy(Width);
+            double w = sized ? Js.As<double>(Width) : UnsaidWide, h = sized ? Js.As<double>(Height) : High;
+            double scale = Math.Min(1, Math.Min(Wide / w, High / h));
+            return Spot.Of(Math.Max(1, Js.Round(w * scale)), Math.Max(1, Js.Round(h * scale)));
+        }
+    }
+
     public SentImage(string mxc, double? width, double? height, string name, string words, bool moves, bool film)
     {
         Mxc = mxc;
@@ -112,39 +127,35 @@ public sealed class RoomWatchOptions
     public double Every = 4000, Away = 12000;
 }
 
-/// <summary>An event of a room, as the homeserver gives it: nothing in it is sure.</summary>
+/// <summary>What the member just wrote, as the homeserver would give it back. What others wrote is read by Rooms.Of: nothing in it is sure.</summary>
 [ObjectLiteral]
 internal sealed class RoomEvent
 {
-    [Name("type")] public object? Type;
+    [Name("type")] public string Type = "";
     [Name("event_id")] public object? EventId;
-    [Name("sender")] public object? Sender;
-    [Name("origin_server_ts")] public object? At;
+    [Name("sender")] public string Sender = "";
+    [Name("origin_server_ts")] public double At;
     [Name("content")] public RoomContent? Content;
-    [Name("state_key")] public object? StateKey;
 }
 
-/// <summary>What a message says. "m.relates_to" is read by its name: C# has no word for it.</summary>
+/// <summary>A message to send.</summary>
 [ObjectLiteral]
 internal sealed class RoomContent
 {
-    [Name("msgtype")] public object? MsgType;
-    [Name("body")] public object? Body;
-    [Name("filename")] public object? FileName;
-    [Name("url")] public object? Url;
+    [Name("msgtype")] public string MsgType = "";
+    [Name("body")] public string Body = "";
+    [Name("filename")] public string? FileName;
+    [Name("url")] public string? Url;
     [Name("info")] public PictureInfo? Info;
-    [Name("rel_type")] public object? RelType;
-    [Name("displayname")] public object? DisplayName;
 }
 
 [ObjectLiteral]
 internal sealed class PictureInfo
 {
-    [Name("mimetype")] public object? MimeType;
-    [Name("size")] public object? Size;
-    [Name("w")] public object? W;
-    [Name("h")] public object? H;
-    [Name("is_animated")] public object? IsAnimated;
+    [Name("mimetype")] public string MimeType = "";
+    [Name("size")] public double Size;
+    [Name("w")] public double? W;
+    [Name("h")] public double? H;
 }
 
 /// <summary>What is asked of a room: messages alone.</summary>

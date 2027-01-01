@@ -6,6 +6,8 @@
 # The steps are those of tools/drive.py, which plays once the program says READY.
 # The emulator has no network beyond the sandbox's own loopback.
 # LAB=DIR: with the village of consoles/tests/lab.sh within reach, which is running. KEPT=FILE: the account kept there, before and after.
+# SOUND=1: what it plays is written in sound.raw of the run, as the emulator gives it (tools/heard.py says what is in it). Without, nobody
+# hears it: it never reaches the speakers of this PC.
 set -euo pipefail
 
 spike="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,12 +32,16 @@ backend=1
 [Debugging]
 log_filter\default=false
 log_filter="*:Info Service:Debug"
+[Audio]
+output_engine\default=false
+output_engine=2
 [Miscellaneous]
 flush_line\default=false
 flush_line=true
 INI
 
 account="$run/data/eden/sdmc/switch/village-account.json"
+if [[ -n "${SOUND:-}" ]]; then touch "$run/sound"; fi
 
 cat > "$run/inside.sh" <<'INSIDE'
 #!/usr/bin/env bash
@@ -50,6 +56,11 @@ fi
 "$spike/tools/xvfb/usr/bin/Xvfb" :7 -screen 0 1280x720x24 -nolisten tcp -extension GLX >"$run/xvfb.log" 2>&1 &
 sleep 2
 export DISPLAY=:7 SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy
+if [[ -e "$run/sound" ]]; then
+    # Eden has two streams, of which one may be silent
+    export SDL_AUDIODRIVER=disk SDL_DISKAUDIOFILE="$run/sound.pipe"
+    /usr/bin/python3 -I "$spike/tools/mixed.py" "$SDL_DISKAUDIOFILE" "$run/sound.raw" >/dev/null 2>"$run/mixed.log" &
+fi
 export XDG_CONFIG_HOME="$run/config" XDG_DATA_HOME="$run/data" XDG_CACHE_HOME="$run/cache"
 export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json
 export VK_ICD_FILENAMES="$VK_DRIVER_FILES"

@@ -77,6 +77,30 @@ internal static class NetPage
         return made.ToString();
     }
 
+    /// <summary>x.toString(36), with ten digits after the point at most: what a name for a message is made of.</summary>
+    public static string Base36(double x)
+    {
+        const string Digits = "0123456789abcdefghijklmnopqrstuvwxyz";
+        const int Most = 10;
+        long whole = (long)x;
+        double rest = x - whole;
+        StringBuilder made = new StringBuilder();
+        do
+        {
+            made.Insert(0, Digits[(int)(whole % 36)]);
+            whole /= 36;
+        }
+        while (whole > 0);
+
+        for (int i = 0; i < Most && rest > 0; i++)
+        {
+            made.Append(i == 0 ? "." : "").Append(Digits[(int)(rest * 36)]);
+            rest = (rest * 36) - Math.Floor(rest * 36);
+        }
+
+        return made.ToString();
+    }
+
     public static SiteStorage Storage() => s_storage;
 
     public static bool Same(object? a, object? b) => a is double or int ? b is double or int && Js.Number(a) == Js.Number(b) : a == null ? b == null : a.Equals(b);

@@ -10,8 +10,8 @@ namespace Village;
 /// account the chat is signed in to, or on a phone the one signed in to from
 /// here (login.html), reads the world, and gives the game its panels.
 ///
-/// What only the page has is made here too: the room of the map (Chat), the
-/// music of the club, the film of the cinema, the arcade, the small map. The
+/// What only the page has is made here too: the music of the club, the film of
+/// the cinema, the arcade, the small map. The
 /// rest of this class is in Host.World.cs, what the world is read from, and
 /// Host.Listen.cs, what is drawn when something happens in the game.
 ///
@@ -162,7 +162,6 @@ public sealed partial class Host
 
         _music = Music.MakeMusic(MusicPage());
         _film = MakeFilm();
-        _chat = new Chat(_game, _view, _session, _canvas, _finger, () => _film.Hush);
         _arcade = new Arcade(_canvas, words => _game.Say(words), () => { _view.Arcade = _arcade.State; });
         Find<Dom.HTMLElement>("village-title").textContent = Js.Field<string>(scene, "title");
         DrawMap();
@@ -189,6 +188,7 @@ public sealed partial class Host
 
     private GameViews MakeViews()
     {
+        _chat = new Chat(_view, _session, _canvas, _finger, () => _game.Builder?.IsOpen == true);
         return new GameViews
         {
             Pieces = new PieceBox(_canvas),
@@ -198,7 +198,9 @@ public sealed partial class Host
             Body = new BodyPanel(),
             Animals = new MeetingBox(_canvas),
             Place = new PlacePanel(_canvas),
+            Chat = _chat,
             Free = () => !_chat.HasLargePicture && !_arcade.Open,
+            Hush = () => _film.Hush,
         };
     }
 
@@ -230,9 +232,7 @@ public sealed partial class Host
             Account.ForgetSession();
         }
 
-        bool member = _game.Company.Become(who);
-        _chat.DrawChat();
-        if (member)
+        if (_game.Become(who))
         {
             Join();
         }
@@ -257,7 +257,6 @@ public sealed partial class Host
         _game.Join(Js.Sure(_session), Screen.LiveAddress());
         KnowCompany();
         _global.Live = _game.Company.Live;
-        _chat.DrawChat();
     }
 
     private void ListenPage(Engine engine)

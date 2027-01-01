@@ -5,23 +5,22 @@ using Dom = Transpose.Core.dom;
 namespace Village;
 
 /// <summary>The picture of a line, once it came: what shows it, and whether the GIF took the place of its small one, or null for one that does not move.</summary>
-internal sealed class CamePicture
+internal sealed class DrawnPicture
 {
     public readonly object Image;
     public readonly Task<bool>? Whole;
-    public CamePicture(object image, Task<bool>? whole) { Image = image; Whole = whole; }
+    public DrawnPicture(object image, Task<bool>? whole) { Image = image; Whole = whole; }
 }
 
 // The pictures of the room
 public sealed partial class Chat
 {
-    /// <summary>The most a picture takes in the log, in pixels, and what is kept for one whose size its sender did not say. village.css has less for a phone.</summary>
-    private const double PictureWide = 200, PictureHigh = 72, UnsaidWide = 96, UnsaidHigh = 72;
-
     /// <summary>A line of the log -> the address of its picture, let go with the line.</summary>
     private readonly Table<object, string> _pictures = new Table<object, string>();
-    /// <summary>A line with a picture -> what asks for it, once, and gives its image.</summary>
-    private readonly Notes<object, Func<Task<CamePicture?>>> _waiting = new Notes<object, Func<Task<CamePicture?>>>();
+    /// <summary>A line of the log with something to show -> what asks for it, once.</summary>
+    private readonly Notes<object, Func<Task>> _waiting = new Notes<object, Func<Task>>();
+    /// <summary>What was said with a picture -> that picture in its line.</summary>
+    private readonly Notes<RoomLine, LinePicture> _sent = new Notes<RoomLine, LinePicture>();
     /// <summary>A picture is asked for once its line shows: of the history, most lines have left by the top before anyone sees them.</summary>
     private Watcher _seen = null;
     /// <summary>What plays the films that came before the first key or click.</summary>
@@ -109,46 +108,59 @@ public sealed partial class Chat
     /// <summary>A picture in its line, small.</summary>
     private sealed class LinePicture
     {
-        private readonly Chat _chat;
+        private readonly Chat _page;
         private readonly Dom.HTMLElement _item, _button, _frame;
         private readonly RoomLine _said;
         private readonly SentImage _picture;
         /// <summary>The line has the picture as it was sent, not a small one of it.</summary>
         private bool _whole;
-        private Task<CamePicture?>? _asked;
+        private Task<DrawnPicture?>? _asked;
 
-        public LinePicture(Chat chat, Dom.HTMLElement item, RoomLine said, SentImage picture)
+        public LinePicture(Chat page, Dom.HTMLElement item, RoomLine said, SentImage picture)
         {
-            _chat = chat;
+            _page = page;
             _item = item;
             _said = said;
             _picture = picture;
-            bool sized = Js.Truthy(picture.Width);
-            double w = sized ? Js.As<double>(picture.Width) : UnsaidWide, h = sized ? Js.As<double>(picture.Height) : UnsaidHigh;
-            double scale = Math.Min(1, Math.Min(PictureWide / w, PictureHigh / h));
+            Spot size = picture.Small;
             Dom.HTMLButtonElement button = Elements.Make<Dom.HTMLButtonElement>("button");
             Dom.HTMLElement frame = FrameOf(picture);
             button.type = "button";
             button.className = "village-chat-picture";
             button.title = picture.Name;
             // Its place is kept before it comes: the lines do not move when it does
-            Media.SetWidth(frame, Math.Max(1, Js.Round(w * scale)));
-            Media.SetHeight(frame, Math.Max(1, Js.Round(h * scale)));
+            Media.SetWidth(frame, size.X);
+            Media.SetHeight(frame, size.Y);
             Elements.Append(button, frame);
             _button = button;
             _frame = frame;
-            Events.Listen(button, "click", _ => NetPage.Loose(_chat.OpenPicture(_picture, _chat._pictures.Get(_item), _whole)));
+            Events.Listen(button, "click", _ => NetPage.Loose(_page.OpenPicture(_picture, _page._pictures.Get(_item), _whole)));
             Elements.Append(item, button);
         }
 
         /// <summary>Asked once, whoever asks.</summary>
-        public Task<CamePicture?> Asked() => _asked ??= Ask();
+        public Task<DrawnPicture?> Asked() => _asked ??= Ask();
 
-        private async Task<CamePicture?> Ask()
+        /// <summary>What shows it above a head: the same the log shows. A film is of the page, behind the canvas, and so is a GIF once it came whole.</summary>
+        public async Task<CamePicture?> Came()
         {
-            _chat._seen.Unobserve(_item);
+            DrawnPicture? came = await Asked();
+            if (came == null)
+            {
+                return null;
+            }
+
+            Task<bool>? whole = came.Whole;
+            return new CamePicture(_picture.Film ? await Behind() : came.Image, whole == null ? null : async () => await whole ? await Behind() : null);
+        }
+
+        private async Task<object?> Behind() => await _page.Behind(_picture, _page._pictures.Get(_item));
+
+        private async Task<DrawnPicture?> Ask()
+        {
+            _page._seen.Unobserve(_item);
             // No homeserver makes a small one of a film
-            string? address = await Account.SentPicture(Js.As<Session>(_chat._session), _picture.Mxc, false, _picture.Film, _picture.Film);
+            string? address = await Account.SentPicture(Js.As<Session>(_page._session), _picture.Mxc, false, _picture.Film, _picture.Film);
             if (!Elements.IsThere(_item))
             {
                 if (address != null)
@@ -166,16 +178,16 @@ public sealed partial class Chat
                 return null;
             }
 
-            _chat._pictures.Set(_item, address);
+            _page._pictures.Set(_item, address);
             _whole = _picture.Film;
             bool drawn = await Load(_frame, address);
-            return drawn ? new CamePicture(_frame, _picture.Moves && !_picture.Film ? BringWhole() : null) : null;
+            return drawn ? new DrawnPicture(_frame, _picture.Moves && !_picture.Film ? BringWhole() : null) : null;
         }
 
         /// <summary>The small one of a GIF is still. The GIF takes its place once it has come, unless it is a heavy one, and tells whether it did.</summary>
         private async Task<bool> BringWhole()
         {
-            string? address = await Account.SentPicture(Js.As<Session>(_chat._session), _picture.Mxc, false, true);
+            string? address = await Account.SentPicture(Js.As<Session>(_page._session), _picture.Mxc, false, true);
             // Read before it is shown: the line does not blink
             bool ready = address != null && await Load(new Photo(), address);
             if (address == null || !ready || !Elements.IsThere(_item))
@@ -188,8 +200,8 @@ public sealed partial class Chat
                 return false;
             }
 
-            NetPage.LetGo(Js.As<string>(_chat._pictures.Get(_item)));
-            _chat._pictures.Set(_item, address);
+            NetPage.LetGo(Js.As<string>(_page._pictures.Get(_item)));
+            _page._pictures.Set(_item, address);
             _whole = true;
             Media.SetSource(_frame, address);
             return true;
@@ -200,8 +212,11 @@ public sealed partial class Chat
     {
         LinePicture line = new LinePicture(this, item, said, picture);
         _waiting.Set(item, line.Asked);
+        _sent.Set(said, line);
         _seen.Observe(item);
     }
+
+    public Task<CamePicture?> PictureOf(RoomLine said) => Js.Sure(_sent.Get(said)).Came();
 
     /// <summary>
     /// What shows in a bubble a picture that moves (Bubbles.Shown.Place). A canvas
@@ -265,40 +280,6 @@ public sealed partial class Chat
 
         MovingPicture moving = new MovingPicture(this, frame);
         return new Bubbles.Shown { NaturalWidth = Media.WidthOf(frame), NaturalHeight = Media.HeightOf(frame), Place = moving.Place };
-    }
-
-    /// <summary>
-    /// Above the head of whoever sent it: the picture once it has come, the same
-    /// the log shows, or the words that name it when it does not.
-    /// </summary>
-    private async Task ShowPicture(Dom.HTMLElement item, RoomLine said, SentImage picture, ChatRoom from)
-    {
-        Func<Task<CamePicture?>>? ask = _waiting.Get(item);
-        CamePicture? came = ask == null ? null : await ask();
-        if (came != null)
-        {
-            KeepPicture(said, picture, from, picture.Film ? await Behind(picture, _pictures.Get(item)) : came.Image);
-        }
-
-        if (_room != from)
-        {
-            return;
-        }
-
-        _game.Engine?.PushBubble(said.Sender, Rooms.Bubble(said.Text), said.Id);
-        // Until a GIF has come whole, its bubble has the small one
-        if (came != null && came.Whole != null && await came.Whole)
-        {
-            KeepPicture(said, picture, from, await Behind(picture, _pictures.Get(item)));
-        }
-    }
-
-    private void KeepPicture(RoomLine said, SentImage picture, ChatRoom from, object? image)
-    {
-        if (image != null && _room == from)
-        {
-            Bubbles.KeepPicture(said.Id, said.Sender, image, Rooms.Bubble(picture.Words));
-        }
     }
 
     /// <summary>A picture as it was sent, over the page. `small` stands for it until it comes, or is it already when `whole`.</summary>
@@ -386,7 +367,7 @@ public sealed partial class Chat
     {
         _seen = Screen.WatchSight(line =>
         {
-            Func<Task<CamePicture?>>? ask = _waiting.Get(line);
+            Func<Task>? ask = _waiting.Get(line);
             if (ask != null)
             {
                 NetPage.Loose(ask());

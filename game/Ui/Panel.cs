@@ -57,6 +57,8 @@ public abstract class Panel
     private double _onX, _onY;
     private Spot? _from;
     private double _downY, _downScroll, _scroll;
+    /// <summary>How much is under what is seen.</summary>
+    private double _under;
     private SheetSizes _sizes = SheetSizes.Roomy;
     private bool _drags, _isOpen;
     /// <summary>Something it is about changed since it was laid out, in the room it had then. One is to be on another part of it, which may be new.</summary>
@@ -127,7 +129,7 @@ public abstract class Panel
         _byKeys = _leads = false;
         _on = null;
         _from = null;
-        _scroll = 0;
+        _scroll = _under = 0;
         StepAside();
     }
 
@@ -171,7 +173,8 @@ public abstract class Panel
         }
 
         Height = _sheet.Fills ? height : Math.Min(height, _sheet.High + _sizes.Top + _sizes.Bottom);
-        ScrollTo(_scroll);
+        _sheet.Stand(Height - _sizes.Top - _sizes.Bottom);
+        ScrollTo(_sheet.IsFromEnd && _under < 1 ? double.PositiveInfinity : _scroll);
         FindOn();
     }
 
@@ -196,10 +199,15 @@ public abstract class Panel
     }
 
     /// <summary>How much of what rolls is seen at once, and whether that is not all of it.</summary>
-    private double Seen => Height - _sizes.Top - _sizes.Bottom - _sheet.RollTop;
+    private double Seen => Height - _sizes.Top - _sizes.Bottom - _sheet.RollTop - _sheet.FootHigh;
     private bool IsRolling => _sheet.RollHigh > Seen;
 
-    private void ScrollTo(double to) => _scroll = Math.Max(0, Math.Min(to, _sheet.RollHigh - Seen));
+    private void ScrollTo(double to)
+    {
+        double most = Math.Max(0, _sheet.RollHigh - Seen);
+        _scroll = Math.Max(0, Math.Min(to, most));
+        _under = most - _scroll;
+    }
 
     /// <summary>How far down a part is seen, from the top of what the frame holds.</summary>
     private double SeenAt(Part part) => part.Rolls ? part.Y - _scroll : part.Y;
@@ -215,7 +223,7 @@ public abstract class Panel
             return null;
         }
 
-        return _sheet.Parts.Find(part => part.Press != null && (part.Rolls ? inY >= _sheet.RollTop && part.Holds(inX, inY + _scroll) : part.Holds(inX, inY))) ?? null;
+        return _sheet.Parts.Find(part => part.Press != null && (part.Rolls ? inY >= _sheet.RollTop && inY < _sheet.RollTop + Seen && part.Holds(inX, inY + _scroll) : part.Holds(inX, inY))) ?? null;
     }
 
     /// <summary>Those one writes in, for whoever shows the panel to put something there to write with.</summary>
@@ -475,13 +483,19 @@ public abstract class Panel
 
         // What rolled since, under a mouse, took it elsewhere
         Know(on);
-        // Straight ahead first: what is beside the way counts for more
-        Go(Nearest(part =>
+        // Among what rolls first: what stays over it and under it hides more of it. And from over it to under it only past it
+        Go(Ahead(across, down, part => part.Rolls || (!on.Rolls && part.IsFoot == on.IsFoot)) ?? Ahead(across, down, _ => true));
+    }
+
+    /// <summary>The next one that way. Straight ahead first: what is beside the way counts for more.</summary>
+    private Part? Ahead(int across, int down, Func<Part, bool> isOne)
+    {
+        return Nearest(part =>
         {
             double x = part.X + (part.Width / 2) - _onX, y = SeenAt(part) + (part.Height / 2) - _onY;
             double ahead = (x * across) + (y * down), beside = Math.Abs((x * down) + (y * across));
-            return part.Key == _on || ahead < 4 ? -1 : ahead + (3 * beside);
-        }));
+            return part.Key == _on || ahead < 4 || !isOne(part) ? -1 : ahead + (3 * beside);
+        });
     }
 
     /// <summary>One is on that part now, or stays where one was with null.</summary>

@@ -37,6 +37,8 @@ public abstract class Block
     public int Column;
     /// <summary>It is looked at a part at a time, under what stays; it is there only where there are two columns.</summary>
     internal bool Rolls, IsForTwo;
+    /// <summary>It stays under what rolls, over the whole width.</summary>
+    internal bool IsFoot;
     /// <summary>How far down is seen without rolling.</summary>
     internal double Floor;
     public readonly Rows<Part> Parts;
@@ -94,7 +96,7 @@ public sealed class EndsBlock : Block
         double high = last.Height, x = left;
         for (int i = 0; i < Parts.Count - 1; i++)
         {
-            Parts[i].Size(pen, width - last.Width, sizes);
+            Parts[i].Size(pen, width - last.Width - Between, sizes);
             Parts[i].X = x;
             x += Parts[i].Width + Between;
             high = Math.Max(high, Parts[i].Height);
@@ -228,7 +230,8 @@ public sealed class Sheet
 
     private readonly Rows<Block> _blocks = new Rows<Block>();
     private int _column;
-    private bool _rolls;
+    private bool _rolls, _isFoot;
+    private Rows<Part> _foot = new Rows<Part>();
 
     /// <summary>How many slots across the first column is, where there are two.</summary>
     public int Across = 5;
@@ -236,6 +239,8 @@ public sealed class Sheet
     public string? Start;
     /// <summary>It takes all the height there is; it is in two columns of small things wherever that goes.</summary>
     public bool Fills, IsTight;
+    /// <summary>The last of what rolls is what one came for, as in a talk: it is in sight first, and stays so as more comes.</summary>
+    public bool IsFromEnd;
 
     /// <summary>What follows goes in the first column, or in the one beside it.</summary>
     public void Main() => _column = 1;
@@ -244,10 +249,19 @@ public sealed class Sheet
     /// <summary>What follows is what rolls. The last of its column.</summary>
     public void Roll() => _rolls = true;
 
+    /// <summary>What follows stays at the foot of the panel, whatever rolls over it.</summary>
+    public void Foot()
+    {
+        _isFoot = true;
+        _rolls = false;
+        _column = 0;
+    }
+
     public void Add(Block block)
     {
         block.Column = _column;
         block.Rolls = _rolls;
+        block.IsFoot = _isFoot;
         _blocks.Add(block);
     }
 
@@ -266,6 +280,8 @@ public sealed class Sheet
     public double High { get; private set; }
     public double RollTop { get; private set; }
     public double RollHigh { get; private set; }
+    /// <summary>What the foot takes under what rolls.</summary>
+    public double FootHigh { get; private set; }
     /// <summary>The least height it is good with.</summary>
     public double Least { get; private set; }
 
@@ -276,6 +292,8 @@ public sealed class Sheet
     public void Lay(Canvas pen, double width, double height, SheetSizes sizes, bool two, bool stays)
     {
         Parts = new Rows<Part>();
+        _foot = new Rows<Part>();
+        FootHigh = 0;
         double between = 2 * sizes.Gap, first = two ? FirstWide(sizes) : width;
         double low = 0, lowAside = 0, still = 0, rolled = 0;
         double? begins = null;
@@ -284,6 +302,20 @@ public sealed class Sheet
             Block block = _blocks[i];
             if (block.IsForTwo && !two)
             {
+                continue;
+            }
+
+            if (stays && block.IsFoot)
+            {
+                // From the top of the foot: Stand puts it where that is
+                FootHigh += sizes.Gap;
+                FootHigh += block.Lay(pen, 0, FootHigh, width, sizes);
+                for (int n = 0; n < block.Parts.Count; n++)
+                {
+                    block.Parts[n].IsFoot = true;
+                }
+
+                _foot.AddAll(block.Parts);
                 continue;
             }
 
@@ -324,7 +356,17 @@ public sealed class Sheet
 
         RollTop = begins ?? 0;
         RollHigh = Math.Max(0, rolled - RollTop);
-        High = Math.Max(still, rolled);
-        Least = stays && _blocks.Any(block => block.Rolls) ? Math.Max(still, RollTop + Math.Min(RollHigh, LeastSeen)) : High;
+        Parts.AddAll(_foot);
+        High = Math.Max(still, rolled) + FootHigh;
+        Least = stays && _blocks.Any(block => block.Rolls) ? Math.Max(still, RollTop + Math.Min(RollHigh, LeastSeen)) + FootHigh : High;
+    }
+
+    /// <summary>The panel is that high inside: the foot goes to the end of it.</summary>
+    public void Stand(double high)
+    {
+        for (int i = 0; i < _foot.Count; i++)
+        {
+            _foot[i].Y += high - FootHigh;
+        }
     }
 }

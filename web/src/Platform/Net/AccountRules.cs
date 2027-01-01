@@ -23,6 +23,17 @@ internal static class AccountRules
     private static readonly es5.RegExp s_lastSlashes = new es5.RegExp(@"\/+$");
     private static readonly es5.RegExp s_named = new es5.RegExp(@"^@?([^\s:@]+)(?::(\S+))?$", "u");
 
+    /// <summary>[https://a.example](https://a.example): the first one ends at the "]".</summary>
+    private static readonly es5.RegExp s_address = new es5.RegExp(@"(?<![\p{L}\p{N}])https?:\/\/(?:(?!\]\()[^\s<>""`])+", "giu");
+
+    /// <summary>What begins as an address of the web in a text, from there on, or null.</summary>
+    public static AddressSpan? NextAddress(string text, int from)
+    {
+        s_address.lastIndex = from;
+        Found? found = NetPage.Find(s_address, text);
+        return found == null ? null : new AddressSpan(found.Index, found.Index + Js.As<string>(found.Group(0)).Length);
+    }
+
     /// <summary>@name:server.</summary>
     public static bool IsUserId(string text) => NetPage.Fits(s_userId, text);
     public static bool IsToken(string text) => NetPage.Fits(s_token, text);

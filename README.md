@@ -1,12 +1,12 @@
 # The Cosmos village
 
 One game in C#, for the browser, the Switch, the PS Vita and the 3DS. The page is online at
-<https://chat.gocosmos.org/village/v2/>. The consoles run it in emulators: nothing here ran on a real one yet.
+<https://chat.gocosmos.org/village/>. The consoles run it in emulators: nothing here ran on a real one yet.
 
 | Directory | What it holds |
 | --- | --- |
 | `game/` | The game, the same files for every version: engine, maps, collisions, sky, weather, people, animals, things, houses, the account and the other players, in `Play` the rules of all one does, and in `Ui` the panels the game draws itself |
-| `web/` | What the web page alone has: the browser (`src/Platform`, `src/Browser`), how the panels look (`src/Page`), the chat, the sound. Its tests too |
+| `web/` | What the web page alone has: the browser (`src/Platform`, `src/Browser`), how the panels look (`src/Page`), the music and the films. Its tests too |
 | `consoles/` | What the consoles share: SDL3 in place of the browser's canvas (`Artist`, `Platform`), the program with its window and gamepad (`Program`), the encrypted connections (`Wire`) |
 | `consoles/switch/`, `vita/`, `3ds/` | What only that console has |
 | `consoles/runtime/` | Checks of .NET itself on each console, without the game |
@@ -14,7 +14,7 @@ One game in C#, for the browser, the Switch, the PS Vita and the 3DS. The page i
 
 Transpose translates `game/` and `web/src/` to JavaScript (no WebAssembly). NativeAOT compiles `game/` and `consoles/` to machine code.
 
-**A rule of the game is in `game/`, and so is a panel it draws itself** (build mode and the bag, so far). `game/` knows nothing of a browser nor of a console: it sees `Canvas`,
+**A rule of the game is in `game/`, and so is a panel it draws itself** (the bag, build mode and, away from the page, the chat). `game/` knows nothing of a browser nor of a console: it sees `Canvas`,
 `Rows`, `Js`..., which `web/src/Platform` and `consoles/Platform` each write their own way, under the same names.
 
 ## How the game is put together
@@ -28,6 +28,7 @@ it is for. A part has its rules in a class, and an interface for whatever shows 
 | Build mode | `Builder`, and `Aim` for a stick on the map | `IBuildView` | **every version: `game/Play/BuildPanel`**; beside the map, the page has `BuildBar` |
 | The bag | `BagKeeper` | `IBagView` | **every version: `game/Play/BagPanel`** |
 | What the hand can do, beside the map | `BagKeeper` | `IHandView` | the page: `HandBar`, the consoles: `HandLine` |
+| The chat of the map, and who speaks aloud there | `ChatKeeper`, `../People/Speech`, `../Net/Rooms` | `IChatView` | the page: `Chat`; with a stick: `game/Play/ChatPanel` |
 | Hearts, food, skills | `BodyKeeper` | `IBodyView` | the page: `BodyPanel` |
 | An animal | `Meeting` | `IMeetingView` | the page: `MeetingBox` |
 | A building, a parcel | `PlaceCard` | `IPlaceView` | the page: `PlacePanel` |
@@ -56,7 +57,10 @@ page and `PanelScreen` on the consoles. Its `Stick` has the names of the buttons
 wants the map gives it the whole screen, and comes back after. The other panels are still HTML: **to give the consoles one of them, write it as a `Panel` in
 `game/`** and take its HTML away.
 
-What is still the page's alone, rules and all: the chat of a room, the voices, the music and the film (YouTube), the arcade.
+A panel can keep parts at its foot (`Sheet.Foot`) and be looked at from its end (`Sheet.IsFromEnd`), as the chat does. Where there is no
+keyboard, a version writes a line its own way: `IWriting`, which is `WritePanel` on the consoles.
+
+What is still the page's alone, rules and all: the music and the film (YouTube), the arcade.
 
 ## Build
 

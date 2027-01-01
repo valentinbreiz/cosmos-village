@@ -18,6 +18,7 @@ internal sealed class WebAddress
     public bool IsSecure => Protocol is "https:" or "wss:";
     /// <summary>With the port, unless it is the usual one.</summary>
     public string Host { get; }
+    public string Href => Origin + Pathname + Search + Hash;
     /// <summary>What a request asks for.</summary>
     public string Target => Pathname + Search;
 

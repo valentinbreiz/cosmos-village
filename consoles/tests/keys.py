@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """keys.py eden|vita3k|azahar NAME PASSWORD: the steps of tools/drive.py that open the panel of the account and sign in with
-the pad alone, as Program/AccountPanel.cs has its keys. A password of a lab only: it stands in the command."""
+the pad alone, as Program/Keyboard.cs has its keys. A password of a lab only: it stands in the command.
+keys.py eden|vita3k|azahar say WORDS: those that write a line, once the keyboard is there for one."""
 import sys
 
 PAGES = [["1234567890", "qwertyuiop", "asdfghjkl@", "zxcvbnm.-_"], ["!\"#$%&'()*", "+,-./:;<=>", "?@[\\]^_`{|", "}~€£§°µ²¨¤"]]
-KEYS = {"eden": {"account": "x", "yes": "a", "capitals": "f", "signs": "h", "next": "m"}, "vita3k": {"account": "z", "yes": "x", "capitals": "q", "signs": "e", "next": "Return"},
-        "azahar": {"account": "x", "yes": "a", "capitals": "q", "signs": "w", "next": "m"}}[sys.argv[1]]
-row, column, steps = 1, 0, ["tap:" + KEYS["account"], "wait:0.4"]
+KEYS = {"eden": {"account": "x", "yes": "a", "capitals": "f", "signs": "h", "space": "z", "next": "m"}, "vita3k": {"account": "z", "yes": "x", "capitals": "q", "signs": "e", "space": "v", "next": "Return"},
+        "azahar": {"account": "x", "yes": "a", "capitals": "q", "signs": "w", "space": "z", "next": "m"}}[sys.argv[1]]
+row, column, steps = 1, 0, []
 
 
 def nearest(there, here, many):
@@ -17,6 +18,9 @@ def nearest(there, here, many):
 def type_all(text):
     global row, column
     for letter in text:
+        if letter == " ":
+            steps.append("tap:" + KEYS["space"])
+            continue
         if letter.isupper():
             steps.append("tap:" + KEYS["capitals"])
         page = 0 if any(letter.lower() in line for line in PAGES[0]) else 1
@@ -33,8 +37,13 @@ def type_all(text):
         row, column = to, at
 
 
-type_all(sys.argv[2])
-steps += ["shot:name", "tap:" + KEYS["next"]]
-type_all(sys.argv[3])
-steps += ["shot:password", "tap:" + KEYS["next"]]
+if sys.argv[2] == "say":
+    type_all(sys.argv[3])
+    steps += ["shot:written", "tap:" + KEYS["next"]]
+else:
+    steps += ["tap:" + KEYS["account"], "wait:0.4"]
+    type_all(sys.argv[2])
+    steps += ["shot:name", "tap:" + KEYS["next"]]
+    type_all(sys.argv[3])
+    steps += ["shot:password", "tap:" + KEYS["next"]]
 print(" ".join(steps))

@@ -5,6 +5,8 @@
 # The steps are those of tools/drive.py, which plays once the program says READY.
 # No Sony firmware is installed: Vita3K uses its own modules.
 # LAB=DIR: with the village of consoles/tests/lab.sh within reach, which is running. KEPT=FILE: the account kept there, before and after.
+# SOUND=1: what it plays is written in sound.raw of the run, as the emulator gives it (tools/heard.py says what is in it). Without, nobody
+# hears it: it never reaches the speakers of this PC.
 set -euo pipefail
 
 spike="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,6 +27,7 @@ fi
 title="$(unzip -p "$vpk" sce_sys/param.sfo | strings | grep -E '^[A-Z]{4}[0-9]{5}$' | head -1)"
 
 account="$run/data/Vita3K/Vita3K/ux0/data/village-account.json"
+if [[ -n "${SOUND:-}" ]]; then touch "$run/sound"; fi
 
 cat > "$run/inside.sh" <<'INSIDE'
 #!/usr/bin/env bash
@@ -38,6 +41,9 @@ fi
 "$spike/tools/xvfb/usr/bin/Xvfb" :9 -screen 0 1280x720x24 -nolisten tcp -extension GLX >"$run/xvfb.log" 2>&1 &
 sleep 2
 export DISPLAY=:9 SDL_VIDEODRIVER=x11 SDL_VIDEO_DRIVER=x11 SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy
+if [[ -e "$run/sound" ]]; then
+    export SDL_AUDIODRIVER=disk SDL_AUDIO_DRIVER=disk SDL_DISKAUDIOFILE="$run/sound.raw" SDL_AUDIO_DISK_OUTPUT_FILE="$run/sound.raw"
+fi
 export QT_QPA_PLATFORM=xcb XDG_RUNTIME_DIR="/run/user/$(id -u)"
 export XDG_CONFIG_HOME="$run/config" XDG_DATA_HOME="$run/data" XDG_CACHE_HOME="$run/cache"
 export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json

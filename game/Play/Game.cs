@@ -14,8 +14,13 @@ public sealed class GameViews
     public IBodyView? Body;
     public IMeetingView? Animals;
     public IPlaceView? Place;
+    /// <summary>The room of the map. Without one, but with what one writes with, the game draws it itself (ChatPanel).</summary>
+    public IChatView? Chat;
+    public IWriting? Writing;
     /// <summary>Whether nothing of that version is over the village: a large picture, a game.</summary>
     public Func<bool>? Free;
+    /// <summary>Whether nobody is to be heard, as during a film.</summary>
+    public Func<bool>? Hush;
 }
 
 /// <summary>
@@ -25,11 +30,12 @@ public sealed class GameViews
 /// What it says is given here to each part of the game, and so is what the live
 /// server says. Each part has its own class and its own view: Handling (a piece
 /// one chose), Builder (build mode), BagKeeper, BodyKeeper, Meeting (an animal),
-/// PlaceCard (a building, a parcel). Company has the player and the connection,
-/// Neighbours the village as its members make it, Rights what one may change.
+/// PlaceCard (a building, a parcel), ChatKeeper (the room of the map, and who
+/// speaks there). Company has the player and the connection, Neighbours the
+/// village as its members make it, Rights what one may change.
 ///
 /// A view is drawn here too when it is a Panel (game/Ui): build mode and the bag
-/// are. The others are still of whoever shows the game (Host of the page, Play of a
+/// are, and the chat where there is no page. The others are still of whoever shows the game (Host of the page, Play of a
 /// console), who makes one with its views, and hears the events below for the
 /// rest of what it draws.
 /// </summary>
@@ -49,6 +55,7 @@ public sealed class Game : IEngineHost
     private readonly Skin _skin;
     private BagPanel? _bagPanel;
     private BuildPanel? _buildPanel;
+    private readonly ChatPanel? _chatPanel;
 
     public readonly Scene Scene;
     /// <summary>The maps by their id, the rooms of the houses with them.</summary>
@@ -57,6 +64,8 @@ public sealed class Game : IEngineHost
     public readonly Company Company;
     public readonly Rights Rights;
     public readonly PlaceCard Place;
+    /// <summary>What is said on the map, or null in a version that shows none of it.</summary>
+    public readonly ChatKeeper? Chat;
     /// <summary>The panels one goes between, with a stick.</summary>
     public readonly Tabs Tabs = new Tabs();
 
@@ -72,15 +81,11 @@ public sealed class Game : IEngineHost
     public Action<object?>? Parcelled;
     /// <summary>The player used that piece.</summary>
     public Action<Piece>? Used;
-    /// <summary>(who, text): a piece says that in the voice of a member.</summary>
-    public Action<string, string>? Voiced;
     /// <summary>What is heard of the live server beside what the game takes of it.</summary>
     public Action<LiveHandlers>? Listening;
     public Action<LiveInfo>? Welcomed;
     /// <summary>The player manages the village.</summary>
     public Action? Managing;
-    /// <summary>The room of some map is another one.</summary>
-    public Action? RoomsChanged;
     public Action<Rows<LivePerson>, Rows<LiveIndoors>>? Met;
     public Action? Connected;
     /// <summary>What went wrong, or something the player is to know, in a version without a view of the pieces, whose bar says it.</summary>
@@ -106,6 +111,13 @@ public sealed class Game : IEngineHost
         Company = new Company(scene, Near) { Welcomed = Welcome, Connected = TakeConnection, Met = Meet };
         Rights = new Rights(Near, Company, Maps);
         Place = new PlaceCard(Near, Company, Maps, () => Builder?.IsOpen == true || Bag?.IsOpen == true || Body?.IsOpen == true, views.Place);
+        _chatPanel = views.Chat == null && views.Writing != null && views.Panels != null ? new ChatPanel(views.Panels, _skin, views.Writing, Tabs) : null;
+        IChatView? chat = views.Chat ?? _chatPanel;
+        if (chat != null)
+        {
+            Chat = new ChatKeeper(new ChatOptions { Company = Company, Where = () => _map, Place = () => NameOf(_map), Engine = () => Engine, Hush = views.Hush, Named = Place.Draw }, chat);
+        }
+
         _map = scene.StartingMapId;
         _x = Company.Me?.X ?? 0;
         _y = Company.Me?.Y ?? 0;
@@ -142,6 +154,11 @@ public sealed class Game : IEngineHost
         {
             Builder = MakeBuilder(engine, _views.Panels);
             Tabs.Add("build", "Build", () => Builder.IsThere, Builder.Open);
+        }
+
+        if (_chatPanel != null)
+        {
+            Tabs.Add("chat", "Chat", () => Company.IsLive, OpenChat);
         }
 
         if (_views.Body != null)
@@ -191,7 +208,20 @@ public sealed class Game : IEngineHost
     {
         _bagPanel?.Draw();
         _buildPanel?.Draw();
+        _chatPanel?.Draw();
     }
+
+    private void OpenChat()
+    {
+        Builder?.Close();
+        Handling?.Close();
+        Bag?.Close();
+        Body?.Close();
+        _chatPanel?.Open();
+    }
+
+    /// <summary>Writes what was just said over the map, where the game draws the chat (ChatPanel.DrawFresh).</summary>
+    public void DrawFresh(Canvas pen, double width, double height, double foot) => _chatPanel?.DrawFresh(pen, width, height, foot);
 
     private Builder MakeBuilder(Engine engine, IPanelStage stage)
     {
@@ -266,6 +296,7 @@ public sealed class Game : IEngineHost
                 Builder?.Close();
                 Handling?.Close();
                 Body?.Close();
+                _chatPanel?.Close();
             },
             OnChange = () =>
             {
@@ -372,8 +403,27 @@ public sealed class Game : IEngineHost
 
     // --- the others ---
 
+    /// <summary>The homeserver said who the player is. Whether they are a member.</summary>
+    public bool Become(Identity who)
+    {
+        bool member = Company.Become(who);
+        Chat?.Draw();
+        return member;
+    }
+
     /// <summary>A member, and the engine running: the village is no longer walked alone.</summary>
-    public void Join(Session session, string address) => Company.Join(session, address, Listen);
+    public void Join(Session session, string address)
+    {
+        Company.Join(session, address, Listen);
+        Chat?.Draw();
+    }
+
+    /// <summary>They are a guest again: nobody else is there, and nothing of the room.</summary>
+    public void Part()
+    {
+        Company.Part();
+        Chat?.Open();
+    }
 
     private void Listen(LiveHandlers on)
     {
@@ -386,9 +436,10 @@ public sealed class Game : IEngineHost
         {
             if (Near.ShowSaid(map, piece, text) && Js.Truthy(who))
             {
-                Voiced?.Invoke(Js.Sure(who), text);
+                Chat?.Voice(Js.Sure(who), text);
             }
         };
+        on.Said = _ => Chat?.Poke();
         on.Manager = () =>
         {
             Company.IsManager = true;
@@ -399,7 +450,7 @@ public sealed class Game : IEngineHost
         on.Rooms = list =>
         {
             Company.Rooms = list;
-            RoomsChanged?.Invoke();
+            Chat?.Open();
             Place.Draw();
         };
         Listening?.Invoke(on);
@@ -410,6 +461,7 @@ public sealed class Game : IEngineHost
     {
         TakeBag(info.Items);
         Body?.Tell(info.Body);
+        Chat?.Welcome(info.Speech);
         Welcomed?.Invoke(info);
         Place.Draw();
     }
@@ -431,6 +483,7 @@ public sealed class Game : IEngineHost
         Place.Draw();
         OfferBuilding();
         Connected?.Invoke();
+        Chat?.Open();
         Renamed?.Invoke();
     }
 
@@ -550,6 +603,7 @@ public sealed class Game : IEngineHost
             Handling?.LetGo();
             Bag?.Close();
             Body?.Close();
+            _chatPanel?.Close();
         }
 
         OfferThings();
@@ -622,6 +676,7 @@ public sealed class Game : IEngineHost
         LookAround();
         Company.Live?.At(mapId, x, y, _facing);
         Meeting?.Close();
+        Chat?.Open();
         Arrived?.Invoke();
         Renamed?.Invoke();
         return true;

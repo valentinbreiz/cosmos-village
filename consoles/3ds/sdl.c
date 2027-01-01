@@ -68,6 +68,7 @@ static bool s_isClipped, s_isScissorKnown, s_isPlain;
 static void *s_dead[MOST_DEAD];
 static int s_deadCount;
 static int s_sentOut, s_waits, s_copies;
+static bool s_hasSound;
 
 static bool is_vram(const void *memory)
 {
@@ -101,6 +102,8 @@ void SDL_Quit(void)
 {
     if (s_isBegun)
         C3D_FrameEnd(0);
+    if (s_hasSound)
+        ndspExit();
     C3D_Fini();
     gfxExit();
 }
@@ -788,6 +791,104 @@ void village_numbers(int *numbers)
     numbers[5] = s_waits;
     numbers[6] = mallinfo().uordblks / 1024;
     s_sentOut = s_waits = 0;
+}
+
+// --- the sounds: the DSP puts each of its channels at its own rate and mixes them; a stream is one of them ---
+
+#define SOUND_CHANNELS 24
+
+typedef struct { int format, channels, rate; } Spec;
+typedef struct { ndspWaveBuf wave; int channels, rate, channel; float gain; } Sound;
+
+static u32 s_channelsTaken;
+
+/// The program of the DSP is Nintendo's: each console has its own copy of it, that its owner puts on the card.
+bool SDL_InitSubSystem(u32 flags)
+{
+    s_hasSound = R_SUCCEEDED(ndspInit());
+    return s_hasSound || fail("no /3ds/dspfirm.cdc on the card (DSP1, or the menu of Luma3DS, writes it)");
+}
+
+u32 SDL_OpenAudioDevice(u32 device, const Spec *spec)
+{
+    ndspSetOutputMode(NDSP_OUTPUT_STEREO);
+    return 1;
+}
+
+Sound *SDL_CreateAudioStream(const Spec *from, const Spec *to)
+{
+    Sound *sound = calloc(1, sizeof(Sound));
+    if (!sound)
+    {
+        fail("no memory for a sound");
+        return NULL;
+    }
+
+    sound->channels = from->channels;
+    sound->rate = from->rate;
+    sound->channel = -1;
+    sound->gain = 1;
+    return sound;
+}
+
+/// To be told before the sound begins.
+bool SDL_SetAudioStreamGain(Sound *sound, float gain)
+{
+    sound->gain = gain;
+    return true;
+}
+
+/// All of it at once: the one time it is called for a stream.
+bool SDL_PutAudioStreamData(Sound *sound, const void *samples, int size)
+{
+    s16 *data = take(size);
+    if (!data)
+        return fail("no memory for the samples of a sound");
+    memcpy(data, samples, size);
+    DSP_FlushDataCache(data, size);
+    sound->wave.data_pcm16 = data;
+    sound->wave.nsamples = size / (2 * sound->channels);
+    return true;
+}
+
+bool SDL_FlushAudioStream(Sound *sound) { return true; }
+
+bool SDL_BindAudioStream(u32 device, Sound *sound)
+{
+    int channel = 0;
+    while (channel < SOUND_CHANNELS && (s_channelsTaken & (1u << channel)))
+        channel++;
+    if (channel == SOUND_CHANNELS)
+        return fail("too many sounds at once");
+    s_channelsTaken |= 1u << channel;
+    sound->channel = channel;
+    float mix[12] = { sound->gain, sound->gain };
+    ndspChnReset(channel);
+    ndspChnSetInterp(channel, NDSP_INTERP_POLYPHASE);
+    ndspChnSetRate(channel, sound->rate);
+    ndspChnSetFormat(channel, sound->channels == 2 ? NDSP_FORMAT_STEREO_PCM16 : NDSP_FORMAT_MONO_PCM16);
+    ndspChnSetMix(channel, mix);
+    ndspChnWaveBufAdd(channel, &sound->wave);
+    return true;
+}
+
+int SDL_GetAudioStreamQueued(Sound *sound)
+{
+    return sound->wave.status == NDSP_WBUF_DONE ? 0 : 1;
+}
+
+void SDL_DestroyAudioStream(Sound *sound)
+{
+    if (sound->channel >= 0)
+    {
+        ndspChnWaveBufClear(sound->channel);
+        s_channelsTaken &= ~(1u << sound->channel);
+    }
+
+    // The DSP may read it for a moment still
+    if (sound->wave.data_pcm16)
+        bury((void *)sound->wave.data_pcm16);
+    free(sound);
 }
 
 // --- the buttons ---

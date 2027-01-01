@@ -17,9 +17,11 @@ internal sealed class Online
     private readonly BlindStage _stage = new BlindStage();
 
     /// <summary>The panel that is open, or none, without a picture.</summary>
-    private sealed class BlindStage : IPanelStage, IHandView
+    private sealed class BlindStage : IPanelStage, IHandView, IWriting
     {
         public Panel? Open;
+        /// <summary>The line one is asked to write, until it is.</summary>
+        public Writing? Asked;
         public Stick Stick { get; } = new Stick();
         public string TakeKey => "A";
         public string UseKey => "A";
@@ -37,11 +39,39 @@ internal sealed class Online
         public void Hide(Panel panel) => Open = Open == panel ? null : Open;
         public void Serve(BagKeeper bag) { }
         public void Draw() { }
+        public void Ask(Writing line)
+        {
+            Asked = line;
+            Say("asks " + line.Title + " | " + line.Words);
+        }
+    }
+
+    /// <summary>What sounds are played, written, each as long as it lasts.</summary>
+    private sealed class SilentSounds : ISounds
+    {
+        public ISound Play(Clip clip, double volume)
+        {
+            int loudest = 0;
+            foreach (short sample in System.Runtime.InteropServices.MemoryMarshal.Cast<byte, short>(clip.Samples))
+            {
+                loudest = Math.Max(loudest, Math.Abs((int)sample));
+            }
+
+            Say(FormattableString.Invariant($"sound {clip.Rate} {clip.Channels} {clip.Duration:F3} {loudest * volume:F0}"));
+            return new Sound { Until = Stage.Now() + (clip.Duration * 1000) };
+        }
+
+        private sealed class Sound : ISound
+        {
+            public double Until;
+            public bool IsOver => Stage.Now() >= Until;
+            public void Dispose() => Say(IsOver ? "sound over" : "sound cut");
+        }
     }
 
     private Online(string world)
     {
-        _game = new Game(Js.As<Scene>(Json.Read(File.ReadAllBytes(Path.Combine(world, "scene.json")))), false, new GameViews { Panels = _stage, Hand = _stage })
+        _game = new Game(Js.As<Scene>(Json.Read(File.ReadAllBytes(Path.Combine(world, "scene.json")))), false, new GameViews { Panels = _stage, Hand = _stage, Writing = _stage })
         {
             Told = words => Say("told " + words),
             Arrived = () => Say(FormattableString.Invariant($"map {_game!.MapId} {_game.Here.X} {_game.Here.Y}")),
@@ -64,6 +94,7 @@ internal sealed class Online
         SiteStorage.Path = kept;
         Stage.Say = Say;
         Stage.Artist = new WritingArtist();
+        Stage.Sounds = new SilentSounds();
         Stage.Files = name => Task.FromResult<byte[]?>(File.Exists(Path.Combine(world, name)) ? File.ReadAllBytes(Path.Combine(world, name)) : null);
         Stage.Open();
         if (!Wires.Start(File.ReadAllBytes(roots)))
@@ -146,8 +177,19 @@ internal sealed class Online
             case "up": _game.Builder?.Aim?.Release(); break;
             case "back": _game.Builder?.Back(); Shown(); break;
             case "note": Say("note " + _game.Builder?.Aim?.IsOn + " | " + _game.Builder?.Note); break;
+            // The line one is asked to write: that, or left as it is
+            case "write": Written(string.Join(' ', words, 1, words.Length - 1), true); break;
+            case "leave": Written(string.Join(' ', words, 1, words.Length - 1), false); break;
+            case "ghosts": Say("ghosts " + Js.Json(Ghosts.List().Map(ghost => ghost.Id + " " + ghost.Name + " " + ghost.Map))); break;
             case "house": Say("house " + _game.Near.Houses.On(words[1])); break;
         }
+    }
+
+    private void Written(string words, bool isDone)
+    {
+        Writing? asked = _stage.Asked;
+        _stage.Asked = null;
+        asked?.Then(words, isDone);
     }
 
     private void Shown()

@@ -47,6 +47,7 @@ internal static partial class Plains
         Know<KeptSession>(new KeptSessionShape());
         Know<Lamp>(new LampShape());
         Know<LandChange>(new LandChangeShape());
+        Know<LinePiece>(new LinePieceShape());
         Know<LiveAnswer>(new LiveAnswerShape());
         Know<LiveChoice>(new LiveChoiceShape());
         Know<LiveEvent>(new LiveEventShape());
@@ -66,12 +67,16 @@ internal static partial class Plains
         Know<PaintGround>(new PaintGroundShape());
         Know<PaintQuestion>(new PaintQuestionShape());
         Know<PaintTile>(new PaintTileShape());
+        Know<PictureInfo>(new PictureInfoShape());
         Know<Piece>(new PieceShape());
         Know<PieceAct>(new PieceActShape());
         Know<PieceShown>(new PieceShownShape());
         Know<Plot>(new PlotShape());
         Know<Portal>(new PortalShape());
         Know<Presence>(new PresenceShape());
+        Know<RoomContent>(new RoomContentShape());
+        Know<RoomEvent>(new RoomEventShape());
+        Know<RoomFilter>(new RoomFilterShape());
         Know<Scene>(new SceneShape());
         Know<SeatPlan>(new SeatPlanShape());
         Know<SeatTaken>(new SeatTakenShape());
@@ -79,10 +84,12 @@ internal static partial class Plains
         Know<SignInQuestion>(new SignInQuestionShape());
         Know<Skill>(new SkillShape());
         Know<SkyTrial>(new SkyTrialShape());
+        Know<Speech.Tally>(new Speech_TallyShape());
         Know<Spot>(new SpotShape());
         Know<Sway>(new SwayShape());
         Know<Tended>(new TendedShape());
         Know<Terrain>(new TerrainShape());
+        Know<TextLink>(new TextLinkShape());
         Know<Thing>(new ThingShape());
         Know<ThingBook>(new ThingBookShape());
         Know<ThingUse>(new ThingUseShape());
@@ -100,6 +107,7 @@ internal static partial class Plains
         KnowRows<Character>();
         KnowRows<Credit>();
         KnowRows<Furnishing>();
+        KnowRows<LinePiece>();
         KnowRows<LiveChoice>();
         KnowRows<LiveHeard>();
         KnowRows<LiveIndoors>();
@@ -124,6 +132,7 @@ internal static partial class Plains
         KnowRows<Skill>();
         KnowRows<Spot>();
         KnowRows<Terrain>();
+        KnowRows<TextLink>();
         KnowRows<Thing>();
         KnowRows<TileDefinition>();
         KnowRows<WallSet>();
@@ -918,7 +927,7 @@ internal static partial class Plains
 
     private sealed class Bubbles_ShownShape : Shape
     {
-        private static readonly string[] s_names = { "naturalWidth", "naturalHeight", "place" };
+        private static readonly string[] s_names = { "naturalWidth", "naturalHeight", "place", "picture" };
         public override string[] Names => s_names;
         public override object New() => new Bubbles.Shown();
 
@@ -930,6 +939,7 @@ internal static partial class Plains
                 case "naturalWidth": return one.NaturalWidth;
                 case "naturalHeight": return one.NaturalHeight;
                 case "place": return one.Place;
+                case "picture": return one.Picture;
                 default: return null;
             }
         }
@@ -942,6 +952,7 @@ internal static partial class Plains
                 case "naturalWidth": one.NaturalWidth = Js.As<double>(value); return true;
                 case "naturalHeight": one.NaturalHeight = Js.As<double>(value); return true;
                 case "place": one.Place = Js.As<Action<double, double, double, double>>(value); return true;
+                case "picture": one.Picture = Js.As<Picture>(value); return true;
                 default: return false;
             }
         }
@@ -949,7 +960,7 @@ internal static partial class Plains
         public override object Copy(object item)
         {
             Bubbles.Shown one = (Bubbles.Shown)item;
-            return new Bubbles.Shown { NaturalWidth = one.NaturalWidth, NaturalHeight = one.NaturalHeight, Place = one.Place };
+            return new Bubbles.Shown { NaturalWidth = one.NaturalWidth, NaturalHeight = one.NaturalHeight, Place = one.Place, Picture = one.Picture };
         }
     }
 
@@ -1808,6 +1819,41 @@ internal static partial class Plains
         {
             LandChange one = (LandChange)item;
             return new LandChange { Map = one.Map, Put = one.Put, Gone = one.Gone, Ms = one.Ms };
+        }
+    }
+
+    private sealed class LinePieceShape : Shape
+    {
+        private static readonly string[] s_names = { "text", "href" };
+        public override string[] Names => s_names;
+        public override object New() => new LinePiece();
+
+        public override object? Get(object item, string key)
+        {
+            LinePiece one = (LinePiece)item;
+            switch (key)
+            {
+                case "text": return one.Text;
+                case "href": return one.Href;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            LinePiece one = (LinePiece)item;
+            switch (key)
+            {
+                case "text": one.Text = Js.As<string>(value); return true;
+                case "href": one.Href = Js.As<string>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            LinePiece one = (LinePiece)item;
+            return new LinePiece { Text = one.Text, Href = one.Href };
         }
     }
 
@@ -2728,6 +2774,45 @@ internal static partial class Plains
         }
     }
 
+    private sealed class PictureInfoShape : Shape
+    {
+        private static readonly string[] s_names = { "mimetype", "size", "w", "h" };
+        public override string[] Names => s_names;
+        public override object New() => new PictureInfo();
+
+        public override object? Get(object item, string key)
+        {
+            PictureInfo one = (PictureInfo)item;
+            switch (key)
+            {
+                case "mimetype": return one.MimeType;
+                case "size": return one.Size;
+                case "w": return one.W;
+                case "h": return one.H;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            PictureInfo one = (PictureInfo)item;
+            switch (key)
+            {
+                case "mimetype": one.MimeType = Js.As<string>(value); return true;
+                case "size": one.Size = Js.As<double>(value); return true;
+                case "w": one.W = Js.As<double?>(value); return true;
+                case "h": one.H = Js.As<double?>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            PictureInfo one = (PictureInfo)item;
+            return new PictureInfo { MimeType = one.MimeType, Size = one.Size, W = one.W, H = one.H };
+        }
+    }
+
     private sealed class PieceShape : Shape
     {
         private static readonly string[] s_names = { "x", "y", "width", "height", "id", "kind", "definitionKey", "zIndex", "color", "textureUrl", "blocksMovement", "rotation", "ownerMemberId", "isOwnedByLocalMember", "rooted" };
@@ -3015,6 +3100,123 @@ internal static partial class Plains
         {
             Presence one = (Presence)item;
             return new Presence { UserId = one.UserId, Name = one.Name, AvatarUrl = one.AvatarUrl, BuildingId = one.BuildingId, X = one.X, Y = one.Y, Facing = one.Facing };
+        }
+    }
+
+    private sealed class RoomContentShape : Shape
+    {
+        private static readonly string[] s_names = { "msgtype", "body", "filename", "url", "info" };
+        public override string[] Names => s_names;
+        public override object New() => new RoomContent();
+
+        public override object? Get(object item, string key)
+        {
+            RoomContent one = (RoomContent)item;
+            switch (key)
+            {
+                case "msgtype": return one.MsgType;
+                case "body": return one.Body;
+                case "filename": return one.FileName;
+                case "url": return one.Url;
+                case "info": return one.Info;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            RoomContent one = (RoomContent)item;
+            switch (key)
+            {
+                case "msgtype": one.MsgType = Js.As<string>(value); return true;
+                case "body": one.Body = Js.As<string>(value); return true;
+                case "filename": one.FileName = Js.As<string>(value); return true;
+                case "url": one.Url = Js.As<string>(value); return true;
+                case "info": one.Info = Js.As<PictureInfo>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            RoomContent one = (RoomContent)item;
+            return new RoomContent { MsgType = one.MsgType, Body = one.Body, FileName = one.FileName, Url = one.Url, Info = one.Info };
+        }
+    }
+
+    private sealed class RoomEventShape : Shape
+    {
+        private static readonly string[] s_names = { "type", "event_id", "sender", "origin_server_ts", "content" };
+        public override string[] Names => s_names;
+        public override object New() => new RoomEvent();
+
+        public override object? Get(object item, string key)
+        {
+            RoomEvent one = (RoomEvent)item;
+            switch (key)
+            {
+                case "type": return one.Type;
+                case "event_id": return one.EventId;
+                case "sender": return one.Sender;
+                case "origin_server_ts": return one.At;
+                case "content": return one.Content;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            RoomEvent one = (RoomEvent)item;
+            switch (key)
+            {
+                case "type": one.Type = Js.As<string>(value); return true;
+                case "event_id": one.EventId = Js.As<object>(value); return true;
+                case "sender": one.Sender = Js.As<string>(value); return true;
+                case "origin_server_ts": one.At = Js.As<double>(value); return true;
+                case "content": one.Content = Js.As<RoomContent>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            RoomEvent one = (RoomEvent)item;
+            return new RoomEvent { Type = one.Type, EventId = one.EventId, Sender = one.Sender, At = one.At, Content = one.Content };
+        }
+    }
+
+    private sealed class RoomFilterShape : Shape
+    {
+        private static readonly string[] s_names = { "types", "lazy_load_members" };
+        public override string[] Names => s_names;
+        public override object New() => new RoomFilter();
+
+        public override object? Get(object item, string key)
+        {
+            RoomFilter one = (RoomFilter)item;
+            switch (key)
+            {
+                case "types": return one.Types;
+                case "lazy_load_members": return one.LazyLoadMembers;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            RoomFilter one = (RoomFilter)item;
+            switch (key)
+            {
+                case "types": one.Types = Js.As<Rows<string>>(value); return true;
+                case "lazy_load_members": one.LazyLoadMembers = Js.As<bool>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            RoomFilter one = (RoomFilter)item;
+            return new RoomFilter { Types = one.Types, LazyLoadMembers = one.LazyLoadMembers };
         }
     }
 
@@ -3309,6 +3511,45 @@ internal static partial class Plains
         }
     }
 
+    private sealed class Speech_TallyShape : Shape
+    {
+        private static readonly string[] s_names = { "asked", "said", "passed", "failed" };
+        public override string[] Names => s_names;
+        public override object New() => new Speech.Tally();
+
+        public override object? Get(object item, string key)
+        {
+            Speech.Tally one = (Speech.Tally)item;
+            switch (key)
+            {
+                case "asked": return one.Asked;
+                case "said": return one.Said;
+                case "passed": return one.Passed;
+                case "failed": return one.Failed;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            Speech.Tally one = (Speech.Tally)item;
+            switch (key)
+            {
+                case "asked": one.Asked = Js.As<double>(value); return true;
+                case "said": one.Said = Js.As<double>(value); return true;
+                case "passed": one.Passed = Js.As<double>(value); return true;
+                case "failed": one.Failed = Js.As<double>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            Speech.Tally one = (Speech.Tally)item;
+            return new Speech.Tally { Asked = one.Asked, Said = one.Said, Passed = one.Passed, Failed = one.Failed };
+        }
+    }
+
     private sealed class SpotShape : Shape
     {
         private static readonly string[] s_names = { "x", "y" };
@@ -3462,6 +3703,43 @@ internal static partial class Plains
         {
             Terrain one = (Terrain)item;
             return new Terrain { Key = one.Key, Name = one.Name, Priority = one.Priority };
+        }
+    }
+
+    private sealed class TextLinkShape : Shape
+    {
+        private static readonly string[] s_names = { "at", "end", "href" };
+        public override string[] Names => s_names;
+        public override object New() => new TextLink();
+
+        public override object? Get(object item, string key)
+        {
+            TextLink one = (TextLink)item;
+            switch (key)
+            {
+                case "at": return one.At;
+                case "end": return one.End;
+                case "href": return one.Href;
+                default: return null;
+            }
+        }
+
+        public override bool Set(object item, string key, object? value)
+        {
+            TextLink one = (TextLink)item;
+            switch (key)
+            {
+                case "at": one.At = Js.As<int>(value); return true;
+                case "end": one.End = Js.As<int>(value); return true;
+                case "href": one.Href = Js.As<string>(value); return true;
+                default: return false;
+            }
+        }
+
+        public override object Copy(object item)
+        {
+            TextLink one = (TextLink)item;
+            return new TextLink { At = one.At, End = one.End, Href = one.Href };
         }
     }
 

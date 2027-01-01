@@ -1,6 +1,5 @@
 using System;
 using Transpose;
-using Transpose.Core;
 
 namespace Village;
 
@@ -11,6 +10,13 @@ public sealed class TextLink
     [Name("at")] public int At;
     [Name("end")] public int End;
     [Name("href")] public string Href = "";
+}
+
+/// <summary>Where something that begins as an address is in a text.</summary>
+internal sealed class AddressSpan
+{
+    public readonly int At, End;
+    public AddressSpan(int at, int end) { At = at; End = end; }
 }
 
 /// <summary>A part of a line to show: words, or a link when `Href` is there. A plain { text } or { text, href }.</summary>
@@ -38,8 +44,6 @@ public static class Links
     /// <summary>The longest address written out in the log, in characters.</summary>
     public const int LabelLength = 60;
 
-    /// <summary>[https://a.example](https://a.example): the first one ends at the "]".</summary>
-    private static readonly es5.RegExp s_address = new es5.RegExp(@"(?<![\p{L}\p{N}])https?:\/\/(?:(?!\]\()[^\s<>""`])+", "giu");
     /// <summary>What ends a sentence or closes an emphasis, and not an address.</summary>
     private const string After = ".,;:!?'*~|…";
     private static readonly Rows<string> s_brackets = Rows.Of("(", ")", "[", "]", "{", "}");
@@ -116,19 +120,18 @@ public static class Links
     public static Rows<TextLink> In(string text)
     {
         Rows<TextLink> list = new Rows<TextLink>();
-        s_address.lastIndex = 0;
-        for (Found? found = NetPage.Find(s_address, text); found != null; found = NetPage.Find(s_address, text))
+        for (AddressSpan? found = AccountRules.NextAddress(text, 0); found != null;)
         {
-            string address = Trimmed(Js.As<string>(found.Group(0)));
+            string address = Trimmed(Js.Slice(text, found.At, found.End));
             string? href = Target(address);
-            int end = found.Index + address.Length;
+            int end = found.At + address.Length;
             if (href != null)
             {
-                list.Add(new TextLink { At = found.Index, End = end, Href = href });
+                list.Add(new TextLink { At = found.At, End = end, Href = href });
             }
 
             // Another may start in what was left out of this one
-            s_address.lastIndex = Math.Max(end, found.Index + 1);
+            found = AccountRules.NextAddress(text, Math.Max(end, found.At + 1));
         }
 
         return list;
