@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds SDL3 for the Switch into kit/sdl3-switch, from kit/sdl3-switch-src:
-# devkitPro/SDL, branch switch-sdl-3.4, commit c329016c0e33.
+# devkitPro/SDL, branch switch-sdl-3.4, commit c329016c0e33, where setup.sh puts
+# tools/sdl3-switch.patch: without it a finger on the screen is never told of.
 set -euo pipefail
 spike="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 build="$spike/kit/sdl3-switch-build"

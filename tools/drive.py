@@ -1,7 +1,9 @@
 """Presses keys of the virtual screen and takes pictures of it, for an emulator.
 
 Usage: drive.py DIRECTORY STEP...
-Steps: wait:SECONDS  shot:NAME  hold:KEY[+KEY]:SECONDS  tap:KEY
+Steps: wait:SECONDS  shot:NAME  hold:KEY[+KEY]:SECONDS  tap:KEY  down:KEY  up:KEY  touch:X,Y
+down holds a key until up, for what one does meanwhile. touch is a finger there, in pixels of the
+whole picture: the button of the mouse, which Eden and Vita3K take for one.
 KEY is an X name (Left, x, Return). Vita3K takes the arrows for the pad, x for
 Cross, c for Circle, z for Square, v for Triangle, q and e for L and R, w a s d
 for the left stick, Shift_R for Select and Return for Start.
@@ -48,6 +50,16 @@ def key(name: str, down: bool) -> None:
     x11.XSync(display, 0)
 
 
+def touch(x: int, y: int) -> None:
+    xtst.XTestFakeMotionEvent(display, -1, x, y, 0)
+    x11.XSync(display, 0)
+    time.sleep(0.1)
+    for down in (1, 0):
+        xtst.XTestFakeButtonEvent(display, 1, down, 0)
+        x11.XSync(display, 0)
+        time.sleep(0.15)
+
+
 directory, *steps = sys.argv[1:]
 for step in steps:
     what, _, rest = step.partition(":")
@@ -55,6 +67,12 @@ for step in steps:
         time.sleep(float(rest))
     elif what == "shot":
         subprocess.run(["import", "-window", "root", f"{directory}/{rest}.png"], check=False)
+    elif what in ("down", "up"):
+        focus()
+        key(rest, what == "down")
+    elif what == "touch":
+        focus()
+        touch(*map(int, rest.split(",")))
     else:
         focus()
         names, _, seconds = rest.partition(":")

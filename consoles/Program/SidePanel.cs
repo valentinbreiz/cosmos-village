@@ -52,7 +52,7 @@ internal sealed class SidePanel
         for (int i = 0; i < hints.Length; i++)
         {
             string[] halves = hints[i].Split(": ");
-            double y = 98 + (i * 18);
+            double y = 98 + (i * 16);
             pen.FillStyle = "#ffd58a";
             pen.FillText(halves[0], 18, y);
             pen.FillStyle = "#dfe3f3";

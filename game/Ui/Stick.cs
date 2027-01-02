@@ -34,14 +34,23 @@ public sealed class Tabs
     /// <summary>Opens the panel one had last, or the first there is. False when there is none.</summary>
     public bool Open()
     {
-        Rows<Tab> offered = Offered();
-        if (offered.Count == 0)
+        Tab? last = Last();
+        if (last == null)
         {
             return false;
         }
 
-        (offered.Find(tab => tab.Name == _last) ?? offered[0]).Open();
+        last.Open();
         return true;
+    }
+
+    /// <summary>The name of the panel that Open opens, or null.</summary>
+    public string? Opens => Last()?.Name;
+
+    private Tab? Last()
+    {
+        Rows<Tab> offered = Offered();
+        return offered.Count == 0 ? null : offered.Find(tab => tab.Name == _last) ?? offered[0];
     }
 
     /// <summary>From that panel to the next one, or to the one before with -1.</summary>

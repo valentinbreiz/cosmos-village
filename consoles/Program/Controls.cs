@@ -16,6 +16,8 @@ internal sealed unsafe class Controls
     private static readonly string[] s_ways = { "up", "down", "left", "right" };
     private readonly bool[] _held = new bool[4];
     private readonly List<ulong> _fingers = new List<ulong>();
+    /// <summary>The fingers that are not for the village, until they go up.</summary>
+    private readonly List<ulong> _taken = new List<ulong>();
     private nint _pad;
     /// <summary>The buttons held a frame ago, by their place: whatever they do, one that was held is not pressed again.</summary>
     private int _before;
@@ -37,6 +39,8 @@ internal sealed unsafe class Controls
     public bool SaysYesAtRight = true;
     /// <summary>Who is told of a finger while a panel is open: where, in units of the canvas.</summary>
     public Action<double, double>? Touched;
+    /// <summary>Who is asked first about a finger on the village: whether it is theirs, in units of the canvas.</summary>
+    public Func<double, double, bool>? Takes;
     /// <summary>The player goes their own way, with the stick or a finger.</summary>
     public Action? Steered;
 
@@ -68,7 +72,10 @@ internal sealed unsafe class Controls
                     _pad = 0;
                     break;
                 case SdlWindow.FingerDown when isPanel && !isMap: Touched?.Invoke(next.X * Stage.Box.Width, next.Y * Stage.Box.Height); break;
+                case SdlWindow.FingerDown when Takes?.Invoke(next.X * Stage.Box.Width, next.Y * Stage.Box.Height) == true: _taken.Add(next.Finger); break;
                 case SdlWindow.FingerDown: Finger("pointerdown", next); break;
+                case SdlWindow.FingerMotion when _taken.Contains(next.Finger): break;
+                case SdlWindow.FingerUp or SdlWindow.FingerCanceled when _taken.Remove(next.Finger): break;
                 case SdlWindow.FingerMotion: Finger("pointermove", next); break;
                 case SdlWindow.FingerUp: Finger("pointerup", next); break;
                 case SdlWindow.FingerCanceled: Finger("pointercancel", next); break;

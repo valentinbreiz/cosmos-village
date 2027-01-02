@@ -69,7 +69,9 @@ setup_switch() {
     fi
     if [[ ! -f "$spike/kit/sdl3-switch/lib/libSDL3.a" ]]; then
         fetch "switch/SDL-$sdl.tar.gz" 6047e4787f105ab4a0c6293ee3090ce5d1ebad112fcbe2a3e5a8874b0cc6f709 "https://codeload.github.com/devkitPro/SDL/tar.gz/$sdl"
-        [[ -d "$spike/kit/sdl3-switch-src" ]] || unpack "switch/SDL-$sdl.tar.gz" kit/sdl3-switch-src --strip-components=1
+        rm -rf -- "$spike/kit/sdl3-switch-src"
+        unpack "switch/SDL-$sdl.tar.gz" kit/sdl3-switch-src --strip-components=1
+        patch -s -d "$spike/kit/sdl3-switch-src" -p1 < "$spike/tools/sdl3-switch.patch"
         "$spike/scripts/build-sdl3-switch.sh"
     fi
 }
