@@ -17,7 +17,7 @@ internal sealed class Online
     private readonly BlindStage _stage = new BlindStage();
 
     /// <summary>The panel that is open, or none, without a picture.</summary>
-    private sealed class BlindStage : IPanelStage, IHandView, IWriting
+    private sealed class BlindStage : IPanelStage, IHandView, IBodyView, IWriting
     {
         public Panel? Open;
         /// <summary>The line one is asked to write, until it is.</summary>
@@ -38,6 +38,7 @@ internal sealed class Online
 
         public void Hide(Panel panel) => Open = Open == panel ? null : Open;
         public void Serve(BagKeeper bag) { }
+        public void Serve(BodyKeeper body) { }
         public void Draw() { }
         public void Ask(Writing line)
         {
@@ -71,7 +72,7 @@ internal sealed class Online
 
     private Online(string world)
     {
-        _game = new Game(Js.As<Scene>(Json.Read(File.ReadAllBytes(Path.Combine(world, "scene.json")))), false, new GameViews { Panels = _stage, Hand = _stage, Writing = _stage })
+        _game = new Game(Js.As<Scene>(Json.Read(File.ReadAllBytes(Path.Combine(world, "scene.json")))), false, new GameViews { Panels = _stage, Hand = _stage, Body = _stage, Writing = _stage })
         {
             Told = words => Say("told " + words),
             Arrived = () => Say(FormattableString.Invariant($"map {_game!.MapId} {_game.Here.X} {_game.Here.Y}")),
@@ -173,6 +174,11 @@ internal sealed class Online
             // What is at hand: from one to the next, and what the button of the panels opens
             case "next": _game.Bag!.TakeNext(int.Parse(words[1])); Say("held " + _game.Bag.Held + " | " + _game.Tabs.Opens); break;
             case "shown": Shown(); break;
+            // How one is, whether one can sprint, and is a ghost
+            case "body":
+                BodyKeeper.Being? now = _game.Body!.Shown;
+                Say("body " + (now == null ? "none" : Body.CountOf(now.Food, now.Hearts)) + " | " + (PaceOf(true) < PaceOf(false) ? "sprints" : "walks") + " | " + (Ghosts.IsGhost(_together.UserId) ? "ghost" : "alive"));
+                break;
             // What one points at in build mode: a step, the button that puts it there or the one of a rectangle, which "up" lets go, and back
             case "aim": _game.Builder?.Aim?.Move(int.Parse(words[1]), int.Parse(words[2]), words.Length > 3); break;
             case "down": _game.Builder?.Aim?.Press(words.Length > 1); break;
@@ -186,6 +192,9 @@ internal sealed class Online
             case "house": Say("house " + _game.Near.Houses.On(words[1])); break;
         }
     }
+
+    /// <summary>How long a step takes, in a sprint or not.</summary>
+    private static double PaceOf(bool sprints) => Stride.StepMs(100, Spot.Of(0, 0), Spot.Of(0.25, 0), sprints);
 
     private void Written(string words, bool isDone)
     {

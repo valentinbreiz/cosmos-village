@@ -71,6 +71,11 @@ walks: pressed faster than the server answers, the last one is asked for and not
 had last, the bag, build mode or the chat. On a Switch and a Vita a finger on the bar does the same, and on what is in the hand, uses it.
 A guest has no bar, and L and R change the hour.
 
+Over the bar are the hearts and the food, as on the page. On an empty stomach one no longer sprints, and without a heart one is a ghost
+until one eats: before 2027-01-02 the consoles showed nothing of it and did not do it either. What to do about it, and the skills, are on a
+fourth panel, You (`../game/Play/YouPanel.cs`), which a finger on the hearts opens too. What is said for a moment at the top is put on as
+many rows as it takes.
+
 Played so on 2027-01-02 on the three, in emulators, against the live server of the site with an invented homeserver: things changed and used,
 five times in all, in one walk without a stop, and on the Switch and the Vita a place of the bar touched on the way. The 3DS stays at 60 frames a second.
 

@@ -579,17 +579,37 @@ def ups_and_downs(game, line):
     check("   with a word to the server", line.next(8) is not None or not line.open)
 
 
+def how_one_is(game, line):
+    def told(**now):
+        line.tell({"t": "body", **now})
+        time.sleep(0.15)
+        return game.ask("body", "body")
+    check("how one is comes with the welcome", game.ask("body", "body") == "body Hearts: 3.5 of 5. Food: 60 of 100 | sprints | alive", game.seen[-1])
+    game.type("bag")
+    check("   and has a panel beside the others", (game.until("bag on") or "").startswith("bag on Bag | Bag* | Build | Chat | You | Close"), game.seen[-1])
+    check("   with what to do about it", game.ask("tab -1", "you on") == "you on You | Bag | Build | Chat | You* | Close | Your hearts are coming back.", game.seen[-1])
+    check("an empty stomach does not sprint", told(food=0, hearts=3, done={"dig": 13}) == "body Hearts: 1.5 of 5. Food: 0 of 100 | walks | alive", game.seen[-1])
+    check("   and is told of it", any(one.startswith("told Your stomach is empty") for one in game.seen[-4:]), game.seen[-4:])
+    check("   on the panel too", game.ask("shown", "you on").endswith("| Your stomach is empty: eat, or you lose hearts as you go."), game.seen[-1])
+    check("without a heart one is a ghost", told(food=0, hearts=0, done={"dig": 14}) == "body Hearts: 0 of 5. Food: 0 of 100 | walks | ghost", game.seen[-1])
+    check("   and is told of it", any(one.startswith("told You have no heart left") for one in game.seen[-4:]), game.seen[-4:])
+    check("a meal brings one back", told(food=12, hearts=1, done={"dig": 14}) == "body Hearts: 0.5 of 5. Food: 12 of 100 | sprints | alive", game.seen[-1])
+    check("where nobody is hungry none of it is there", told(food=None) == "body none | sprints | alive" and game.ask("shown", "bag") == "bag closed", game.seen[-1])
+
+
 def another_evening():
     matrix.asked.clear()
     matrix.chunked, site.chunked, matrix.hasty = True, True, True
     game = Game(site.address)
     line = sockets.get(timeout=15)
     check("the next time one is in at once, whatever the answers are cut in", line.next()["t"] == "hello" and not [one for one in matrix.asked if one[1].endswith("/login")])
-    line.tell(WELCOME)
+    # This one counts what its members eat
+    line.tell({**WELCOME, "body": {"food": 60, "hearts": 7, "done": {"dig": 12}}})
     line.tell({"t": "here", "n": 1, "map": "1", "players": [{"id": BOB, "x": 28, "y": 25, "f": 1}]})
     time.sleep(1)
     check("and a homeserver that keeps no connection", people(game).get(BOB, [""])[0] == "Bob the builder", game.seen[-5:])
     matrix.chunked, site.chunked, matrix.hasty = False, False, False
+    how_one_is(game, line)
     plans["logout"] = (503, "")
     check("cannot sign out while the homeserver is away", game.ask("out", "out:") == "out: The chat's server does not answer. Try again." and kept_token())
     plans["logout"] = (200, {})

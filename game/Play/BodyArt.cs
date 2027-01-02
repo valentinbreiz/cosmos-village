@@ -7,6 +7,8 @@ public static class BodyArt
 {
     // How many pictures a row has, how wide each is, and how far one is from the next
     private const double Many = 5, Wide = 9, Step = 10;
+    /// <summary>How large a row is, a pixel for one of the drawing.</summary>
+    public const double Across = (Many * Step) - 1, High = 9;
     // What one no longer has, inside its outline
     private const string Outline = "k", None = ".", Empty = "#6b6478";
 
@@ -41,12 +43,24 @@ public static class BodyArt
         return Rows.Of(RowOf(s_heart, Body.RowOf(hearts, rules.Hearts)), RowOf(s_food, Body.RowOf(food, rules.Full)));
     }
 
+    /// <summary>The same two, from there on that canvas.</summary>
+    public static void DrawHearts(Canvas pen, double hearts, double left, double top) => DrawRow(pen, s_heart, Many, Body.RowOf(hearts, Body.Rules.Hearts), left, top);
+    public static void DrawFood(Canvas pen, double food, double left, double top) => DrawRow(pen, s_food, Many, Body.RowOf(food, Body.Rules.Full), left, top);
+
+    /// <summary>A heart alone, full.</summary>
+    public static void DrawHeart(Canvas pen, double left, double top) => DrawRow(pen, s_heart, 1, 1, left, top);
+
     /// <summary>A row of five, of which so many are full.</summary>
     private static Surface RowOf(Rows<string> lines, double full)
     {
-        Surface row = Surface.Make((Many * Step) - 1, lines.Count);
-        Canvas ctx = row.Pen();
-        for (int n = 0; n < Many; n++)
+        Surface row = Surface.Make(Across, lines.Count);
+        DrawRow(row.Pen(), lines, Many, full, 0, 0);
+        return row;
+    }
+
+    private static void DrawRow(Canvas ctx, Rows<string> lines, double many, double full, double left, double top)
+    {
+        for (int n = 0; n < many; n++)
         {
             for (int y = 0; y < lines.Count; y++)
             {
@@ -60,11 +74,9 @@ public static class BodyArt
                     }
 
                     ctx.FillStyle = ink == Outline || x < (full - n) * Wide ? s_inks.Of(ink) : Empty;
-                    ctx.FillRect((n * Step) + x, y, 1, 1);
+                    ctx.FillRect(left + (n * Step) + x, top + y, 1, 1);
                 }
             }
         }
-
-        return row;
     }
 }

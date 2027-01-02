@@ -20,8 +20,8 @@ internal sealed class Caption
     private Rows<string> _lines = new Rows<string>();
     private double _wide;
 
-    /// <summary>`foot`: what of the foot of the screen is for something else, in its own units.</summary>
-    public void Draw(Canvas pen, string words, bool isWrong, double foot = 0)
+    /// <summary>`foot`: what of the foot of the screen is for something else, in its own units. Wider than `between`, it goes `higher` by that.</summary>
+    public void Draw(Canvas pen, string words, bool isWrong, double foot = 0, double between = double.PositiveInfinity, double higher = 0)
     {
         if (words == "")
         {
@@ -39,6 +39,7 @@ internal sealed class Caption
             Lay(pen, words, room);
         }
 
+        foot += _wide > between ? higher : 0;
         double high = (_lines.Count * Skin.Line) + (2 * Over), left = Math.Floor((room - _wide) / 2), top = Math.Floor(Stage.Box.Height / scale) - (foot == 0 ? Away : foot + Above) - high;
         pen.FillStyle = isWrong ? WrongGround : Ground;
         pen.FillRect(left, top, _wide, high);

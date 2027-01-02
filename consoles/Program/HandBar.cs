@@ -4,11 +4,11 @@ namespace Village;
 
 /// <summary>
 /// Over the village, at the foot of the screen: what one reaches without opening anything. The pockets, between the two buttons
-/// that go from one to the next, and what the button of the panels opens. Over them, what the hand does here with its button, and
-/// what one feels. A guest has none of it. It is drawn on a sheet of its own, again when something in it changed alone: it is many
-/// pictures for a 3DS.
+/// that go from one to the next, and what the button of the panels opens. Over them the hearts and the food, and between these
+/// what the hand does here with its button, and what one feels. A guest has none of it. It is drawn on a sheet of its own, again
+/// when something in it changed alone: it is many pictures for a 3DS.
 /// </summary>
-internal sealed class HandBar : IHandView
+internal sealed class HandBar : IHandView, IBodyView
 {
     private const string Before = "L", After = "R", Triangle = "Triangle", Around = "#fbf6ea";
     /// <summary>In units of the letters: a place, what is between two, what is around all of them and under them.</summary>
@@ -19,12 +19,15 @@ internal sealed class HandBar : IHandView
     private const double Small = 0.5, Picture = 32;
     private const double First = Edge + CapWide + Beside, Last = First + (Pockets.Many * (Tile + Gap)) - Gap + Beside, Panels = Last + CapWide + Apart;
     private const double Wide = Panels + Tile + Edge, High = Edge + Tile + Edge;
+    /// <summary>What the hearts and the food take over the bar, what is between them for words, and how far over them a finger is still on them.</summary>
+    private const double RowHigh = BodyArt.High + 2, Between = Wide - (2 * (Edge + BodyArt.Across)) - (2 * Gap), Reach = 8;
 
     private readonly Caption _caption = new Caption();
     private readonly Surface _sheet = new Surface(1, 1);
     private readonly Photo _bagPicture = new Photo(), _buildPicture = new Photo();
     private readonly string _panelsKey;
     private BagKeeper? _bag;
+    private BodyKeeper? _body;
     private bool _isOld = true;
     /// <summary>What is on the sheet, in words.</summary>
     private string _shown = "";
@@ -55,14 +58,16 @@ internal sealed class HandBar : IHandView
     public string UseKey { get; }
 
     public void Serve(BagKeeper bag) => _bag = bag;
+    public void Serve(BodyKeeper body) => _body = body;
 
     /// <summary>Something of it may have changed: it is looked at before the next picture.</summary>
     public void Draw() => _isOld = true;
 
     private bool IsThere => _bag != null && _bag.IsOffered;
+    private double Over => _body?.Shown == null ? 0 : RowHigh;
 
     /// <summary>What it takes of the foot of the screen, in units of the letters.</summary>
-    public double Room => IsThere ? High + Foot : 0;
+    public double Room => IsThere ? Over + High + Foot : 0;
 
     private static double Left => Math.Floor(((Stage.Box.Width / Caption.Scale) - Wide) / 2);
     private static double Top => Math.Floor(Stage.Box.Height / Caption.Scale) - High - Foot;
@@ -73,9 +78,21 @@ internal sealed class HandBar : IHandView
     {
         x = (x / Caption.Scale) - Left;
         y = (y / Caption.Scale) - Top;
-        if (!IsThere || x < 0 || y < 0 || x >= Wide)
+        if (!IsThere || x < 0 || x >= Wide || y < (Over == 0 ? 0 : -Over - Reach))
         {
             return false;
+        }
+
+        if (y < 0)
+        {
+            // Between the two it is the village, or the words over it
+            bool isOn = Math.Min(x, Wide - x) < Edge + BodyArt.Across + Gap;
+            if (isOn)
+            {
+                _body!.Open();
+            }
+
+            return isOn;
         }
 
         if (x >= Panels - Beside)
@@ -102,7 +119,7 @@ internal sealed class HandBar : IHandView
             return;
         }
 
-        double scale = Caption.Scale;
+        double scale = Caption.Scale, high = Over + High;
         if (_isOld)
         {
             _isOld = false;
@@ -111,21 +128,26 @@ internal sealed class HandBar : IHandView
             {
                 _shown = shown;
                 _sheet.Width = Wide * scale;
-                _sheet.Height = High * scale;
+                _sheet.Height = high * scale;
                 _sheet.Pen().Scale(scale, scale);
                 Paint(_sheet.Pen());
             }
         }
 
-        pen.DrawImage(_sheet, 0, 0, Wide * scale, High * scale, Left * scale, Top * scale, Wide * scale, High * scale);
+        pen.DrawImage(_sheet, 0, 0, Wide * scale, high * scale, Left * scale, (Top - Over) * scale, Wide * scale, high * scale);
         BagKeeper bag = _bag!;
-        _caption.Draw(pen, (bag.DeedLabel ?? "") + (bag.DeedLabel != null && bag.Feelings != "" ? "   " : "") + bag.Feelings, false, Room);
+        _caption.Draw(pen, (bag.DeedLabel ?? "") + (bag.DeedLabel != null && bag.Feelings != "" ? "   " : "") + bag.Feelings, false, High + Foot, Over == 0 ? double.PositiveInfinity : Between, Over);
     }
 
     /// <summary>All that is seen on the sheet.</summary>
     private string Words()
     {
         string words = Game!.Tabs.Opens + "|" + _bag!.Held;
+        if (_body?.Shown is { } now)
+        {
+            words += "|" + Js.Text(Body.RowOf(now.Hearts, Body.Rules.Hearts)) + " " + Js.Text(Body.RowOf(now.Food, Body.Rules.Full));
+        }
+
         for (int i = 0; i < Pockets.Many; i++)
         {
             string? key = _bag.Pockets.At(i);
@@ -141,6 +163,13 @@ internal sealed class HandBar : IHandView
         pen.TextAlign = "left";
         pen.TextBaseline = "alphabetic";
         pen.ImageSmoothingEnabled = false;
+        if (_body?.Shown is { } now)
+        {
+            BodyArt.DrawHearts(pen, now.Hearts, Edge, 0);
+            BodyArt.DrawFood(pen, now.Food, Wide - Edge - BodyArt.Across, 0);
+            pen.Translate(0, RowHigh);
+        }
+
         double middle = Edge + ((Tile - Cap) / 2);
         Key(pen, Before, Edge, middle);
         for (int i = 0; i < Pockets.Many; i++)
@@ -197,7 +226,7 @@ internal sealed class HandBar : IHandView
         }
     }
 
-    /// <summary>What the button of the panels opens: the bag, build mode, or the chat, of which there is no picture.</summary>
+    /// <summary>What the button of the panels opens: the bag, build mode, how one is, or the chat, of which there is no picture.</summary>
     private void PanelsTile(Canvas pen)
     {
         Frame(pen, "button", Panels);
@@ -205,6 +234,14 @@ internal sealed class HandBar : IHandView
         if (opens == "chat")
         {
             Bubble(pen, Panels + 6, Edge + 6);
+        }
+        else if (opens == "you")
+        {
+            pen.Save();
+            pen.Translate(Panels + 5, Edge + 5);
+            pen.Scale(2, 2);
+            BodyArt.DrawHeart(pen, 0, 0);
+            pen.Restore();
         }
         else
         {

@@ -42,7 +42,7 @@ public sealed unsafe class Play
         _panels = new PanelScreen(machine.Stick);
         _hand = new HandBar(machine.UseButton, machine.PanelsButton);
         _writing = new WritePanel { Hints = machine.PanelHints };
-        _game = new Game(ReadScene(machine), false, new GameViews { Panels = _panels, Hand = _hand, Writing = _writing, Free = () => Over == null }) { Arrived = Arrive, Told = Say };
+        _game = new Game(ReadScene(machine), false, new GameViews { Panels = _panels, Hand = _hand, Body = _hand, Writing = _writing, Free = () => Over == null }) { Arrived = Arrive, Told = Say };
         _hand.Game = _game;
         _together = new Together(_game) { Changed = TakeChange };
         _account = new AccountPanel(_together) { Hints = machine.PanelHints };

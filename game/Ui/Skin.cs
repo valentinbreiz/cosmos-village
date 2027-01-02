@@ -16,7 +16,8 @@ public sealed class Skin
     /// <summary>How high a line is, and where its letters stand in it.</summary>
     public const double Line = 16, Foot = 13;
 
-    private const string Wood = "#c07850", Paper = "#d0be9c", LowPaper = "#c3ac90", Gold = "#daa463";
+    public const string Wood = "#c07850", LowPaper = "#c3ac90";
+    private const string Paper = "#d0be9c", Gold = "#daa463";
 
     /// <summary>Something wide or high as one likes, out of one picture: its corners stay as they are, the rest is stretched.</summary>
     private sealed class Cut

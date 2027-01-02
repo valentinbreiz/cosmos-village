@@ -47,8 +47,7 @@ public sealed class BodyPanel : IBodyView
             return;
         }
 
-        BodyBook rules = Body.Rules;
-        string words = "Hearts: " + Js.Text(now.Hearts / 2) + " of " + Js.Text(rules.Hearts / 2) + ". Food: " + Js.Text(now.Food) + " of " + Js.Text(rules.Full);
+        string words = Body.CountOf(now.Food, now.Hearts);
         Elements.Fill(_open, RowsOf(now));
         _open.title = words;
         _open.setAttribute("aria-label", words);
