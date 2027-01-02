@@ -3,6 +3,13 @@
 One game in C#, for the browser, the Switch, the PS Vita and the 3DS. The page is online at
 <https://chat.gocosmos.org/village/>. The consoles run it in emulators, and the 3DS game ran on a New 3DS XL: no real Switch or Vita yet.
 
+**In a browser**: what is at hand in a bar with a mouse, and under the thumb on a phone
+
+<p>
+<img src="screenshots/web-bar.png" width="76%" alt="Browser: three people by the fountain, and the bar with five things, the bag and build mode">
+<img src="screenshots/web-phone.png" width="22%" alt="Phone: walking with the stick at the left, with the large button, the bag and build mode at the right">
+</p>
+
 **Nintendo Switch**: an evening on the square with others, and the bag
 
 <p>
@@ -24,7 +31,7 @@ One game in C#, for the browser, the Switch, the PS Vita and the 3DS. The page i
 <img src="screenshots/3ds-bag.png" width="49%" alt="3DS: the bag, and the buttons on the lower screen">
 </p>
 
-In Eden, Vita3K and Azahar, signed in on a server of our own: Alice, Bob and Carol are invented. The artwork is by [LimeZu](https://limezu.itch.io/).
+Taken in Chromium (the phone is simulated), Eden, Vita3K and Azahar, signed in on a server of our own: Alice, Bob and Carol are invented. The artwork is by [LimeZu](https://limezu.itch.io/).
 
 | Directory | What it holds |
 | --- | --- |
