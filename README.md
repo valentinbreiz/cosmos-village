@@ -10,11 +10,11 @@ One game in C#, for the browser, the Switch, the PS Vita and the 3DS. The page i
 <img src="screenshots/web-phone.png" width="22%" alt="Phone: walking with the stick at the left, with the large button, the bag and build mode at the right">
 </p>
 
-**Nintendo Switch**: an evening on the square with others, and the bag
+**Nintendo Switch**: an evening on the square with others, and a parcel to claim
 
 <p>
 <img src="screenshots/switch-evening.png" width="49%" alt="Switch: three people by the fountain in the evening, with what they say above them and at the side, the bar of what is at hand, the hearts and the food">
-<img src="screenshots/switch-bag.png" width="49%" alt="Switch: the bag, with a fishing rod chosen">
+<img src="screenshots/switch-parcel.png" width="49%" alt="Switch: at the sign of a free parcel, with the panel to claim it">
 </p>
 
 **PS Vita**: build mode, and the chat
