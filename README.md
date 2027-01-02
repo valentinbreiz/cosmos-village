@@ -13,7 +13,7 @@ One game in C#, for the browser, the Switch, the PS Vita and the 3DS. The page i
 **Nintendo Switch**: an evening on the square with others, and the bag
 
 <p>
-<img src="screenshots/switch-evening.png" width="49%" alt="Switch: three people by the fountain in the evening, with what they say above them and at the side, and the bar of what is at hand">
+<img src="screenshots/switch-evening.png" width="49%" alt="Switch: three people by the fountain in the evening, with what they say above them and at the side, the bar of what is at hand, the hearts and the food">
 <img src="screenshots/switch-bag.png" width="49%" alt="Switch: the bag, with a fishing rod chosen">
 </p>
 
@@ -27,7 +27,7 @@ One game in C#, for the browser, the Switch, the PS Vita and the 3DS. The page i
 **Nintendo 3DS**, both screens: the square, and the bag
 
 <p>
-<img src="screenshots/3ds-evening.png" width="49%" alt="3DS: three people talking on the square, the bar of what is at hand, and the buttons on the lower screen">
+<img src="screenshots/3ds-evening.png" width="49%" alt="3DS: three people talking on the square, the bar of what is at hand, the hearts and the food, and the buttons on the lower screen">
 <img src="screenshots/3ds-bag.png" width="49%" alt="3DS: the bag, and the buttons on the lower screen">
 </p>
 
@@ -60,7 +60,7 @@ it is for. A part has its rules in a class, and an interface for whatever shows 
 | The bag, and the five things at hand | `BagKeeper`, `Pockets` | `IBagView` | **every version: `game/Play/BagPanel`** |
 | What the hand can do, beside the map | `BagKeeper` | `IHandView` | the page: `HandBar` (a bar with a mouse, a corner with a finger), the consoles: `HandBar`, a bar too |
 | The chat of the map, and who speaks aloud there | `ChatKeeper`, `../People/Speech`, `../Net/Rooms` | `IChatView` | the page: `Chat`; with a stick: `game/Play/ChatPanel` |
-| Hearts, food, skills | `BodyKeeper` | `IBodyView` | the page: `BodyPanel` |
+| Hearts, food, skills | `BodyKeeper` | `IBodyView` | the page: `BodyPanel`, the consoles: `HandBar`; with a stick: `game/Play/YouPanel` |
 | An animal | `Meeting` | `IMeetingView` | the page: `MeetingBox` |
 | A building, a parcel | `PlaceCard` | `IPlaceView` | the page: `PlacePanel` |
 

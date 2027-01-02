@@ -85,6 +85,12 @@ public static class Body
         return new BodySkills(skills, sum);
     }
 
+    /// <summary>How many hearts and how much food, in words.</summary>
+    public static string CountOf(double food, double hearts)
+    {
+        return "Hearts: " + Js.Text(hearts / 2) + " of " + Js.Text(s_rules.Hearts / 2) + ". Food: " + Js.Text(food) + " of " + Js.Text(s_rules.Full);
+    }
+
     /// <summary>What the panel says of it, in a line.</summary>
     public static string WordsOf(double food, double hearts)
     {

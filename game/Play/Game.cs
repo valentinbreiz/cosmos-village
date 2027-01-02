@@ -35,7 +35,7 @@ public sealed class GameViews
 /// village as its members make it, Rights what one may change.
 ///
 /// A view is drawn here too when it is a Panel (game/Ui): build mode and the bag
-/// are, and the chat where there is no page. The others are still of whoever shows the game (Host of the page, Play of a
+/// are, and the chat and how one is where there is no page. The others are still of whoever shows the game (Host of the page, Play of a
 /// console), who makes one with its views, and hears the events below for the
 /// rest of what it draws.
 /// </summary>
@@ -55,6 +55,7 @@ public sealed class Game : IEngineHost
     private BagPanel? _bagPanel;
     private BuildPanel? _buildPanel;
     private readonly ChatPanel? _chatPanel;
+    private YouPanel? _youPanel;
 
     public readonly Scene Scene;
     /// <summary>The maps by their id, the rooms of the houses with them.</summary>
@@ -165,6 +166,13 @@ public sealed class Game : IEngineHost
         if (_views.Body != null)
         {
             Body = MakeBody(_views.Body);
+            // A page has its own, of HTML
+            if (_views.Panels != null && _views.Panels.Stick != null)
+            {
+                _youPanel = new YouPanel(_views.Panels, Skin, Tabs);
+                _youPanel.Serve(Body);
+                Tabs.Add("you", "You", () => Body.Shown != null, Body.Open);
+            }
         }
 
         if (_views.Animals != null)
@@ -210,6 +218,7 @@ public sealed class Game : IEngineHost
         _bagPanel?.Draw();
         _buildPanel?.Draw();
         _chatPanel?.Draw();
+        _youPanel?.Draw();
     }
 
     private void OpenChat()
@@ -321,9 +330,11 @@ public sealed class Game : IEngineHost
                 Builder?.Close();
                 Handling?.Close();
                 Bag?.Close();
+                _chatPanel?.Close();
             },
             Change = () =>
             {
+                _youPanel?.Draw();
                 BodyChanged?.Invoke();
                 Place.Draw();
             },

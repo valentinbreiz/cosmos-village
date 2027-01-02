@@ -79,4 +79,9 @@ export default [
     ["talk", "ChatPanel", "if (photo != null) {", "if (true) {"],
     ["talk", "Panel", "part.Rolls || (!on.Rolls && part.IsFoot === on.IsFoot)", "true"],
     ["talk", "Sheet", "block.Parts[n].IsFoot = true;", ""],
+    ["you", "YouPanel", "now.Food === 0 ? ", "false ? "],
+    ["you", "YouPanel", "if (this._body.IsOpen) {", "if (this._body.Shown != null) {"],
+    ["you", "YouPanel", "sheet.Across = 3;", ""],
+    ["you", "BeingPart", "this._isWide = room >=", "this._isWide = room <"],
+    ["you", "BodyArt", "top + y", "y"],
 ];
