@@ -34,7 +34,7 @@ A console that runs homebrew is needed. These games were played in emulators (Ed
 
 ### Credits
 
-- The pictures are [LimeZu](https://limezu.itch.io/)'s, from [Modern Interiors](https://limezu.itch.io/moderninteriors) and [Modern Exteriors](https://limezu.itch.io/modernexteriors). They are in the games to play with, not to be taken out and handed on.
+- The pictures are [LimeZu](https://limezu.itch.io/)'s, from [Modern Interiors](https://limezu.itch.io/moderninteriors), [Modern Exteriors](https://limezu.itch.io/modernexteriors), [Modern Farm](https://limezu.itch.io/modernfarm) and [Modern User Interface](https://limezu.itch.io/modernuserinterface). They are in the games to play with, not to be taken out and handed on.
 - The village comes from [Valour](https://github.com/Valour-Software/Valour), under the [GNU AGPL, version 3 or later](https://www.gnu.org/licenses/agpl-3.0.html), and so does this one. [Its source]($repository/tree/$tag).
 
 EOF
