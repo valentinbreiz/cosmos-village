@@ -45,7 +45,7 @@ Taken in Chromium (the phone is simulated), Eden, Vita3K and Azahar, signed in o
 
 Transpose translates `game/` and `web/src/` to JavaScript (no WebAssembly). NativeAOT compiles `game/` and `consoles/` to machine code.
 
-**A rule of the game is in `game/`, and so is a panel it draws itself** (the bag, build mode and, away from the page, the chat). `game/` knows nothing of a browser nor of a console: it sees `Canvas`,
+**A rule of the game is in `game/`, and so is a panel it draws itself** (the bag, build mode and, away from the page, all the others). `game/` knows nothing of a browser nor of a console: it sees `Canvas`,
 `Rows`, `Js`..., which `web/src/Platform` and `consoles/Platform` each write their own way, under the same names.
 
 ## How the game is put together
@@ -55,14 +55,15 @@ it is for. A part has its rules in a class, and an interface for whatever shows 
 
 | Part | Rules, in `game/Play` | Interface | What shows it |
 | --- | --- | --- | --- |
-| A piece of furniture one chose | `Handling` | `IPieceView` | the page: `PieceBox` |
+| A piece of furniture one chose | `Handling`, and `Aim` for one carried with a stick | `IPieceView` | the page: `PieceBox`; with a stick: `game/Play/Boxes.cs` |
 | Build mode | `Builder`, and `Aim` for a stick on the map | `IBuildView` | **every version: `game/Play/BuildPanel`**; beside the map, the page has `BuildBar` |
 | The bag, and the five things at hand | `BagKeeper`, `Pockets` | `IBagView` | **every version: `game/Play/BagPanel`** |
 | What the hand can do, beside the map | `BagKeeper` | `IHandView` | the page: `HandBar` (a bar with a mouse, a corner with a finger), the consoles: `HandBar`, a bar too |
 | The chat of the map, and who speaks aloud there | `ChatKeeper`, `../People/Speech`, `../Net/Rooms` | `IChatView` | the page: `Chat`; with a stick: `game/Play/ChatPanel` |
 | Hearts, food, skills | `BodyKeeper` | `IBodyView` | the page: `BodyPanel`, the consoles: `HandBar`; with a stick: `game/Play/YouPanel` |
-| An animal | `Meeting` | `IMeetingView` | the page: `MeetingBox` |
-| A building, a parcel | `PlaceCard` | `IPlaceView` | the page: `PlacePanel` |
+| An animal | `Meeting` | `IMeetingView` | the page: `MeetingBox`; with a stick: `Boxes.cs` |
+| A building, a parcel | `PlaceCard` | `IPlaceView` | the page: `PlacePanel`; with a stick: `Boxes.cs` |
+| What is beside the player, for one button | `Around` | none: a name and what it does | with a stick: the line over the `HandBar` of the consoles. A page has a pointer |
 
 `Company` has the player and the connection to the others, `Rights` what one may change and where, `Walker` the way to something,
 `Refusals` the words for each no of the server, `../Net/Questions.cs` what is asked of it, `../Net/Neighbours.cs` the village as its
@@ -85,8 +86,9 @@ protected override void Describe(Sheet sheet)
 `Panel` lays it out for the room there is (one column, two, or smaller on a 3DS), draws it with the pictures of `Skin`, and turns a mouse,
 a finger, a stick or keys into presses. A version only says where panels go and what is pressed: `IPanelStage`, which is `PagePanels` on the
 page and `PanelScreen` on the consoles. Its `Stick` has the names of the buttons, or is null where there is a pointer: with one, a panel that
-wants the map gives it the whole screen, and comes back after. The other panels are still HTML: **to give the consoles one of them, write it as a `Panel` in
-`game/`** and take its HTML away.
+wants the map gives it the whole screen, and comes back after. The others of the page are HTML, and the
+consoles have a `Panel` of `game/` for each. **A view left null in `GameViews` takes that part out of the game, rules and all**, unless there is a stick:
+`Game` then makes its own.
 
 A panel can keep parts at its foot (`Sheet.Foot`) and be looked at from its end (`Sheet.IsFromEnd`), as the chat does. Where there is no
 keyboard, a version writes a line its own way: `IWriting`, which is `WritePanel` on the consoles.

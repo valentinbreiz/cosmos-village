@@ -237,6 +237,8 @@ public sealed class Sheet
     public int Across = 5;
     /// <summary>And how many in a room that is wide and too low for that, or 0 when it is never more.</summary>
     public int Broad;
+    /// <summary>How wide it is in one column, or 0 for as wide as any: a box beside what it is of hides less of the map.</summary>
+    public double Narrow;
     /// <summary>The key of the part one is on first, with the stick or the keys, or null for the first there is.</summary>
     public string? Start;
     /// <summary>It takes all the height there is; it is in two columns of small things wherever that goes.</summary>

@@ -163,7 +163,7 @@ public abstract class Panel
         pen.Font = Skin.Font;
         _sheet = new Sheet();
         Describe(_sheet);
-        double narrow = fills ? width : Math.Min(width, Narrow), wide = fills ? width : Math.Min(width, Wide);
+        double narrow = fills ? width : Math.Min(width, _sheet.Narrow > 0 ? _sheet.Narrow : Narrow), wide = fills ? width : Math.Min(width, Wide);
         bool fits = (!_sheet.IsTight && (Try(pen, narrow, height, SheetSizes.Roomy, false) || Try(pen, wide, height, SheetSizes.Roomy, true) || TryBroad(pen, wide, height)))
             || Try(pen, wide, height, SheetSizes.Tight, true);
         if (!fits)

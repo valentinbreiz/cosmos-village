@@ -25,12 +25,15 @@ internal sealed unsafe class Controls
     /// <summary>The way the stick is pushed on a panel, and when it counts once more.</summary>
     private int _pushed;
     private double _pushedAgain;
+    /// <summary>The stick does not count before it is let go of: for walking, and on the panel that opened meanwhile.</summary>
+    private bool _rests, _restsOnPanel;
+    private bool _wasPanel;
 
     /// <summary>What was pressed since the last frame.</summary>
     [Flags]
     public enum Pressed
     {
-        None = 0, Weather = 1, Earlier = 2, Later = 4, Use = 8, Closer = 16, Further = 32, Leave = 64, Account = 128, Bag = 524288,
+        None = 0, Sky = 1, Earlier = 2, Later = 4, Use = 8, Closer = 16, Further = 32, Leave = 64, Around = 128, Bag = 524288,
         // On a panel
         Up = 256, Down = 512, Left = 1024, Right = 2048, Yes = 4096, No = 8192, Erase = 16384, Space = 32768, Capitals = 65536, Signs = 131072, Next = 262144,
     }
@@ -82,6 +85,9 @@ internal sealed unsafe class Controls
             }
         }
 
+        // Opened while one walked: the way one went is not a choice on it
+        _restsOnPanel |= isPanel && !_wasPanel;
+        _wasPanel = isPanel;
         if (_pad == 0)
         {
             Walk(0, 0, false);
@@ -112,8 +118,9 @@ internal sealed unsafe class Controls
         }
 
         _pushed = 0;
-        Walk(x, y, Is(South));
-        return pressed | If(fresh, North, Pressed.Bag) | If(fresh, East, Pressed.Use) | If(fresh, LeftShoulder, Pressed.Earlier) | If(fresh, RightShoulder, Pressed.Later) | If(fresh, Back, Pressed.Weather) | If(fresh, West, Pressed.Account)
+        _rests = _rests && (x != 0 || y != 0);
+        Walk(_rests ? 0 : x, _rests ? 0 : y, Is(South));
+        return pressed | If(fresh, North, Pressed.Bag) | If(fresh, East, Pressed.Use) | If(fresh, LeftShoulder, Pressed.Earlier) | If(fresh, RightShoulder, Pressed.Later) | If(fresh, Back, Pressed.Sky) | If(fresh, West, Pressed.Around)
             | ((fresh & Closer) != 0 ? Pressed.Closer : 0) | ((fresh & Further) != 0 ? Pressed.Further : 0) | If(fresh, Start, Pressed.Leave);
     }
 
@@ -134,6 +141,12 @@ internal sealed unsafe class Controls
         x = x != 0 ? x : (Is(CrossRight) ? 1 : 0) - (Is(CrossLeft) ? 1 : 0);
         y = y != 0 ? y : (IsPulled(RightAxisY, 1) ? 1 : 0) - (IsPulled(RightAxisY, -1) ? 1 : 0);
         Pressed way = x == 0 && y == 0 ? Pressed.None : Math.Abs(x) > Math.Abs(y) ? (x > 0 ? Pressed.Right : Pressed.Left) : y > 0 ? Pressed.Down : Pressed.Up;
+        _restsOnPanel = _restsOnPanel && way != Pressed.None;
+        if (_restsOnPanel)
+        {
+            return Pressed.None;
+        }
+
         double now = Stage.Now();
         if ((int)way == _pushed && (way == Pressed.None || now < _pushedAgain))
         {
@@ -144,6 +157,9 @@ internal sealed unsafe class Controls
         _pushed = (int)way;
         return way;
     }
+
+    /// <summary>The player is taken somewhere: the way they still hold the stick is not for that. Once they let go of it, it counts again.</summary>
+    public void Rest() => _rests = true;
 
     /// <summary>A door makes the engine let go of all keys. A keyboard repeats the one still held; here it is pressed again.</summary>
     public void PressAgain() => Array.Clear(_held);
@@ -157,17 +173,17 @@ internal sealed unsafe class Controls
     private void Walk(double x, double y, bool sprints)
     {
         string way = x == 0 && y == 0 ? "" : Stride.WayOfFinger(x, y);
+        if (way != "")
+        {
+            Steered?.Invoke();
+        }
+
         for (int i = 0; i < s_ways.Length; i++)
         {
             bool held = way.Contains(s_ways[i], StringComparison.Ordinal);
             if (held != _held[i])
             {
                 _held[i] = held;
-                if (held)
-                {
-                    Steered?.Invoke();
-                }
-
                 Stage.Fire(Stage.Window, held ? "keydown" : "keyup", new KeyEvent { Key = s_ways[i], ShiftKey = sprints });
             }
         }

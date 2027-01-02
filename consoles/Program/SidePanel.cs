@@ -48,7 +48,7 @@ internal sealed class SidePanel
             pen.FillText(lines[i], 18, 52 + (i * 18));
         }
 
-        string[] hints = _machine.Hints.Split('\n');
+        string[] hints = (account == "" ? _machine.GuestHints : _machine.Hints).Split('\n');
         for (int i = 0; i < hints.Length; i++)
         {
             string[] halves = hints[i].Split(": ");

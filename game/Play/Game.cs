@@ -35,9 +35,10 @@ public sealed class GameViews
 /// village as its members make it, Rights what one may change.
 ///
 /// A view is drawn here too when it is a Panel (game/Ui): build mode and the bag
-/// are, and the chat and how one is where there is no page. The others are still of whoever shows the game (Host of the page, Play of a
-/// console), who makes one with its views, and hears the events below for the
-/// rest of what it draws.
+/// are, and where there is a stick and no page all the others: the chat, how one
+/// is, a piece, an animal, a parcel. Those of a page are of whoever shows the
+/// game (Host), who makes one with its views, and hears the events below for the
+/// rest of what it draws, as does Play of a console.
 /// </summary>
 public sealed class Game : IEngineHost
 {
@@ -112,7 +113,12 @@ public sealed class Game : IEngineHost
         Village.Body.Know(scene.Body);
         Company = new Company(scene, Near) { Welcomed = Welcome, Connected = TakeConnection, Met = Meet };
         Rights = new Rights(Near, Company, Maps);
-        Place = new PlaceCard(Near, Company, Maps, () => Builder?.IsOpen == true || Bag?.IsOpen == true || Body?.IsOpen == true, views.Place);
+        Place = new PlaceCard(Near, Company, Maps, () => Builder?.IsOpen == true || Bag?.IsOpen == true || Body?.IsOpen == true, views.Place ?? (Steers == null ? null : new ParcelPanel(Js.Sure(views.Panels), Skin)));
+        if (Steers != null)
+        {
+            Place.HowToBuild = "To put a house on it, press " + Steers.Panels + ", then Build.";
+        }
+
         _chatPanel = views.Chat == null && views.Writing != null && views.Panels != null ? new ChatPanel(views.Panels, Skin, views.Writing, Tabs) : null;
         IChatView? chat = views.Chat ?? _chatPanel;
         if (chat != null)
@@ -134,6 +140,11 @@ public sealed class Game : IEngineHost
     public BagKeeper? Bag { get; private set; }
     public BodyKeeper? Body { get; private set; }
     public Meeting? Meeting { get; private set; }
+    /// <summary>What is beside the player, for a button: where there is a stick, and nothing to click with.</summary>
+    public Around? Around { get; private set; }
+
+    /// <summary>What the panels are met with where there is no pointer, or null.</summary>
+    private Stick? Steers => _views.Panels?.Stick;
 
     /// <summary>`host`: who the engine calls instead of this, and passes it on.</summary>
     public Engine Start(IEngineHost? host = null)
@@ -141,9 +152,10 @@ public sealed class Game : IEngineHost
         Engine engine = new Engine("village-canvas", host ?? this, Scene, _finger);
         Engine = Near.Engine = engine;
         _walker = new Walker(engine, Scene.Maps, () => Here, () => PiecesChanged?.Invoke(), () => Say(Refusals.Sit.Of("far")));
-        if (_views.Pieces != null)
+        IPieceView? pieces = _views.Pieces ?? (Steers == null ? null : new PiecePanel(Js.Sure(_views.Panels), Skin));
+        if (pieces != null)
         {
-            Handling = MakeHandling(engine, _views.Pieces);
+            Handling = MakeHandling(engine, pieces);
         }
 
         if (_views.Panels != null && _views.Hand != null)
@@ -167,7 +179,7 @@ public sealed class Game : IEngineHost
         {
             Body = MakeBody(_views.Body);
             // A page has its own, of HTML
-            if (_views.Panels != null && _views.Panels.Stick != null)
+            if (_views.Panels != null && Steers != null)
             {
                 _youPanel = new YouPanel(_views.Panels, Skin, Tabs);
                 _youPanel.Serve(Body);
@@ -175,9 +187,15 @@ public sealed class Game : IEngineHost
             }
         }
 
-        if (_views.Animals != null)
+        IMeetingView? animals = _views.Animals ?? (Steers == null ? null : new AnimalPanel(Js.Sure(_views.Panels), Skin));
+        if (animals != null)
         {
-            Meeting = MakeMeeting(_views.Animals);
+            Meeting = MakeMeeting(animals);
+        }
+
+        if (Steers != null)
+        {
+            Around = MakeAround(Steers);
         }
 
         if (Js.Truthy(Scene.BuildCatalogImageUrl))
@@ -271,6 +289,9 @@ public sealed class Game : IEngineHost
             Engine = engine,
             Scene = Scene,
             Finger = _finger,
+            Stick = Steers,
+            Ground = () => Js.Sure(MapNow),
+            Told = _views.Pieces != null ? null : words => Told?.Invoke(words),
             Piece = Near.Furniture.PieceOf,
             Walker = Js.Sure(_walker),
             Who = () => Js.Sure(Near.Me()),
@@ -372,6 +393,26 @@ public sealed class Game : IEngineHost
         }, view);
     }
 
+    private Around MakeAround(Stick stick)
+    {
+        return new Around(new AroundOptions
+        {
+            Button = stick.Area,
+            Where = () => Here,
+            Way = () => Engine?.Way,
+            Free = () => Builder?.IsOpen != true && IsClear,
+            Pieces = () => Near.Furniture.Of(_map),
+            Piece = piece =>
+            {
+                PieceOffer? offer = Handling?.OfferAt(piece);
+                return offer == null || offer.Use == null || !offer.CanUse ? null : new AroundDeed(offer.Use, () => Handling?.UseAt(offer));
+            },
+            Tends = sight => Meeting?.Offers(sight.One, sight.Seen) == true,
+            Animal = sight => new AroundDeed(Animals.KindOf(sight.One).Name, () => Meeting?.Select(sight.One.Id, 0, 0, 0)),
+            Parcel = id => new AroundDeed(NameOfParcel(id), () => SelectParcel(id)),
+        });
+    }
+
     private Task<LiveAnswer> AskItem(BagQuestion question) => Company.Live?.Item(question) ?? LiveAnswer.None();
 
     /// <summary>Puts that thing in the player's hand: whether it is there.</summary>
@@ -381,6 +422,35 @@ public sealed class Game : IEngineHost
 
     /// <summary>The player goes their own way: no longer where they were taken.</summary>
     public void StopWalking() => _walker?.Stop();
+
+    /// <summary>Whether they are taken somewhere now.</summary>
+    public bool IsTaken => _walker?.IsGoing == true;
+
+    // --- what a stick points at the map with ---
+
+    /// <summary>While the stick is for that, in build mode or with a piece one carries, or null.</summary>
+    public Aim? Aim => Builder?.Aim?.IsOn == true ? Builder.Aim : Handling?.Aim?.IsOn == true ? Handling.Aim : null;
+
+    /// <summary>What one does next with it, or what went wrong.</summary>
+    public string AimNote => Handling?.IsCarrying == true ? Handling.Hint : Builder?.Note ?? "";
+    public bool IsAimWrong => Handling?.IsCarrying != true && Builder?.IsWrong == true;
+
+    /// <summary>A step back from the map, or all of the way with `wholly`.</summary>
+    public void LeaveAim(bool wholly)
+    {
+        if (Handling?.IsCarrying == true)
+        {
+            Handling.Drop();
+        }
+        else if (wholly)
+        {
+            Builder?.Close();
+        }
+        else
+        {
+            Builder?.Back();
+        }
+    }
 
     /// <summary>The picture of all things and animals. Without it each thing is a disc.</summary>
     private void ShowAtlas(Picture image)
@@ -710,7 +780,11 @@ public sealed class Game : IEngineHost
         Handling?.Moved();
         _walker?.Moved();
         Bag?.Moved();
-        Meeting?.Close();
+        // With a stick nobody walks while it is open: it is the end of the step one was making
+        if (Steers == null)
+        {
+            Meeting?.Close();
+        }
     }
 
     /// <summary>Nothing of the village is selected any more: the click was for something on it.</summary>
@@ -760,6 +834,12 @@ public sealed class Game : IEngineHost
         }
 
         Handling?.Select(objectId, mapId, at);
+        // There is one panel at a time with a stick: that of the piece, and not of the parcel it stands on
+        if (Steers != null && Handling?.IsBusy == true)
+        {
+            Place.Clear();
+            Place.Draw();
+        }
     }
 
     public void OnBuildingSelected(string? buildingId, string mapId)
@@ -774,6 +854,22 @@ public sealed class Game : IEngineHost
     {
         Place.SelectPlot(plotId);
         ShowPlace(plotId);
+    }
+
+    private string NameOfParcel(string id)
+    {
+        Plot? plot = MapNow?.Plots?.Find(item => item.Id == id);
+        return plot == null ? "" : Near.Houses.On(id) ? Near.Called(plot) : plot.Name;
+    }
+
+    /// <summary>The player stands at the sign of that parcel: the house on it, or the parcel.</summary>
+    private void SelectParcel(string id)
+    {
+        string? house = Near.Houses.On(id) ? "house-" + id : null;
+        Engine?.SetSelection(house, house == null ? id : null);
+        Place.SelectBuilding(house);
+        Place.SelectPlot(house == null ? id : null);
+        ShowPlace(id);
     }
 
     private void ShowPlace(string? chosen)

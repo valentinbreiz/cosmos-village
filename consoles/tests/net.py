@@ -597,6 +597,123 @@ def how_one_is(game, line):
     check("where nobody is hungry none of it is there", told(food=None) == "body none | sprints | alive" and game.ask("shown", "bag") == "bag closed", game.seen[-1])
 
 
+def beside(game, line):
+    """What is beside one: a seat, a fountain, a parcel, an animal, and a piece one takes in hand with a finger."""
+    def asked(kind):
+        while (one := line.next(1, 3)) is not None and one["t"] != kind:
+            pass
+        return one
+    def answer(one, **more):
+        line.tell({"t": one["t"], "n": one["n"], **more})
+        time.sleep(0.15)
+    def at(x, y):
+        game.type(f"put {x} {y}")
+        time.sleep(0.3)
+        return game.ask("around", "around")
+    def go(place):
+        game.ask("map " + place, "map " + place)
+        line.tell({"t": "here", "n": asked("map")["n"], "map": place, "players": []})
+        time.sleep(0.4)
+    at(59.5, 38)
+    game.ask("push down", "push")
+    time.sleep(0.5)
+    check("what one faces comes first, flowers", game.ask("around", "around") == "around Smell (Y)", game.seen[-1])
+    game.ask("push up", "push")
+    time.sleep(0.5)
+    check("   then the sign of a parcel", game.ask("around", "around") == "around Parcel 7 (Y)", game.seen[-1])
+    game.type("beside")
+    card = game.until("place on") or ""
+    check("   what one may do with it", card.startswith("place on Claim this parcel | Close | Claim this parcel"), card)
+    check("   what goes on around does not close it", game.ask("step left", "step") == "step True" and time.sleep(0.5) is None and game.ask("shown", "place on") == card, game.seen[-2:])
+    game.type("yes")
+    claim = asked("claim")
+    check("   it is claimed", claim and claim["id"] == "100720" and "Claim this parcel (off)" in (game.until("place on") or ""), (claim, game.seen[-1]))
+    line.tell({"t": "parcels", "parcels": {"100715": BOB, "100720": ME}})
+    answer(claim)
+    check("   and one's own", game.ask("shown", "place on") == "place on Give it back | Close | Give it back", game.seen[-1])
+    check("   given back when one is sure alone", game.ask("yes", "place on") == "place on Cancel | Close | Yes, give it back | Cancel", game.seen[-1])
+    check("      or not", game.ask("yes", "place on") == "place on Cancel | Close | Give it back" or "Give it back" in game.seen[-1], game.seen[-1])
+    check("   it closes", game.ask("close", "bag") == "bag closed", game.seen[-1])
+    line.tell({"t": "parcels", "parcels": {"100715": BOB, "100720": ME}})
+    time.sleep(0.2)
+    check("   and does not come back by itself", game.ask("shown", "bag") == "bag closed", game.seen[-1])
+    check("the house of another", at(71.5, 19.5) == "around Bob the builder's house (Y)", game.seen[-1])
+    check("   which one may enter", "| Go in" in (game.ask("beside", "place on") or ""), game.seen[-1])
+    game.ask("close", "bag")
+
+    # The cat of the lounge, awake or not, at one of its places
+    go("3")
+    for x, y in ((4.5, 7), (8.5, 5.25), (2.25, 12.25), (17.25, 12.75)) * 5:
+        if at(x, y + 1) == "around Cat (Y)":
+            break
+    check("an animal", game.seen[-1] == "around Cat (Y)", game.seen[-5:])
+    game.type("beside")
+    cat = game.until("animal on") or ""
+    check("   one may pet", cat.startswith("animal on Pet | Close | ") and cat.endswith(" | Pet"), cat)
+    game.type("yes")
+    pet = asked("animal")
+    check("   which is asked for", pet and (pet["map"], pet["id"], pet["do"]) == ("3", "cat-2", "pet"), pet)
+    answer(pet, error="later")
+    check("   and may have had enough", game.until("told") == "told Not again so soon." and game.ask("shown", "bag") == "bag closed", game.seen[-2:])
+
+    # No animal is in the cinema at any hour
+    go("6")
+    check("nothing beside one", at(11, 18) == "around nothing" and game.ask("beside", "beside") == "beside False", game.seen[-2:])
+    check("a seat", at(10, 14) == "around Sit (Y)", game.seen[-1])
+    check("   without a panel", game.ask("beside", "beside") == "beside True" and game.until("bag") == "bag closed", game.seen[-2:])
+    sit = asked("sit")
+    check("   the nearest is asked for", sit and (sit["map"], sit["id"], sit["at"]) == ("6", "300577", 0), sit)
+    check("   not taken before the answer", game.ask("seat", "seat") == "seat null | there", game.seen[-1])
+    answer(sit)
+    check("   then one sits", game.ask("seat", "seat") == 'seat {"id":"300577","place":0} | there' and game.ask("around", "around") == "around Stand up (Y)", game.seen[-2:])
+    game.ask("beside", "beside")
+    sit = asked("sit")
+    check("   and stands up", sit and sit.get("id") is None and game.ask("seat", "seat") == "seat null | there", (sit, game.seen[-1]))
+    answer(sit)
+    at(10, 14.25)
+    game.ask("step up", "step")
+    check("while one walks", game.ask("around", "around") == "around Sit (Y)" and game.ask("beside", "beside") == "beside True", game.seen[-3:])
+    sit = asked("sit")
+    check("   one is taken to it at the end of the step", sit and sit["id"] == "300577", sit)
+    answer(sit, error="taken")
+    check("   and told when somebody was faster", game.until("told") == "told Somebody was faster: that seat is taken." and game.ask("seat", "seat") == "seat null | there", game.seen[-3:])
+    line.tell({"t": "here", "n": 99, "map": "6", "players": []})
+    check("something to use", at(11, 17) == "around Look (Y)" and game.ask("beside", "beside") == "beside True", game.seen[-3:])
+    use = asked("use")
+    check("   which is used", use and (use["map"], use["id"]) == ("6", "300599"), use)
+
+    at(10, 14)
+    game.type("click 9.5 14.5")
+    check("a finger on what belongs to its place", game.until("piece on") == "piece on Sit | Close | That belongs to this place: it stays there. | Sit | Move (off) | Delete (off)", game.seen[-1])
+    game.ask("close", "bag")
+    go("2")
+    at(4, 8)
+    game.type("click 3.5 6.5")
+    box = game.until("piece on") or ""
+    check("a finger on a sofa", box == "piece on Sit | Close | Sit | Move | Delete", box)
+    game.ask("stick 1 0", "piece on")
+    check("   takes it in hand", game.ask("yes", "bag") == "bag closed" and game.ask("note", "note") == "note True | A: put it there. Hold Y for small steps. B: let go of it.", game.seen[-3:])
+    check("   where nothing else is offered", game.ask("around", "around") == "around nothing", game.seen[-1])
+    for word in ("aim 1 0", "aim 1 0", "aim 0 1 slow", "down", "up"):
+        game.type(word)
+    move = asked("furnish")
+    check("   and puts it elsewhere", move and (move["do"], move["id"], move["x"], move["y"]) == ("move", "942", 5, 6.25), move)
+    answer(move, error="way")
+    check("   or hears why not", game.until("told") == "told That would block the way in." and (game.ask("note", "note") or "").startswith("note True"), game.seen[-3:])
+    game.type("back")
+    check("   or lets go of it", game.ask("note", "note") == "note False | ", game.seen[-1])
+    game.type("click 3.5 6.5")
+    game.until("piece on")
+    for _ in range(2):
+        game.ask("stick 1 0", "piece on")
+    game.type("yes")
+    gone = asked("furnish")
+    check("   or has it taken away", gone and (gone["do"], gone["id"]) == ("erase", "942") and "Delete (off)" in (game.until("piece on") or ""), (gone, game.seen[-1]))
+    answer(gone, error="seated")
+    check("      unless somebody is on it", " | Somebody sits on it. | " in (game.ask("shown", "piece on") or ""), game.seen[-1])
+    check("   it closes", game.ask("close", "bag") == "bag closed", game.seen[-1])
+
+
 def another_evening():
     matrix.asked.clear()
     matrix.chunked, site.chunked, matrix.hasty = True, True, True
@@ -604,12 +721,13 @@ def another_evening():
     line = sockets.get(timeout=15)
     check("the next time one is in at once, whatever the answers are cut in", line.next()["t"] == "hello" and not [one for one in matrix.asked if one[1].endswith("/login")])
     # This one counts what its members eat
-    line.tell({**WELCOME, "body": {"food": 60, "hearts": 7, "done": {"dig": 12}}})
+    line.tell({**WELCOME, "body": {"food": 60, "hearts": 7, "done": {"dig": 12}}, "animals": {"now": time.time(), "acts": {}, "fed": {}, "mine": {"cat-2": 4}}})
     line.tell({"t": "here", "n": 1, "map": "1", "players": [{"id": BOB, "x": 28, "y": 25, "f": 1}]})
     time.sleep(1)
     check("and a homeserver that keeps no connection", people(game).get(BOB, [""])[0] == "Bob the builder", game.seen[-5:])
     matrix.chunked, site.chunked, matrix.hasty = False, False, False
     how_one_is(game, line)
+    beside(game, line)
     plans["logout"] = (503, "")
     check("cannot sign out while the homeserver is away", game.ask("out", "out:") == "out: The chat's server does not answer. Try again." and kept_token())
     plans["logout"] = (200, {})

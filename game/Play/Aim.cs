@@ -3,26 +3,29 @@ using System;
 namespace Village;
 
 /// <summary>
-/// Where one points on the map in build mode with a stick, in place of a
-/// pointer: from tile to tile, a piece in hand by its own place. The engine does
-/// with it what it does with a mouse.
+/// Where one points on the map with a stick, in place of a pointer, in build
+/// mode or with a piece one carries: from tile to tile, a piece in hand by its
+/// own place. The engine does with it what it does with a mouse.
 /// </summary>
 public sealed class Aim
 {
     /// <summary>A step of a piece that is put with care, in tiles: the server's own. And how far the camera goes at each step.</summary>
     private const double Quarter = 0.25, Look = 2;
 
-    private readonly BuilderOptions _options;
     private readonly Engine _engine;
+    private readonly Func<Map> _where;
+    private readonly Func<LivePlace> _here;
     /// <summary>The map one points on, or "" when one has not since build mode opened. There, a tile, or the place of the piece in hand.</summary>
     private string _map = "";
     private double _x, _y;
     private string _tool = Builder.Look;
 
-    public Aim(BuilderOptions options)
+    /// <summary>`where`: the map one stands on. `here`: where on it.</summary>
+    public Aim(Engine engine, Func<Map> where, Func<LivePlace> here)
     {
-        _options = options;
-        _engine = options.Engine;
+        _engine = engine;
+        _where = where;
+        _here = here;
     }
 
     /// <summary>The stick is for the map now, not for the panel.</summary>
@@ -31,10 +34,10 @@ public sealed class Aim
     /// <summary>One points with that tool, and that in hand: where one did last, or before one's feet.</summary>
     internal void Begin(string tool, BuildChoice? item)
     {
-        Map map = _options.Where();
+        Map map = _where();
         if (_map != map.Id)
         {
-            LivePlace here = _options.Here();
+            LivePlace here = _here();
             _map = map.Id;
             GoTo(Math.Floor(here.X), Math.Floor(here.Y) + 1);
         }
@@ -51,6 +54,16 @@ public sealed class Aim
         Point();
     }
 
+    /// <summary>One has that piece in hand, which the engine has too: it stays where it stands until one moves.</summary>
+    internal void Carry(Piece piece)
+    {
+        _map = _where().Id;
+        _tool = Builder.Shift;
+        IsOn = true;
+        GoTo(piece.X, piece.Y);
+        Point();
+    }
+
     internal void End() => IsOn = false;
 
     /// <summary>Build mode closed: the next time, from where one is.</summary>
@@ -62,7 +75,7 @@ public sealed class Aim
 
     private void GoTo(double x, double y)
     {
-        Map map = _options.Where();
+        Map map = _where();
         _x = Math.Max(0, Math.Min(x, map.Width - 1));
         _y = Math.Max(0, Math.Min(y, map.Height - 1));
     }

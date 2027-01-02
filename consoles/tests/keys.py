@@ -5,8 +5,8 @@ keys.py eden|vita3k|azahar say WORDS: those that write a line, once the keyboard
 import sys
 
 PAGES = [["1234567890", "qwertyuiop", "asdfghjkl@", "zxcvbnm.-_"], ["!\"#$%&'()*", "+,-./:;<=>", "?@[\\]^_`{|", "}~€£§°µ²¨¤"]]
-KEYS = {"eden": {"account": "x", "yes": "a", "capitals": "f", "signs": "h", "space": "z", "next": "m"}, "vita3k": {"account": "z", "yes": "x", "capitals": "q", "signs": "e", "space": "v", "next": "Return"},
-        "azahar": {"account": "x", "yes": "a", "capitals": "q", "signs": "w", "space": "z", "next": "m"}}[sys.argv[1]]
+KEYS = {"eden": {"account": "z", "yes": "a", "capitals": "f", "signs": "h", "space": "z", "next": "m"}, "vita3k": {"account": "v", "yes": "x", "capitals": "q", "signs": "e", "space": "v", "next": "Return"},
+        "azahar": {"account": "z", "yes": "a", "capitals": "q", "signs": "w", "space": "z", "next": "m"}}[sys.argv[1]]
 row, column, steps = 1, 0, []
 
 

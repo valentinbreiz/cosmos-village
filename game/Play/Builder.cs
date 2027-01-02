@@ -160,7 +160,7 @@ public sealed class Builder
         _panel = panel;
         _beside = beside;
         _hints = options.Stick != null ? Steered(options.Stick) : options.Finger ? s_touched : s_hints;
-        Aim = options.Stick == null ? null : new Aim(options);
+        Aim = options.Stick == null ? null : new Aim(options.Engine, options.Where, options.Here);
         _engine = options.Engine;
         _catalog = (options.Scene.BuildCatalog ?? new Rows<Furnishing>()).Map(piece => new BuildChoice(piece));
         Rows<BuildChoice> grounds = Rows.Of(BuildChoice.AsBuilt());
@@ -553,7 +553,7 @@ public sealed class Builder
 
         if (Tool == Erase && !_options.Has(map, of))
         {
-            Say(_options.IsHouse(of) ? Refusals.Build.Of("standing") : Refusals.Furnish.Of("fixed"), true);
+            Say(_options.IsHouse(of) ? Aim != null ? "The sign before a house takes it down." : Refusals.Build.Of("standing") : Refusals.Furnish.Of("fixed"), true);
             Draw();
             return;
         }
