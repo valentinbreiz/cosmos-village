@@ -7,5 +7,8 @@ export default [
     ["hand", "Builder", "this._options.Clear == null || ", "true || "],
     ["hand", "HandBar", "this._bag.MayTurn", "true"],
     ["hand", "HandBar", "if (!this._bag.IsListening) {", "if (false) {"],
+    ["hand", "HandBar", "if (e.button === 0) {", "if (true) {"],
+    ["hand", "HandBar", "if (e.detail === 0) {", "if (true) {"],
+    ["hand", "HandBar", "\"pointerdown\"", "\"click\""],
     ["hand", "Items", "if (nearId !== Village.Items.s_near) {", "if (false) {"],
 ];

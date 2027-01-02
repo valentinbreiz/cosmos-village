@@ -49,19 +49,40 @@ public sealed class HandBar : IHandView
         }
 
         Elements.Fill(_row, _pockets);
-        Events.Listen(_deed, "click", _ =>
+        if (_finger)
         {
-            if (_finger)
-            {
-                bag.TakeShown();
-            }
-            else
-            {
-                bag.UseHand();
-            }
-        });
+            ListenLarge();
+        }
+        else
+        {
+            Events.Listen(_deed, "click", _ => bag.UseHand());
+        }
+
         Events.Listen(_open, "click", _ => bag.Turn());
         Events.ListenAll("keydown", e => Pressed(Js.As<Dom.KeyboardEvent>(e)));
+    }
+
+    /// <summary>
+    /// The large button works as a finger lands on it: of a second one, while
+    /// the first steers, the browser makes no click. That of the first is the
+    /// same press again, and one with no finger (a key, a screen reader) counts none.
+    /// </summary>
+    private void ListenLarge()
+    {
+        Events.Listen(_deed, "pointerdown", e =>
+        {
+            if (Js.As<Dom.PointerEvent>(e).button == 0)
+            {
+                _bag.TakeShown();
+            }
+        });
+        Events.Listen(_deed, "click", e =>
+        {
+            if (Js.As<Dom.MouseEvent>(e).detail == 0)
+            {
+                _bag.TakeShown();
+            }
+        });
     }
 
     private Dom.HTMLElement MakePocket(int place)

@@ -35,6 +35,13 @@ async function open({ finger = false, kept = null, keeps = true, may = true } = 
     it.deed = page.$("village-deed");
     it.key = (key, more = {}, target = canvas) => { enter(page); page.fire(target, "keydown", { key, ...more }); };
     it.press = (one) => { enter(page); page.click(one); };
+    /** A finger on it: the browser makes a click of the first one alone. A disabled button hears nothing. */
+    it.touch = (one, { second = false, button = 0 } = {}) => {
+        enter(page);
+        if (one.disabled) return;
+        for (const type of ["pointerdown", "pointerup"]) page.fire(one, type, { pointerType: "touch", isPrimary: !second, button });
+        if (!second && button === 0) page.click(one);
+    };
     it.answer = async (what = {}) => { enter(page); it.answers.give(what); await settle(); };
     /** A frame of the map: what lies at hand is told as it is drawn. */
     it.frame = (moving = false) => { enter(page); T.LayThings([], pen(), "1", 32, 0, 0, 900, 900, Object.assign(new V.Person(), { RenderX: it.x, RenderY: it.y, Moving: moving })); };
@@ -166,16 +173,26 @@ for (let n = 0; n < 300; n++) {
     same("something one does nothing with", says(), [false, true, ["CANVAS48"], kindOf("worm").name]);
     it.know({ apple: 2 }, "shovel");
     same("something one does something with", says(), [false, false, ["CANVAS48", "SPAN:Dig"], "Dig: " + kindOf("shovel").name]);
-    it.press(it.deed); await settle();
+    enter(it.page); it.page.fire(it.deed, "pointerdown", { pointerType: "touch", isPrimary: true, button: 0 }); await settle();
     same("pressed: it is used", it.asked, [{ map: "1", do: "use", key: "shovel" }]);
+    await it.answer();
+    it.page.fire(it.deed, "pointerup", { pointerType: "touch", isPrimary: true, button: 0 }); it.page.click(it.deed); await settle();
+    same("once, when the server answered before the finger is up too", it.asked.length, 1);
+    it.touch(it.deed, { second: true }); await settle();
+    same("with a second finger, while the first steers", it.asked.slice(1), [{ map: "1", do: "use", key: "shovel" }]);
+    await it.answer();
+    it.touch(it.deed, { button: 2 }); await settle(); same("not with another button of a mouse", it.asked.length, 2);
+    enter(it.page); it.page.click(it.deed, 0); await settle();
+    same("with no finger: a key, a screen reader", it.asked.slice(2), [{ map: "1", do: "use", key: "shovel" }]);
     await it.answer();
 
     T.OfferThings(""); T.Lie({ map: "1", put: [["h1", "apple", 2, 5, 6.25]], gone: [] });
     it.frame(true); same("not told of it while one walks", says()[2], ["CANVAS48", "SPAN:Dig"]);
-    it.press(it.deed); await settle(); same("nor does one pick it up then", it.asked.at(-1).do, "use"); await it.answer();
+    it.touch(it.deed, { second: true }); await settle(); same("nor does one pick it up then: the hand does its own", it.asked.at(-1).do, "use"); await it.answer();
     it.frame(); same("one stands by something", says(), [false, false, ["CANVAS48", "SPAN:Pick up"], "Pick up: Apple"]);
-    it.press(it.deed); await settle();
-    same("pressed: it is picked up", it.asked.at(-1), { map: "1", do: "take", id: "h1" });
+    const before = it.asked.length;
+    it.touch(it.deed); await settle();
+    same("pressed: it is picked up", it.asked.slice(before), [{ map: "1", do: "take", id: "h1" }]);
     await it.answer();
     T.Lie({ map: "1", put: [], gone: ["h1"] }); it.frame();
     same("and the hand is as before", says()[2], ["CANVAS48", "SPAN:Dig"]);

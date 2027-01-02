@@ -87,7 +87,12 @@ const press = (side, what) => {
     // host.js, of every button of the page
     side.page.$("village-canvas").focus({ preventScroll: true });
 };
-const deed = (side) => side.page.click(side.page.$("village-deed"));
+/** As a finger does it too: it lands first, which is when the C# listens, and its click comes after. */
+const deed = (side) => {
+    const one = side.page.$("village-deed");
+    if (!one.disabled) side.page.fire(one, "pointerdown", { button: 0, pointerType: "touch", isPrimary: true });
+    side.page.click(one);
+};
 const choose = (side, key, where = "things") => {
     let found = false;
     if (side.js) { const one = side.opened() && side.page.$("village-bag-" + where).children.find((one) => one.dataset.thing === key); if (one) side.page.click(one); found = !!one; }
