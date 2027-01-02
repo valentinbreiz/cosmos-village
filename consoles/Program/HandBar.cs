@@ -5,12 +5,12 @@ namespace Village;
 /// <summary>
 /// Over the village, at the foot of the screen: what one reaches without opening anything. The pockets, between the two buttons
 /// that go from one to the next, and what the button of the panels opens. Over them the hearts and the food, and between these
-/// what the hand does here with its button, and what one feels. A guest has none of it. It is drawn on a sheet of its own, again
-/// when something in it changed alone: it is many pictures for a 3DS.
+/// what the hand does here with its button, what another does with what is beside one, and what one feels. A guest has the second
+/// of these alone. It is drawn on a sheet of its own, again when something in it changed alone: it is many pictures for a 3DS.
 /// </summary>
 internal sealed class HandBar : IHandView, IBodyView
 {
-    private const string Before = "L", After = "R", Triangle = "Triangle", Around = "#fbf6ea";
+    private const string Parting = "   ", Before = "L", After = "R", Triangle = "Triangle", Around = "#fbf6ea";
     /// <summary>In units of the letters: a place, what is between two, what is around all of them and under them.</summary>
     private const double Tile = 28, Gap = 2, Edge = 4, Foot = 2;
     /// <summary>The name of a button: how high, and how wide with the letter of it. What is between it and a place, and what parts the pockets from the panels.</summary>
@@ -114,8 +114,10 @@ internal sealed class HandBar : IHandView, IBodyView
 
     public void Draw(Canvas pen)
     {
+        string around = Game!.Around?.Label ?? "";
         if (!IsThere)
         {
+            _caption.Draw(pen, around, false);
             return;
         }
 
@@ -136,7 +138,10 @@ internal sealed class HandBar : IHandView, IBodyView
 
         pen.DrawImage(_sheet, 0, 0, Wide * scale, high * scale, Left * scale, (Top - Over) * scale, Wide * scale, high * scale);
         BagKeeper bag = _bag!;
-        _caption.Draw(pen, (bag.DeedLabel ?? "") + (bag.DeedLabel != null && bag.Feelings != "" ? "   " : "") + bag.Feelings, false, High + Foot, Over == 0 ? double.PositiveInfinity : Between, Over);
+        string words = bag.DeedLabel ?? "";
+        words += (words != "" && around != "" ? Parting : "") + around;
+        words += (words != "" && bag.Feelings != "" ? Parting : "") + bag.Feelings;
+        _caption.Draw(pen, words, false, High + Foot, Over == 0 ? double.PositiveInfinity : Between, Over);
     }
 
     /// <summary>All that is seen on the sheet.</summary>

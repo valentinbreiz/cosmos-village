@@ -64,6 +64,9 @@ public sealed class PlaceCard
 
     public Company Company => _company;
 
+    /// <summary>How one puts a house on a parcel of one's own, as it is said there.</summary>
+    public string HowToBuild = "Press Build to put a house on it.";
+
     // --- what is chosen ---
 
     /// <summary>The id of the building chosen, and of the plot, or null.</summary>
@@ -229,7 +232,7 @@ public sealed class PlaceCard
 
         if (mine)
         {
-            return stands ? "Yours: only you furnish it, inside and around." : "Yours: only you furnish it. Press Build to put a house on it.";
+            return stands ? "Yours: only you furnish it, inside and around." : "Yours: only you furnish it. " + HowToBuild;
         }
 
         if (state == Theirs)

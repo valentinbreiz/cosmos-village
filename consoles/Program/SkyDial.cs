@@ -7,6 +7,7 @@ internal sealed class SkyDial
 {
     private double? _hour;
     private int? _weather;
+    private bool _isTurned;
 
     public bool IsReal => _hour == null && _weather == null;
 
@@ -14,7 +15,8 @@ internal sealed class SkyDial
     public string Turn(Controls.Pressed pressed)
     {
         SkyState sky = Sky.Now();
-        if ((pressed & Controls.Pressed.Weather) != 0)
+        _isTurned = true;
+        if ((pressed & Controls.Pressed.Sky) != 0)
         {
             // Fair, rain, a storm, then the real sky again, at its own hour
             _weather = _weather == null ? 0 : _weather == 2 ? null : _weather + 1;
@@ -29,6 +31,17 @@ internal sealed class SkyDial
 
         Pretend();
         return IsReal ? "The real sky" : (_weather switch { null => "", 0 => "Fair, ", 1 => "Rain, ", _ => "Storm, " }) + Js.Text(Math.Floor(_hour ?? sky.Hour)) + " h";
+    }
+
+    /// <summary>The real sky again, if it was turned with the buttons: what a trial says of it stays.</summary>
+    public void LetGo()
+    {
+        if (_isTurned)
+        {
+            _isTurned = false;
+            _hour = _weather = null;
+            Pretend();
+        }
     }
 
     /// <summary>That hour, and 0 for fair, 1 for rain, 2 for a storm.</summary>

@@ -101,8 +101,12 @@ public sealed class Meeting
 
     public void Close()
     {
-        _offer = null;
-        _view.Close();
+        // The view may close it in turn
+        if (_offer != null)
+        {
+            _offer = null;
+            _view.Close();
+        }
     }
 
     /// <summary>That animal was clicked, there on the canvas, where a tile is `size` pixels.</summary>
@@ -120,6 +124,9 @@ public sealed class Meeting
         _offer = new AnimalOffer(one, kind, Words(one, seen), DeedsOf(one, kind, IsQuiet(seen.Doing)));
         _view.Open(_offer, left, top, size);
     }
+
+    /// <summary>Whether there is something to do with that one now.</summary>
+    public bool Offers(Animal one, AnimalSeen seen) => DeedsOf(one, Animals.KindOf(one), IsQuiet(seen.Doing)).Count > 0;
 
     private static bool IsQuiet(string doing) => doing == "sleep" || doing == "shelter";
 

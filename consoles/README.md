@@ -26,7 +26,7 @@ has. In each: `Village/` is the game, `Check/` plays the reel without a picture,
     Cost/scenes.sh 20                               # instructions a frame, by method, in five scenes (6 minutes)
     ArtistCheck/check.sh drawings|tapes|text|png|jpeg|habits # the artist against Chromium; MOST=512: as the 3DS keeps pictures
 
-In Azahar the steps are the keys of its own map: `s` is B (sprint), `z` X (bag, build, chat), `x` Y, `q` and `w` L and R, `t` and `g` the cross, `n` Select (weather), `m` Start.
+In Azahar the steps are the keys of its own map: `s` is B (sprint), `z` X (bag, build, chat), `x` Y (what is beside one), `q` and `w` L and R, `t` and `g` the cross, `n` Select (account), `m` Start.
 
 START is MAP X Y HOUR WEATHER ZOOM (0 fair, 1 rain, 2 storm). With it the game keeps its log, a METER line every 300 frames.
 
@@ -34,8 +34,8 @@ The .nro, the .vpk and the .3dsx hold the pictures of LimeZu: they go out in a r
 
 ## The network
 
-One signs in with the account of the chat: Y on a Switch and a 3DS, Square on a Vita, then the keyboard of the panel
-(`Program/AccountPanel.cs`) with the stick or a finger. Then the others are there, with their names and pictures, and the village is as
+One signs in with the account of the chat: X on a Switch and a 3DS, Triangle on a Vita, then the keyboard of the panel
+(`Program/AccountPanel.cs`). A member opens it with - or Select, to sign out. One writes with the stick or a finger. Then the others are there, with their names and pictures, and the village is as
 members made it: furniture, houses, paint, things on the ground. Without an account one is a guest, and without a network alone.
 
 - The way in is the page's (`../game/Net`): the site names the homeserver, the homeserver takes the password and gives a token, and the
@@ -69,7 +69,7 @@ here are only `Program/PanelScreen.cs`, which gives it a sheet and the buttons, 
 At the foot of the screen a bar has five things at hand, as on the page. L and R take the one before or the next in the hand, while one
 walks: pressed faster than the server answers, the last one is asked for and not those between. Beside them is what X opens: the panel one
 had last, the bag, build mode or the chat. On a Switch and a Vita a finger on the bar does the same, and on what is in the hand, uses it.
-A guest has no bar, and L and R change the hour.
+A guest has no bar: L and R change the hour, - or Select the weather.
 
 Over the bar are the hearts and the food, as on the page. On an empty stomach one no longer sprints, and without a heart one is a ghost
 until one eats: before 2027-01-02 the consoles showed nothing of it and did not do it either. What to do about it, and the skills, are on a
@@ -81,6 +81,23 @@ five times in all, in one walk without a stop, and on the Switch and the Vita a 
 
 Played so on 2026-12-31 on the three, in emulators, against the live server of the site in a lab: picking up, holding, eating, laying down, and
 the server had it all. 110 times open and closed on the 3DS: no picture memory lost, 0.8 MB of 16 less for the runtime.
+
+## What is beside one
+
+There is no pointer to choose a thing with, so one button does something with the nearest: Y on a Switch and a 3DS, Square on a Vita. The line
+over the bar says what: `Sit (Y)`, `Toss a coin (Y)`, `Cat (Y)`, `Parcel 7 (Y)`. What one went to last counts as nearer, so that one turns to
+what one means (`../game/Play/Around.cs`). One may press it while one walks: on a panel that opens then, the stick counts once it was let go of.
+
+- **Furniture**: it is used at once, without a panel. On a Switch and a Vita a finger on it opens one, with Move and Delete too. What one carries
+  goes with the stick, as in build mode.
+- **An animal**: what one may do with it, to feed it first. What it likes is taken from the bag.
+- **The sign of a parcel, or of the house on it**: to claim it, to go in, to take the house down, to give it back. These two are asked twice, and
+  one is on Cancel then: pressing twice does nothing.
+
+Those three panels are in `../game/Play/Boxes.cs`. A guest may sit, and read the signs.
+
+Played so on 2027-01-02 on the three, in emulators, against the live server of the site with an invented homeserver: sat down on the way and
+stood up, a parcel claimed and kept, a cat fed, and on the Switch and the Vita a bench chosen with a finger and put elsewhere.
 
 ## Build mode
 
@@ -124,8 +141,8 @@ A voice that comes costs it one long frame: 50 ms, and up to 300 when memory is 
 
 ## Not there yet
 
-- The music and the films. And claiming, feeding an animal, using a piece (a seat, a lamp): the rules are compiled here (`../game/Play`), and want
-  their panel drawn by the game, as the bag is (`../README.md`). Seen when others do it.
+- The music and the films. And the arcade: one is seen playing it, and there is no game on the screen.
+- Moving and deleting a piece want a finger, or build mode: on a 3DS, build mode.
 - Looking for a piece by its name: with a stick, by its kind alone.
 - No real Switch or Vita ran it. A New 3DS XL did (v1.0.0), of which there are photographs and no measures. The fingers were tried one at a time, with a mouse, in the emulators of the Switch and the Vita.
 - 7 to 125 KB are allocated a frame by the common code.

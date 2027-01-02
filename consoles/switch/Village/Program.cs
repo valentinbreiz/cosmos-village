@@ -26,7 +26,8 @@ internal static unsafe class Program
             Play.Run(new Machine
             {
                 Root = "/romfs", TrialPath = TrialPath, Width = 1280, Height = 720, WindowFlags = SdlWindow.OpenGl, Log = Log,
-                Hints = "Stick: walk    B: sprint    A: pick up, use    X: bag, build, chat    Y: account    ZL ZR: zoom    L R: next thing, or hour    -: weather    +: quit",
+                Hints = "Stick: walk    B: sprint    A: pick up, use    Y: what is beside you    X: bag, build, chat    ZL ZR: zoom    L R: next thing    -: account    +: quit",
+                GuestHints = "Stick: walk    B: sprint    Y: what is beside you    X: sign in    ZL ZR: zoom    L R: hour    -: weather    +: quit",
                 PanelHints = "A: choose   B: back   Y: erase   X: space   L: capitals   R: signs   +: next", KeepPath = "/switch/village-account.json",
             });
             Log("DONE the player left");

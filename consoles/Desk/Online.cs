@@ -159,6 +159,13 @@ internal sealed class Online
                 break;
             case "map": NetPage.Loose(_game.Engine!.SetMap(words[1])); break;
             case "step": Say("step " + _game.Engine!.Step(words[1])); break;
+            // The stick, pushed that way for a moment
+            case "push":
+                Stage.Fire(Stage.Window, "keydown", new KeyEvent { Key = words[1] });
+                Stage.Frame(Stage.Now());
+                Say("push " + _game.Around!.Label);
+                Stage.Fire(Stage.Window, "keyup", new KeyEvent { Key = words[1] });
+                break;
             case "where": Say(FormattableString.Invariant($"where {_game.MapId} {_game.Here.X} {_game.Here.Y} {_game.Here.F}")); break;
             case "piece":
                 Piece? piece = _game.Near.Furniture.PieceOf(words[1], words[2]);
@@ -174,23 +181,44 @@ internal sealed class Online
             // What is at hand: from one to the next, and what the button of the panels opens
             case "next": _game.Bag!.TakeNext(int.Parse(words[1])); Say("held " + _game.Bag.Held + " | " + _game.Tabs.Opens); break;
             case "shown": Shown(); break;
+            // What is beside one, and the button for it
+            case "around": Say("around " + (_game.Around!.Label ?? "nothing")); break;
+            case "beside": Say("beside " + _game.Around!.Do()); Shown(); break;
+            case "seat": Say("seat " + Js.Json(_game.Handling!.State.Seat) + " | " + (_game.IsTaken ? "going" : "there")); break;
+            case "click": NetPage.Loose(Click(Num(words[1]), Num(words[2]))); break;
+            case "put": _game.Engine!.Put(Num(words[1]), Num(words[2])); break;
             // How one is, whether one can sprint, and is a ghost
             case "body":
                 BodyKeeper.Being? now = _game.Body!.Shown;
                 Say("body " + (now == null ? "none" : Body.CountOf(now.Food, now.Hearts)) + " | " + (PaceOf(true) < PaceOf(false) ? "sprints" : "walks") + " | " + (Ghosts.IsGhost(_together.UserId) ? "ghost" : "alive"));
                 break;
             // What one points at in build mode: a step, the button that puts it there or the one of a rectangle, which "up" lets go, and back
-            case "aim": _game.Builder?.Aim?.Move(int.Parse(words[1]), int.Parse(words[2]), words.Length > 3); break;
-            case "down": _game.Builder?.Aim?.Press(words.Length > 1); break;
-            case "up": _game.Builder?.Aim?.Release(); break;
-            case "back": _game.Builder?.Back(); Shown(); break;
-            case "note": Say("note " + _game.Builder?.Aim?.IsOn + " | " + _game.Builder?.Note); break;
+            case "aim": _game.Aim?.Move(int.Parse(words[1]), int.Parse(words[2]), words.Length > 3); break;
+            case "down": _game.Aim?.Press(words.Length > 1); break;
+            case "up": _game.Aim?.Release(); break;
+            case "back": _game.LeaveAim(false); Shown(); break;
+            case "note": Say("note " + (_game.Aim != null) + " | " + _game.AimNote); break;
             // The line one is asked to write: that, or left as it is
             case "write": Written(string.Join(' ', words, 1, words.Length - 1), true); break;
             case "leave": Written(string.Join(' ', words, 1, words.Length - 1), false); break;
             case "ghosts": Say("ghosts " + Js.Json(Ghosts.List().Map(ghost => ghost.Id + " " + ghost.Name + " " + ghost.Map))); break;
             case "house": Say("house " + _game.Near.Houses.On(words[1])); break;
         }
+    }
+
+    private static double Num(string words) => double.Parse(words, System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>A finger on the map there, in tiles: what the engine finds at that place, as it says it.</summary>
+    private async Task Click(double x, double y)
+    {
+        Map map = _game.MapNow!;
+        string? plot = map.Plots?.Find(item => x >= item.X && x < item.X + item.Width && y >= item.Y && y < item.Y + item.Height)?.Id;
+        Piece? piece = _game.Near.Furniture.Of(map.Id).Find(item => x >= item.X && x < item.X + item.Width && y >= item.Y && y < item.Y + item.Height);
+        _game.OnBuildingSelected(null, map.Id);
+        _game.OnPlotSelected(plot, map.Id);
+        _game.OnObjectSelected(piece?.Id, map.Id, 0, 0, x, y, 32);
+        await Task.CompletedTask;
+        Shown();
     }
 
     /// <summary>How long a step takes, in a sprint or not.</summary>

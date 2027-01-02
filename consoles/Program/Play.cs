@@ -37,10 +37,10 @@ public sealed unsafe class Play
     private Play(Machine machine)
     {
         _machine = machine;
-        _banner = new Banner(machine.Hints);
+        _banner = new Banner();
         _panel = new SidePanel(machine);
         _panels = new PanelScreen(machine.Stick);
-        _hand = new HandBar(machine.UseButton, machine.PanelsButton);
+        _hand = new HandBar(machine.UseButton, machine.Stick.Panels);
         _writing = new WritePanel { Hints = machine.PanelHints };
         _game = new Game(ReadScene(machine), false, new GameViews { Panels = _panels, Hand = _hand, Body = _hand, Writing = _writing, Free = () => Over == null }) { Arrived = Arrive, Told = Say };
         _hand.Game = _game;
@@ -134,12 +134,11 @@ public sealed unsafe class Play
         ReadTrial(engine);
         engine.KnowBlocked();
         _isNewPlace = false;
+        Connect();
         if (_machine.ShowPanel == null)
         {
-            _banner.ShowHints();
+            _banner.ShowHints(_together.UserId == "" ? _machine.GuestHints : _machine.Hints);
         }
-
-        Connect();
     }
 
     /// <summary>The network: without one, the village is walked alone.</summary>
@@ -175,6 +174,7 @@ public sealed unsafe class Play
                 return;
             }
 
+            bool wasTaken = _game.IsTaken;
             if (Over != null)
             {
                 Over.Do(pressed);
@@ -190,6 +190,11 @@ public sealed unsafe class Play
             else if (pressed != Controls.Pressed.None)
             {
                 Do(pressed);
+            }
+
+            if (_game.IsTaken && !wasTaken)
+            {
+                _controls.Rest();
             }
 
             Stage.Turn();
@@ -241,15 +246,15 @@ public sealed unsafe class Play
         else
         {
             double scale = Caption.Scale, room = Aim == null ? _hand.Room : 0;
-            // The line of the hand is over the bar
-            foot = room == 0 ? 0 : (room + Caption.Room) * scale;
+            // The line of what one may do is over the bar, or at the foot for a guest
+            foot = Aim != null ? 0 : (room + Caption.Room) * scale;
             pen.Save();
             pen.Scale(scale, scale);
             _game.DrawFresh(pen, Stage.Box.Width / scale, Stage.Box.Height / scale, room + Caption.Room);
             pen.Restore();
             if (Aim != null)
             {
-                _note.Draw(pen, _game.Builder!.Note, _game.Builder.IsWrong);
+                _note.Draw(pen, _game.AimNote, _game.IsAimWrong);
             }
             else
             {
@@ -264,10 +269,18 @@ public sealed unsafe class Play
 
     private void Do(Controls.Pressed pressed)
     {
-        if ((pressed & Controls.Pressed.Account) != 0)
+        const Controls.Pressed Sides = Controls.Pressed.Earlier | Controls.Pressed.Later;
+        bool isGuest = _together.UserId == "";
+        // A guest has no panel but the one they sign in from
+        if ((pressed & (isGuest ? Controls.Pressed.Bag : Controls.Pressed.Sky)) != 0)
         {
             _account.Open();
             return;
+        }
+
+        if ((pressed & Controls.Pressed.Around) != 0 && _game.Around?.Do() == false)
+        {
+            Say("Nothing to do here");
         }
 
         if ((pressed & (Controls.Pressed.Bag | Controls.Pressed.Use)) != 0)
@@ -275,10 +288,9 @@ public sealed unsafe class Play
             Handle((pressed & Controls.Pressed.Bag) != 0);
         }
 
-        const Controls.Pressed Sides = Controls.Pressed.Earlier | Controls.Pressed.Later;
-        if ((pressed & Sides) != 0 && _together.UserId != "")
+        if ((pressed & Sides) != 0 && !isGuest)
         {
-            // The hour is for a guest, who has nothing to choose
+            // The sky is for a guest, who has nothing to choose
             _game.Bag?.TakeNext((pressed & Controls.Pressed.Later) != 0 ? 1 : -1);
             pressed &= ~Sides;
         }
@@ -293,7 +305,7 @@ public sealed unsafe class Play
             _game.Engine?.ZoomOut();
         }
 
-        if ((pressed & (Controls.Pressed.Weather | Controls.Pressed.Earlier | Controls.Pressed.Later)) != 0)
+        if ((pressed & (Controls.Pressed.Sky | Controls.Pressed.Earlier | Controls.Pressed.Later)) != 0)
         {
             Say(_dial.Turn(pressed));
         }
@@ -313,8 +325,8 @@ public sealed unsafe class Play
         }
     }
 
-    /// <summary>What one points at in build mode, while the stick is for that.</summary>
-    private Aim? Aim => _game.Builder?.Aim is { IsOn: true } aim ? aim : null;
+    /// <summary>What one points at, in build mode or with a piece one carries, while the stick is for that.</summary>
+    private Aim? Aim => _game.Aim;
 
     /// <summary>The buttons, while one points at the map: one is held to paint, the shoulders are for the zoom.</summary>
     private void Build(Controls.Pressed pressed)
@@ -343,12 +355,12 @@ public sealed unsafe class Play
 
         if ((pressed & Controls.Pressed.No) != 0)
         {
-            _game.Builder!.Back();
+            _game.LeaveAim(false);
         }
 
         if ((pressed & Controls.Pressed.Space) != 0)
         {
-            _game.Builder!.Close();
+            _game.LeaveAim(true);
         }
     }
 
@@ -416,6 +428,12 @@ public sealed unsafe class Play
 
         _state = state;
         _machine.Log("village: " + state);
+        if (_together.UserId != "")
+        {
+            // A member has no button for it, and the sky of the others
+            _dial.LetGo();
+        }
+
         if (state == LiveStates.Live)
         {
             // Back after a cut: nothing more to say

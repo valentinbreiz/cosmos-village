@@ -11,13 +11,11 @@ public sealed class Machine
     public string TrialPath = "";
     public int Width = 1280, Height = 720;
     public ulong WindowFlags;
-    /// <summary>What the buttons do, for whoever starts.</summary>
-    public string Hints = "";
+    /// <summary>What the buttons do, for a member, and for a guest.</summary>
+    public string Hints = "", GuestHints = "";
     /// <summary>What the button at the right is called: it picks up, and uses what is in the hand.</summary>
     public string UseButton = "A";
-    /// <summary>And the one at the top, that opens the panels.</summary>
-    public string PanelsButton = "X";
-    /// <summary>And those of the panels, and of what one builds.</summary>
+    /// <summary>And those of the panels, what opens them, and of what one builds.</summary>
     public Stick Stick = new Stick();
     /// <summary>And on the panel one signs in from.</summary>
     public string PanelHints = "";

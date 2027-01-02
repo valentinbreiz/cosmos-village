@@ -2,7 +2,10 @@ using System;
 
 namespace Village;
 
-/// <summary>Build mode without a pointer: what a stick points at (game/Play/Aim), and the camera that follows it. The page calls nothing of this.</summary>
+/// <summary>
+/// What a game without a pointer asks beside the rest: in build mode what a stick points at (game/Play/Aim), and the camera that
+/// follows it; and which way one goes (game/Play/Around). The page calls nothing of this.
+/// </summary>
 public sealed partial class Engine
 {
     /// <summary>The number the stick has as a pointer: no mouse nor finger has it.</summary>
@@ -12,6 +15,9 @@ public sealed partial class Engine
 
     /// <summary>The piece the tool that moves has in hand, or null.</summary>
     public Piece? Carried => _build.MovingObject;
+
+    /// <summary>The way the player goes now, or would if nothing were there, or null.</summary>
+    public string? Way => GetActiveDirectionKey();
 
     /// <summary>The middle of the base of what is in hand, from its place, or null for what goes by whole tiles.</summary>
     public Spot? MiddleHeld() => Bases.MiddleHeld(_build);

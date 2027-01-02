@@ -79,7 +79,8 @@ internal sealed class PanelScreen : IPanelStage
             panel.Move(across, down);
         }
 
-        if ((pressed & Controls.Pressed.Yes) != 0)
+        // The button that opened a box of what is beside one does the first thing on it too
+        if ((pressed & (Controls.Pressed.Yes | Controls.Pressed.Erase)) != 0)
         {
             panel.Yes();
         }

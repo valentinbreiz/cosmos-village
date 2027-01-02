@@ -5,8 +5,10 @@ namespace Village;
 /// <summary>What the buttons of a gamepad are called, for a version that is met with a stick in place of a pointer.</summary>
 public sealed class Stick
 {
-    /// <summary>The one that says yes, the one that goes back, and the one held for a rectangle.</summary>
+    /// <summary>The one that says yes, the one that goes back, and the one for what is beside one, held for a rectangle in build mode.</summary>
     public string Yes = "A", No = "B", Area = "Y";
+    /// <summary>And the one at the top, that opens the panels.</summary>
+    public string Panels = "X";
 }
 
 /// <summary>

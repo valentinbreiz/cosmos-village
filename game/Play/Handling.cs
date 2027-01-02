@@ -61,6 +61,12 @@ public sealed class HandlingOptions
     public Func<string, string, Piece?> Piece = null;
     /// <summary>Whether the player steers with a finger.</summary>
     public bool Finger;
+    /// <summary>What they point with where there is neither a finger nor a mouse, or null.</summary>
+    public Stick? Stick;
+    /// <summary>The map they are on: asked for with a stick alone.</summary>
+    public Func<Map>? Ground;
+    /// <summary>Who says something for a moment, or null where the bar of the view does.</summary>
+    public Action<string>? Told;
     /// <summary>The id the player is drawn under.</summary>
     public Func<string> Who = null;
     /// <summary>Where they stand.</summary>
@@ -160,6 +166,7 @@ public sealed class Handling
         _view = view;
         _engine = options.Engine;
         _notice = new Notice(() => _hand != null, DrawBar);
+        Aim = options.Stick == null || options.Ground == null ? null : new Aim(_engine, options.Ground, options.Where);
         Rows<Furnishing> catalog = options.Scene.BuildCatalog ?? new Rows<Furnishing>();
         for (int i = 0; i < catalog.Count; i++)
         {
@@ -178,7 +185,21 @@ public sealed class Handling
     }
 
     /// <summary>For a moment, or for as long as a piece is in hand.</summary>
-    public void Say(string words, bool wrong = true) => _notice.Say(words, wrong);
+    public void Say(string words, bool wrong = true)
+    {
+        if (_options.Told != null)
+        {
+            _options.Told(words);
+        }
+        else
+        {
+            _notice.Say(words, wrong);
+        }
+    }
+
+    /// <summary>What a stick puts the piece in hand with, or null where there is a pointer. And what one does with it.</summary>
+    public Aim? Aim { get; }
+    public string Hint => _options.Stick == null ? "" : _options.Stick.Yes + ": put it there. Hold " + _options.Stick.Area + " for small steps. " + _options.Stick.No + ": let go of it.";
 
     // --- what is offered ---
 
@@ -238,23 +259,35 @@ public sealed class Handling
         Close();
         _notice.Hush();
         Piece? piece = id == null ? null : _options.Piece(map, id);
-        Furnishing? kind = piece == null ? null : _catalog.Get(piece.DefinitionKey);
-        if (piece == null || kind == null || _hand != null || map != _options.Where().Map)
+        _offer = piece == null || map != _options.Where().Map ? null : OfferOf(map, piece, at.X);
+        if (_offer != null)
         {
-            return;
+            _view.Open(_offer, at);
+            Changed();
         }
+    }
 
+    /// <summary>What they may do with a piece of the map they are on, from where they stand, or null for nothing.</summary>
+    public PieceOffer? OfferAt(Piece piece)
+    {
+        LivePlace here = _options.Where();
+        return OfferOf(Js.Sure(here.Map), piece, here.X + 0.5);
+    }
+
+    /// <summary>`x`: where on the map one means, of a seat with several places.</summary>
+    private PieceOffer? OfferOf(string map, Piece piece, double x)
+    {
+        Furnishing? kind = _catalog.Get(piece.DefinitionKey);
         bool known = _options.Server() != null;
-        if (kind.Seat == null && !known)
+        if (kind == null || _hand != null || (kind.Seat == null && !known))
         {
-            return;
+            return null;
         }
 
         PieceOffer offer = new PieceOffer(map, piece, kind, known && kind.Seat == null && _options.Deed != null ? _options.Deed(piece) : null);
-        _offer = offer;
         if (kind.Seat != null)
         {
-            OfferSeat(offer, kind.Seat, at.X);
+            OfferSeat(offer, kind.Seat, x);
         }
         else
         {
@@ -266,8 +299,7 @@ public sealed class Handling
         offer.IsMovable = known;
         offer.IsKept = Js.Truthy(why);
         offer.Note = offer.IsKept ? Refusals.Furnish.Of(why) : "";
-        _view.Open(offer, at);
-        Changed();
+        return offer;
     }
 
     /// <summary>To sit, of a bench on the end one clicked, or to stand up.</summary>
@@ -347,12 +379,16 @@ public sealed class Handling
     public void Use()
     {
         PieceOffer? of = _offer;
-        if (of == null)
+        if (of != null)
         {
-            return;
+            Close();
+            UseAt(of);
         }
+    }
 
-        Close();
+    /// <summary>The same with what was offered of a piece, without a box.</summary>
+    public void UseAt(PieceOffer of)
+    {
         if (of.Kind.Seat == null)
         {
             WalkTo(of.Piece, of.Map, AtHand, there => Do(of, there));
@@ -401,6 +437,7 @@ public sealed class Handling
         }
 
         _hand = null;
+        Aim?.End();
         _engine.SetBuildMode(new BuildConfig { Enabled = false });
         _notice.Hush();
     }
@@ -409,6 +446,7 @@ public sealed class Handling
     public void LetGo()
     {
         _hand = null;
+        Aim?.End();
         _notice.Hush();
     }
 
@@ -439,7 +477,14 @@ public sealed class Handling
 
         _hand = new Hand(of.Map, of.Piece);
         _engine.SetBuildMode(new BuildConfig { Enabled = true, Tool = "Move", Definition = of.Kind, Moving = of.Piece, SelectionKey = of.Kind.Key });
-        Say(_options.Finger ? "Tap where it goes." : "Click where it goes. Escape lets go of it.", false);
+        if (Aim != null)
+        {
+            Aim.Carry(of.Piece);
+        }
+        else
+        {
+            Say(_options.Finger ? "Tap where it goes." : "Click where it goes. Escape lets go of it.", false);
+        }
     }
 
     /// <summary>The player deletes the piece.</summary>
@@ -511,7 +556,12 @@ public sealed class Handling
     public void Moved()
     {
         _moves++;
-        Close();
+        // Nobody walks with a panel over the map: with a stick, it is the end of the step one was making
+        if (_options.Stick == null)
+        {
+            Close();
+        }
+
         // A step takes one off the seat. The server saw the same step
         if (_mine != null)
         {

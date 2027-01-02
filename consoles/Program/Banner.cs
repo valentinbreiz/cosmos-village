@@ -12,14 +12,11 @@ internal sealed class Banner
     private const int LettersAtOnce = 2;
     private const string HintFont = "18px sans-serif";
 
-    private readonly string _hints;
     private string[]? _hintRows, _saidRows;
-    private string _said = "";
+    private string _said = "", _hints = "";
     private double _saidUntil, _hintsUntil;
     /// <summary>How many of its letters are there yet: a new one takes a 3DS a few milliseconds.</summary>
     private int _saidLetters;
-
-    public Banner(string hints) { _hints = hints; }
 
     /// <summary>In how many frames all of its letters are there.</summary>
     public int FramesLeft => ((_said.Length - _saidLetters) / LettersAtOnce) + 2;
@@ -32,7 +29,13 @@ internal sealed class Banner
         _saidUntil = Stage.Now() + Math.Max(SaidMs, text.Length * LetterMs);
     }
 
-    public void ShowHints() => _hintsUntil = Stage.Now() + HintsMs;
+    /// <summary>What the buttons do, for a while.</summary>
+    public void ShowHints(string hints)
+    {
+        _hints = hints;
+        _hintRows = null;
+        _hintsUntil = Stage.Now() + HintsMs;
+    }
 
     /// <summary>`foot`: what of the foot of the screen is for something else, in units of the canvas.</summary>
     public void Draw(Canvas pen, double now, double foot)
