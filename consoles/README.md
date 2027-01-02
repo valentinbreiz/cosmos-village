@@ -124,7 +124,7 @@ A voice that comes costs it one long frame: 50 ms, and up to 300 when memory is 
 
 ## Not there yet
 
-- The music and the films. And claiming, feeding an animal, one's skills: the rules are compiled here (`../game/Play`), and want
+- The music and the films. And claiming, feeding an animal, using a piece (a seat, a lamp): the rules are compiled here (`../game/Play`), and want
   their panel drawn by the game, as the bag is (`../README.md`). Seen when others do it.
 - Looking for a piece by its name: with a stick, by its kind alone.
 - No real Switch or Vita ran it. A New 3DS XL did (v1.0.0), of which there are photographs and no measures. The fingers were tried one at a time, with a mouse, in the emulators of the Switch and the Vita.
