@@ -147,7 +147,7 @@ public abstract class Panel
 
     /// <summary>
     /// Takes its size in that room. `fills`: all of that width is its own. In one
-    /// column when that is not too high, then in two, then with all of it smaller.
+    /// column when that is not too high, then in two, which may be broader, then with all of it smaller.
     /// What is still too high is looked at a part at a time.
     /// </summary>
     public void Fit(Canvas pen, double width, double height, bool fills)
@@ -164,7 +164,7 @@ public abstract class Panel
         _sheet = new Sheet();
         Describe(_sheet);
         double narrow = fills ? width : Math.Min(width, Narrow), wide = fills ? width : Math.Min(width, Wide);
-        bool fits = (!_sheet.IsTight && (Try(pen, narrow, height, SheetSizes.Roomy, false) || Try(pen, wide, height, SheetSizes.Roomy, true)))
+        bool fits = (!_sheet.IsTight && (Try(pen, narrow, height, SheetSizes.Roomy, false) || Try(pen, wide, height, SheetSizes.Roomy, true) || TryBroad(pen, wide, height)))
             || Try(pen, wide, height, SheetSizes.Tight, true);
         if (!fits)
         {
@@ -189,6 +189,25 @@ public abstract class Panel
 
         Lay(pen, width, sizes, two, true);
         return _sheet.Least + sizes.Top + sizes.Bottom <= height;
+    }
+
+    /// <summary>In two columns, the first as broad as the panel lets it be: lower, where there is the room.</summary>
+    private bool TryBroad(Canvas pen, double width, double height)
+    {
+        int across = _sheet.Across;
+        if (_sheet.Broad <= across)
+        {
+            return false;
+        }
+
+        _sheet.Across = _sheet.Broad;
+        if (Try(pen, width, height, SheetSizes.Roomy, true))
+        {
+            return true;
+        }
+
+        _sheet.Across = across;
+        return false;
     }
 
     private void Lay(Canvas pen, double width, SheetSizes sizes, bool two, bool stays)

@@ -50,8 +50,8 @@ it is for. A part has its rules in a class, and an interface for whatever shows 
 | --- | --- | --- | --- |
 | A piece of furniture one chose | `Handling` | `IPieceView` | the page: `PieceBox` |
 | Build mode | `Builder`, and `Aim` for a stick on the map | `IBuildView` | **every version: `game/Play/BuildPanel`**; beside the map, the page has `BuildBar` |
-| The bag | `BagKeeper` | `IBagView` | **every version: `game/Play/BagPanel`** |
-| What the hand can do, beside the map | `BagKeeper` | `IHandView` | the page: `HandBar`, the consoles: `HandLine` |
+| The bag, and the five things at hand | `BagKeeper`, `Pockets` | `IBagView` | **every version: `game/Play/BagPanel`** |
+| What the hand can do, beside the map | `BagKeeper` | `IHandView` | the page: `HandBar` (a bar with a mouse, a corner with a finger), the consoles: `HandLine` |
 | The chat of the map, and who speaks aloud there | `ChatKeeper`, `../People/Speech`, `../Net/Rooms` | `IChatView` | the page: `Chat`; with a stick: `game/Play/ChatPanel` |
 | Hearts, food, skills | `BodyKeeper` | `IBodyView` | the page: `BodyPanel` |
 | An animal | `Meeting` | `IMeetingView` | the page: `MeetingBox` |

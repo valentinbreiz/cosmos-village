@@ -194,7 +194,7 @@ public sealed partial class Host
             Pieces = new PieceBox(_canvas),
             Panels = new PagePanels(_canvas),
             Building = new BuildBar(_canvas),
-            Hand = new HandBar(_finger),
+            Hand = new HandBar(_canvas, _finger),
             Body = new BodyPanel(),
             Animals = new MeetingBox(_canvas),
             Place = new PlacePanel(_canvas),

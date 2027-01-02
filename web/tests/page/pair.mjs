@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { browse, serve } from "../../bench/browser.mjs";
-import { builtByPage, builtByPanel, shownByPage, shownByPanel } from "../shown.mjs";
+import { builtByPage, builtByPanel, buildWay, handByBar, handByPage, shownByPage, shownByPanel } from "../shown.mjs";
 import { BUNDLE, scratch, TESTS, WEB } from "../scratch.mjs";
 
 const HERE = path.join(TESTS, "page");
@@ -57,7 +57,7 @@ export function compare(label, js, cs) {
 
 /** Opens both with that plan: who is there, and what the servers say. */
 export async function pair(dirs, plan = {}, { width = 1280, height = 800, session = null, own = false, phone = false } = {}) {
-    const script = [shownByPage, shownByPanel, builtByPage, builtByPanel].join("\n") + "\n" + fs.readFileSync(path.join(HERE, "in-page.js"), "utf8");
+    const script = [shownByPage, shownByPanel, builtByPage, builtByPanel, buildWay, handByPage, handByBar].join("\n") + "\n" + fs.readFileSync(path.join(HERE, "in-page.js"), "utf8");
     const film = fs.readFileSync(path.join(HERE, "film.txt"), "utf8");
     const sides = [];
     for (const name of ["js", "cs"]) {
@@ -75,7 +75,7 @@ export async function pair(dirs, plan = {}, { width = 1280, height = 800, sessio
         const keep = session === null ? "" : own
             ? `localStorage.setItem("village.account", JSON.stringify({ userId: "@ada:gocosmos.org", accessToken: "not-a-token", homeserverUrl: "https://home.example" }));`
             : `localStorage.setItem("wizardchat.accounts", JSON.stringify({ active: "@ada:gocosmos.org", accounts: { "@ada:gocosmos.org": { session: { userId: "@ada:gocosmos.org", accessToken: "not-a-token", homeserverUrl: "https://home.example" } } } }));`;
-        await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `if (location.pathname.startsWith("/village/")) { ${keep} globalThis.PLAN = ${JSON.stringify(plan)}; globalThis.FILM = ${JSON.stringify(film)};\n${script} }` });
+        await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `if (location.pathname.startsWith("/village/")) { ${keep} globalThis.PLAN = ${JSON.stringify(plan)}; globalThis.STEERED = ${name === "js" && phone}; globalThis.FILM = ${JSON.stringify(film)};\n${script} }` });
         await page.go(site.url);
         await page.until("document.readyState === 'complete' && !!globalThis.test");
         sides.push({ name, site, browser, page });

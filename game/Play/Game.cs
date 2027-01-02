@@ -246,9 +246,13 @@ public sealed class Game : IEngineHost
             Wall = Near.Paint.WallAt,
             MayPaint = () => Rights.MayPaint(_map),
             Server = () => Company.Live,
+            Clear = () => IsClear,
             Change = TakeBuilding,
         }, _buildPanel, _views.Building);
     }
+
+    /// <summary>Whether the player walks or builds: they carry no piece, and nothing is over the village.</summary>
+    private bool IsClear => Handling?.IsCarrying != true && (_views.Free == null || _views.Free());
 
     private Handling MakeHandling(Engine engine, IPieceView view)
     {
@@ -283,7 +287,8 @@ public sealed class Game : IEngineHost
             Ask = AskItem,
             Walk = Walk,
             Say = Say,
-            Free = () => Builder?.IsOpen != true && Handling?.IsCarrying != true && (_views.Free == null || _views.Free()),
+            Free = () => Builder?.IsOpen != true && IsClear,
+            Clear = () => IsClear,
             Pieces = () => Near.Furniture.Of(_map),
             Wait = () => Acts.UntilShown(Near.Me()),
             OnFeels = feels =>

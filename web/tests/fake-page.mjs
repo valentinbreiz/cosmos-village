@@ -242,6 +242,8 @@ export class Page {
     tree(from = this.root) {
         const lines = [], page = this;
         (function down(one, deep) {
+            // What one side has of its own is tested by itself
+            if (page.own?.includes(one.attributes.get("id"))) { lines.push(" ".repeat(deep) + one.attributes.get("id")); return; }
             // What a side draws its own way is compared by what it says
             if (page.apart?.includes(one.attributes.get("id"))) { lines.push(" ".repeat(deep) + one.attributes.get("id") + (one.hidden ? " hidden" : "")); return; }
             const has = [...one.attributes].map(([name, value]) => name + "=" + value).sort(), style = Object.entries(one.style).map(([name, value]) => name + ":" + value).sort();

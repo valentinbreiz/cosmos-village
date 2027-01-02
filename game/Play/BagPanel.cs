@@ -39,6 +39,7 @@ public sealed class BagPanel : Panel, IBagView
     protected override void Describe(Sheet sheet)
     {
         Head(sheet, "Bag", "Close");
+        sheet.Broad = 10;
         sheet.Main();
         sheet.Add(new GridBlock(s_slots.Map(Worn)));
         Rows<string> keys = Bag.Things;

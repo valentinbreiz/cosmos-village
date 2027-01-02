@@ -77,6 +77,8 @@ public sealed class BuilderOptions
     public Func<string, string, Spot?> Wall = null;
     /// <summary>The live server, or null while there is none.</summary>
     public Func<Live?> Server = null;
+    /// <summary>Whether nothing else is in the way: a piece one carries, a large picture. Always when it is not said.</summary>
+    public Func<bool>? Clear;
     /// <summary>It opened, closed, or another tool was taken.</summary>
     public Action? Change;
 }
@@ -180,6 +182,9 @@ public sealed class Builder
     /// <summary>Whether it can be opened, and whether it is there to be: open, or to open.</summary>
     public bool IsOffered => _offered && !IsOpen;
     public bool IsThere => _offered || IsOpen;
+
+    /// <summary>Whether a key opens it, or closes it.</summary>
+    public bool MayTurn => IsOpen || (_offered && (_options.Clear == null || _options.Clear()));
 
     /// <summary>What a stick points with, or null where there is a pointer.</summary>
     public Aim? Aim { get; }
@@ -396,6 +401,18 @@ public sealed class Builder
         IsOpen = false;
         Aim?.Forget();
         Take(Look);
+    }
+
+    public void Turn()
+    {
+        if (IsOpen)
+        {
+            Close();
+        }
+        else
+        {
+            Open();
+        }
     }
 
     /// <summary>The player steps back: lets go of what they hold, then leaves. With a stick, from the map to the panel first.</summary>

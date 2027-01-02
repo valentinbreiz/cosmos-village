@@ -3,6 +3,13 @@
 // but the files of the village itself, on 127.0.0.1. `globalThis.PLAN` says who is there.
 (() => {
     const PLAN = globalThis.PLAN ?? {};
+    // The style sheet asks whether the page is steered with a finger. The C# says so, the JavaScript never did
+    if (globalThis.STEERED) addEventListener("DOMContentLoaded", () => document.querySelector(".village-window").toggleAttribute("data-finger", true));
+    // The bag of the JavaScript is as high as it was: it stays at the right, where there is room for it, and that of the C# opens over the bar
+    addEventListener("DOMContentLoaded", () => {
+        if (!document.querySelector('script[src="host.js"]')) return;
+        document.head.append(Object.assign(document.createElement("style"), { textContent: "@media (min-width: 761px) { .village-window:not([data-finger]) .village-bag { top: 76px; right: 12px; bottom: auto; left: auto; width: 292px; max-height: calc(100% - 92px); transform: none; } }" }));
+    });
     const real = {
         frame: window.requestAnimationFrame.bind(window), later: window.setTimeout.bind(window), fetch: window.fetch.bind(window),
         Date: window.Date, decode: HTMLImageElement.prototype.decode,
@@ -332,11 +339,16 @@
         },
         kinds() { const panel = document.getElementById("village-build-sheet")?.panel; return panel ? panel._builder.Kinds() : [...document.getElementById("village-build-kind").options].map((one) => one.value); },
         state() {
-            const page = globalThis.cosmosVillage, body = document.body.cloneNode(true), apart = ["bag", "build"].map((name) => document.getElementById("village-" + name)).filter(Boolean);
+            const page = globalThis.cosmosVillage, body = document.body.cloneNode(true), apart = [...["bag", "build"].map((name) => document.getElementById("village-" + name)), document.querySelector(".village-reach")].filter(Boolean);
             const find = (id) => document.getElementById(id), said = (name, byPage, byPanel) => { const sheet = find(`village-${name}-sheet`), panel = find("village-" + name); return !panel || panel.hidden ? "" : JSON.stringify(sheet ? byPanel(sheet.panel) : byPage(find)); };
             for (const script of body.querySelectorAll("script")) script.remove();
             // Compared by what it shows, not by what it is made of
             for (const panel of body.querySelectorAll("#village-bag, #village-build")) { panel.replaceChildren(); panel.removeAttribute("style"); }
+            // So is what one has at hand: the pockets are the C#'s alone, and things/hand.test.mjs is theirs
+            const reach = body.querySelector(".village-reach"), isPage = !!document.querySelector('script[src="host.js"]'), way = find("village-bag-open");
+            reach?.replaceChildren();
+            const kept = { ...localStorage };
+            delete kept["village.pockets"];
             const isHere = (one) => !apart.some((panel) => panel.contains(one));
             const fields = [...document.querySelectorAll("input, select, textarea, button")].filter(isHere).map((one) => [one.id || one.className, one.value, one.disabled].join("|"));
             const active = document.activeElement;
@@ -348,10 +360,11 @@
             return {
                 secret: secret ? "THE TOKEN IS SEEN" : "",
                 bag: said("bag", shownByPage, shownByPanel), build: said("build", builtByPage, builtByPanel),
+                hand: reach ? JSON.stringify([!way.hidden, way.getAttribute("aria-expanded"), buildWay(find, isPage), (isPage ? handByPage : handByBar)(find)]) : "",
                 media: media ? named([media.title, media.artist, media.artwork.map(({ src, sizes, type }) => [src, sizes, type].join()).join()].join("|")) : "",
                 view: JSON.stringify(sorted(view)), keys: view && Object.keys(view).join(), page: named(body.outerHTML.replace(/<canvas height="(\d+)" width="(\d+)"/g, '<canvas width="$2" height="$1"')), fields: fields.join("\n"),
                 focus: (active?.id || active?.tagName) + "", canvases: canvases.join("\n"), log: named(JSON.stringify(log.splice(0))),
-                kept: JSON.stringify(sorted({ ...localStorage })), world: page ? named([Object.keys(page).sort().join(), page.scene.localMemberId, JSON.stringify(sorted(page.scene.characters))].join(" ")) : "",
+                kept: JSON.stringify(sorted(kept)), world: page ? named([Object.keys(page).sort().join(), page.scene.localMemberId, JSON.stringify(sorted(page.scene.characters))].join(" ")) : "",
                 maps: page ? page.scene.maps.map((map) => [map.id, map.canEdit, map.paintable, map.buildings?.length, map.decorations.length, map.groundTiles.length, JSON.stringify(sorted((map.plots ?? []).map(({ id, forSale, kept, ownerName }) => [id, forSale, kept, ownerName])))].join(" ")).join("\n") : "",
                 clock: [clock.now, clock.seed].join(),
             };
