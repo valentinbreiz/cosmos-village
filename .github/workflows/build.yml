@@ -67,7 +67,7 @@ jobs:
           path: |
             kit
             dotnet
-          key: ${{ matrix.console }}-${{ runner.os }}-${{ env.DOTNET_VERSION }}-${{ hashFiles('scripts/setup.sh', 'scripts/build-sdl3-*.sh', 'tools/sdl3-vita.patch', 'tools/switch.cmake') }}
+          key: ${{ matrix.console }}-${{ runner.os }}-${{ env.DOTNET_VERSION }}-${{ hashFiles('scripts/setup.sh', 'scripts/build-sdl3-*.sh', 'tools/sdl3-*.patch', 'tools/switch.cmake') }}
 
       - name: Set up the toolchain and the pictures
         run: scripts/setup.sh ${{ matrix.console }}
