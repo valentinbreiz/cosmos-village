@@ -3,7 +3,7 @@
 // compared with the elements of the JavaScript. So are the page around it after each action, all that is asked
 // of the engine and of the server, and the pictures of the pieces.
 import { borrow, check, done, pen, plain, port, same, scene, site } from "../village.mjs";
-import { builtByPage, builtByPanel } from "../shown.mjs";
+import { buildWay, builtByPage, builtByPanel } from "../shown.mjs";
 import { Answers, Both, chance, enter, Page } from "../fake-page.mjs";
 enter(new Page("loading"));
 const V = port(), P = await site("palette.js"), paint = await site("paint.js"), furniture = await site("furniture.js"), bases = await site("bases.js");
@@ -28,7 +28,7 @@ function sides(title, { finger = false, bare = false, broken = false, lots = 0, 
         const page = new Page(name), own = scene(), answers = new Answers(), side = { page, scene: own, answers, lots, may: true, map: own.maps[0] };
         page.images = () => ({ width: 2560, height: 2560, broken });
         // Whose picture is asked for first, and how often the map is given the keys: the canvas is pressed twice for a kind
-        page.apart = ["village-build"]; page.unsaid = /^(image |focus village-canvas)/; page.sizes["village-build"] = { clientWidth: 292, clientHeight: 620 };
+        page.apart = ["village-build"]; page.own = ["village-build-open"]; page.unsaid = /^(image |focus village-canvas)/; page.sizes["village-build"] = { clientWidth: 292, clientHeight: 620 };
         if (bare) for (const key of ["buildCatalog", "buildWallSets", "paint", "buildCatalogImageUrl"]) delete own[key];
         // No picture of the pieces, no colour of a wall, no nature
         if (odd) {
@@ -76,7 +76,7 @@ function sides(title, { finger = false, bare = false, broken = false, lots = 0, 
             for (const [what, called] of [["open", "Open"], ["close", "Close"], ["refresh", "Refresh"], ["chosen", "Chosen"], ["painted", "Painted"]]) side[what] = (...all) => side.palette[called](...all);
         }
         side.now = side.read;
-        side.read = () => ({ ...side.now(), shown: opened(side) ? shownBy(side) : null });
+        side.read = () => ({ ...side.now(), way: buildWay((id) => page.$(id), !side.panel), shown: opened(side) ? shownBy(side) : null });
         return side;
     });
 }
@@ -98,6 +98,12 @@ function press(side, id, key) {
 }
 const take = (side, tool) => press(side, null, "tool:" + tool);
 /** The things listed: the JavaScript has a button for each, the C# a card. */
+/** The button beside the map: that of the C# closes what it opened, as Done does. */
+const turn = (side) => {
+    if (!side.panel && opened(side)) press(side, "village-build-close", "close"); else side.page.click(side.page.$("village-build-open"));
+    // host.js, of every button of the page
+    side.page.$("village-canvas").focus();
+};
 const items = (side) => (side.panel ? side.panel.State.filter((part) => part.key.startsWith("item:")) : side.page.$("village-build-items").children);
 const keyOf = (one) => (one.key ? one.key.slice(5) : one.dataset.key);
 const choose = (side, n) => { const all = items(side); if (all.length) press(side, n % all.length, "item:" + keyOf(all[n % all.length])); };
@@ -127,7 +133,7 @@ function pick(random, side) {
     const map = side.map, piece = map.decorations[n % map.decorations.length], own = side.pieces.of(map.id), wall = map.decorations.find((one) => one.definitionKey.startsWith("wall:"));
     const id = random.of([piece?.id, own.length ? own[n % own.length].id : null, wall?.id, "house1", null, "w1"]);
     switch (what) {
-        case 0: return ["the button", (s) => s.page.click(s.page.$("village-build-open"))];
+        case 0: return ["the button", turn];
         case 1: return ["Done", (s) => { if (opened(s)) press(s, "village-build-close", "close"); }];
         case 2: return ["Escape", (s) => { s.page.key("Escape"); }];
         case 3: { const box = random.of(["village-build-search", "village-chat-input", "village-link-room", "village-build-kind", "village-build-items"]); return ["Escape in " + box, (s) => {
@@ -159,7 +165,9 @@ const first = await sides("once", { lots: 1 });
 const say = (name, act) => first.do("once, " + name, act);
 await say("nothing offered", (s) => { s.open(); s.chosen(1, 1, "2"); s.painted([{ x: 1, y: 1 }], "grass"); s.refresh(); });
 await say("offered", (s) => s.offer(true));
-await say("opened", (s) => s.page.click(s.page.$("village-build-open")));
+await say("opened", turn);
+await say("closed by it too", turn);
+await say("and opened", turn);
 await say("opened again", (s) => s.open());
 check("the pieces are listed", items(first.js).length > 5, items(first.js).length + " are");
 for (const name of ["Everything", "Nature", "Kitchen", "Houses"]) await say("kind " + name, (s) => kind(s, name));

@@ -91,6 +91,8 @@ public sealed class BagOptions
     public Action<string> Say = null;
     /// <summary>Whether the player walks: they do not build, nor look at a picture.</summary>
     public Func<bool> Free = null;
+    /// <summary>Whether they walk or build: the bag may be opened, which ends the other. As Free when it is not said.</summary>
+    public Func<bool>? Clear;
     /// <summary>The furniture of the map they are on.</summary>
     public Func<Rows<Piece>> Pieces = null;
     /// <summary>In how long what they do is seen to have come to something (ms): 0 when it is not seen.</summary>
@@ -154,6 +156,11 @@ public sealed class BagKeeper
         _hand = hand;
         view.Serve(this);
         hand.Serve(this);
+        Items.WhenNear(heap =>
+        {
+            Near = heap;
+            _hand.Draw();
+        });
         Draw();
     }
 
@@ -173,6 +180,9 @@ public sealed class BagKeeper
     /// <summary>Whether what one presses is for the bag.</summary>
     public bool IsListening => IsOffered && _options.Free();
 
+    /// <summary>Whether a key opens it, or closes it.</summary>
+    public bool MayTurn => IsOffered && (_options.Clear ?? _options.Free)();
+
     public double Room => _options.Room;
     public Outfit Worn { get; private set; } = new Outfit();
     public BagPick? Chosen { get; private set; }
@@ -180,14 +190,23 @@ public sealed class BagKeeper
     /// <summary>What went wrong with what was pressed in it, or "".</summary>
     public string Note { get; private set; } = "";
 
-    /// <summary>What the hand does here, or null.</summary>
+    /// <summary>What the hand does here, or null. And the same with its key, where it is said.</summary>
+    public string? DeedWords { get; private set; }
     public string? DeedLabel { get; private set; }
+
+    /// <summary>What lies at hand, as they are told on the map, or null.</summary>
+    public Heap? Near { get; private set; }
+
+    /// <summary>What they take in the hand without opening it.</summary>
+    public Pockets Pockets { get; } = new Pockets();
 
     /// <summary>What one feels, and for how long yet, or "".</summary>
     public string Feelings { get; private set; } = "";
 
     public Rows<string> Things => _bag.Keys();
     public double ManyOf(string key) => _bag.Has(key) ? _bag.Get(key) : 0;
+    /// <summary>The one in the hand with them.</summary>
+    public double CountOf(string key) => ManyOf(key) + (Worn.Hand == key ? 1 : 0);
     public bool IsEmpty => _bag.Count == 0 && Js.Keys(Worn).Count == 0;
     public Thing? ChosenKind => Chosen == null ? null : Items.KindOf(Chosen.Key);
     public double ChosenMany => Chosen != null && Chosen.Slot == null ? ManyOf(Chosen.Key) : 1;
@@ -254,6 +273,7 @@ public sealed class BagKeeper
     private void DrawDeed()
     {
         Deed? deed = InHand();
+        DeedWords = deed?.Label;
         DeedLabel = deed == null ? null : deed.Label + (_hand.UseKey == "" ? "" : " (" + _hand.UseKey + ")");
         double now = Js.Now();
         Rows<string> left = new Rows<string>(), feels = _feels.Keys();
@@ -434,6 +454,34 @@ public sealed class BagKeeper
         }
     }
 
+    /// <summary>Takes in the hand what has that place of the pockets. What is there already is used.</summary>
+    public void TakeFrom(int pocket)
+    {
+        string? key = Pockets.At(pocket);
+        if (key == null || !IsListening)
+        {
+            return;
+        }
+
+        if (key == Worn.Hand)
+        {
+            UseHand();
+        }
+        else
+        {
+            NetPage.Loose(Hold(key));
+        }
+    }
+
+    private async Task Hold(string key)
+    {
+        Outcome done = await Change(map => BagQuestion.Wear(map, key));
+        if (done.Wrong != null)
+        {
+            _options.Say(done.Wrong);
+        }
+    }
+
     public void UseChosen()
     {
         Doable? does = FromBag();
@@ -517,6 +565,19 @@ public sealed class BagKeeper
         }
     }
 
+    /// <summary>The same, by what they are shown: what they are not told of yet is not picked up.</summary>
+    public void TakeShown()
+    {
+        if (Near != null)
+        {
+            NetPage.Loose(Take(Near));
+        }
+        else
+        {
+            UseHand();
+        }
+    }
+
     /// <summary>Walks up to that heap and picks it up.</summary>
     public void Fetch(string map, Heap heap)
     {
@@ -588,6 +649,7 @@ public sealed class BagKeeper
         }
 
         Worn = Items.OnOf(mine.On);
+        Pockets.Settle(_bag.Keys(), Worn.Hand);
         BagFeels feels = mine.Feels ?? new BagFeels();
         double now = Js.Now();
         _feels = new Table<string, double>();

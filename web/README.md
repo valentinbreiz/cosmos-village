@@ -28,6 +28,7 @@ A new version, from a worktree of its `origin/main`, once `src` and `../game` ar
 
 Tried in the lab of the site (real Synapse, `live.py` and Caddy), a member on each page: they meet, talk, claim, build, paint, furnish, pick up.
 The bag and build mode are the game's own since: on a canvas, and compared with the site's by what they say and do (`tests/shown.mjs`), not by how they look.
+So is what one has at hand, a bar with a mouse and a corner with a finger: the JavaScript never had the pockets, and `tests/things/hand.test.mjs` says what is right.
 The chat of the page is still HTML, over the rules the consoles have too (`ChatKeeper`). The panel the consoles have for it is in the bundle for `tests/panels/talk.test.mjs`, and no page makes one.
 `tests/page/member.test.mjs` can show a few different canvases around "closed 5": so does the JavaScript against itself.
 

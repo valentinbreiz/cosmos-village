@@ -20,6 +20,23 @@ export function shownByPanel(panel) {
     };
 }
 
+/** What the hand does, in words, or "": the JavaScript writes its key after it, the C# has a cap of its own for it, and with a finger one large button that stays. */
+export function handByPage(find) {
+    return find("village-deed").hidden ? "" : find("village-deed").textContent.replace(/ \(F\)$/, "");
+}
+export function handByBar(find) {
+    const deed = find("village-deed"), finger = find("village-canvas").parentElement.hasAttribute("data-finger");
+    if (deed.hidden) return "";
+    if (finger) return deed.disabled ? "" : deed.children[deed.children.length - 1].textContent;
+    return deed.children[0].textContent === "F" ? deed.textContent.slice(1) : "no cap for its key";
+}
+
+/** The button of build mode: whether it is there, and pressed. The JavaScript hides it while that is open, the C# closes it with it. */
+export function buildWay(find, isPage) {
+    const way = find("village-build-open"), open = way.getAttribute("aria-expanded") === "true";
+    return [isPage ? !way.hidden || open : !way.hidden, open];
+}
+
 /** Build mode of the JavaScript, the same way. */
 export function builtByPage(find) {
     const of = (id) => find("village-build-" + id), pressed = (one) => one.getAttribute("aria-pressed") === "true", items = [...of("items").children], painting = of("find").hidden;

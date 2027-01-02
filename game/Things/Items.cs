@@ -120,6 +120,9 @@ public static partial class Items
     private static bool s_far, s_wide;
     // Whether the player is told of the thing at hand, and by which key they pick it up: "" for none
     private static string? s_hint;
+    // The one they were told of last, by its id, and who hears that it is another
+    private static string? s_near;
+    private static Action<Heap?>? s_whenNear;
     private static Gain? s_gained;
     // Those drawn who just got better at something, and where: until DrawRisen
     private static Rows<Better> s_better = new Rows<Better>();

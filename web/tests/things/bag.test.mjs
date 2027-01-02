@@ -9,7 +9,7 @@
 //     BUNDLE=out.js node bag.test.mjs            FEW=1: a part of it, for mutants.mjs
 import { check, clock, done, pen } from "../village.mjs";
 import { Answers, Both, enter, Page } from "../fake-page.mjs";
-import { shownByPage, shownByPanel } from "../shown.mjs";
+import { handByBar, handByPage, shownByPage, shownByPanel } from "../shown.mjs";
 enter(new Page("loading"));
 const { A, BOOK, FEW, I, KEYS, know, Lot, meet, met, V, wanted, WORLD } = await import("./sides.mjs"), { site } = await import("../village.mjs");
 const B = await site("bag.js"), T = V.Items;
@@ -37,10 +37,13 @@ function sides(title, { finger = false, bare = false, room = BOOK.room } = {}) {
     for (const [items, acts, lie, stop, say] of [[I, A, "lieAll", "stopAll", "sayGained"], [T, V.Acts, "LieAll", "StopAll", "SayGained"]]) { items[lie]({}); acts[stop](); items[say]("", -5000); }
     return Both.of(title, (name) => {
         const page = new Page(name);
-        page.apart = ["village-bag"]; page.unsaid = /^image .*\/gui\//; page.sizes["village-bag"] = { clientWidth: 292, clientHeight: 700 };
+        // What the hand does is one button of another look, and the pockets are the C#'s alone (hand.test.mjs)
+        page.apart = ["village-bag"]; page.own = ["village-pockets", "village-deed"]; page.unsaid = /^image .*\/gui\/|^keep village\.pockets /; page.sizes["village-bag"] = { clientWidth: 292, clientHeight: 700 };
         const side = { page, js: name === "js", answers: new Answers(), map: "1", x: 5, y: 6, free: true, pieces: structuredClone(PIECES), walks: [], wait: 0 };
         enter(page); current = page;
         const canvas = page.$("village-canvas"), items = side.js ? I : T;
+        // The style sheet asks which of the two it is, and the JavaScript does not say it
+        if (side.js) canvas.parentElement.toggleAttribute("data-finger", finger);
         const ask = (what) => { page.say("ask " + JSON.stringify(what)); return side.answers.ask(); };
         const walk = (map, find, then) => { page.say("walk " + map); side.walks.push({ find, then }); };
         const say = (words) => page.say("say " + words), free = () => side.free, pieces = () => side.pieces, wait = () => side.wait;
@@ -53,7 +56,7 @@ function sides(title, { finger = false, bare = false, room = BOOK.room } = {}) {
             const walkTo = (map, find, reach, then) => { page.say("walk " + map); let there; side.walks.push({ find: () => { there = find(); return there && V.Items.HeapAt(map, there.x, there.y); }, then: () => then(there) }); };
             side.bag = new V.BagKeeper(Object.assign(new V.BagOptions(), {
                 Room: room, Ask: ask, Walk: walkTo, Say: say, Free: free, Pieces: pieces, Where: () => ({ map: side.map, x: side.x, y: side.y, f: 0 }), ...(bare ? {} : { Wait: wait, OnOpen: open, OnChange: change, OnFeels: feels }),
-            }), side.panel = Object.assign(side, { finger }) && new V.BagPanel(new V.PagePanels(canvas), new V.Skin(() => {})), new V.HandBar(finger));
+            }), side.panel = Object.assign(side, { finger }) && new V.BagPanel(new V.PagePanels(canvas), new V.Skin(() => {})), new V.HandBar(canvas, finger));
             side.state = () => side.bag.State; side.opened = () => side.bag.IsOpen;
             side.do = Object.fromEntries(["open", "close", "fetch", "draw", "offer", "at", "moved", "tell"].map((what) => [what, (...all) => side.bag[what === "tell" ? "Know" : what[0].toUpperCase() + what.slice(1)](...all)]));
         }
@@ -63,7 +66,7 @@ function sides(title, { finger = false, bare = false, room = BOOK.room } = {}) {
             const ctx = pen(), all = [];
             if (side.js) I.layThings(all, ctx, "9", 32, 0, 0, 900, 900, { renderX: 5, renderY: 5, moving: true }); else T.LayThings(all, ctx, "9", 32, 0, 0, 900, 900, Object.assign(new V.Person(), { RenderX: 5, RenderY: 5, Moving: true }));
             for (const one of all) (one.draw ?? one.Draw)();
-            return { state: JSON.stringify(side.state()), opened: side.opened(), told: ctx.log.lines, shown: side.opened() ? (side.js ? shownByPage((id) => page.$(id)) : shownByPanel(side.panel)) : null };
+            return { state: JSON.stringify(side.state()), opened: side.opened(), told: ctx.log.lines, hand: side.js ? handByPage((id) => page.$(id)) : handByBar((id) => page.$(id)), shown: side.opened() ? (side.js ? shownByPage((id) => page.$(id)) : shownByPanel(side.panel)) : null };
         };
         return side;
     });

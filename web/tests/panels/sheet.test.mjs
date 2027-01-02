@@ -34,7 +34,7 @@ const inside = (it) => it.state().filter((part) => { const [x, y] = it.at(part.k
 
 // --- every screen there is ---
 
-const SCREENS = { "a page": [292, 708, true], "a phone": [374, 422, true], "a phone, sideways": [744, 180, true], "a 3DS": [396, 236], "a Vita": [476, 268], "a Switch": [636, 356] };
+const SCREENS = { "a page": [292, 708, true], "a page, over its bar": [764, 236, true], "a phone": [374, 422, true], "a phone, sideways": [744, 180, true], "a 3DS": [396, 236], "a Vita": [476, 268], "a Switch": [636, 356] };
 for (const [name, [wide, high, fills]] of Object.entries(SCREENS)) {
     const it = open(wide, high, FULL, WORN, fills), handheld = !fills;
     check(name + ": no larger than its room", it.panel.Width <= wide && it.panel.Height <= high, `${it.panel.Width} x ${it.panel.Height}`);
@@ -50,10 +50,17 @@ for (const [name, [wide, high, fills]] of Object.entries(SCREENS)) {
         hidden = Math.max(hidden, out.length);
         if (process.env.SHOW && out.length) console.log(name, where, out.join(), it.at(out[0])[1], it.panel.Height, it.one("hint").words, it.state().slice(-4).map((part) => part.words).join(" | "));
     }
-    if (handheld || name === "a page") check(name + ": all of it is seen at once", hidden === 0, hidden + " parts are not");
+    if (handheld || name.startsWith("a page")) check(name + ": all of it is seen at once", hidden === 0, hidden + " parts are not");
     // Nothing over anything else
     const boxes = it.state().map((part) => [part.key, ...it.at(part.key)]);
     for (const [n, [a, ax, ay]] of boxes.entries()) for (const [b, bx, by] of boxes.slice(n + 1)) if (Math.abs(ax - bx) < 20 && Math.abs(ay - by) < 14) check(`${name}: ${a} beside ${b}`, false, `${ax},${ay} ${bx},${by}`);
+}
+
+// Wide and low, as over the bar of the page: ten across at their own size, rather than five of small ones. A 3DS keeps its five
+for (const [name, across, high] of [["a page, over its bar", 10, 48], ["a 3DS", 5, 34]]) {
+    const it = open(...SCREENS[name].slice(0, 2), FULL, {}, SCREENS[name][2]), [first, second, last, next] = [0, 1, across - 1, across].map((n) => it.at("thing:" + Object.keys(FULL)[n]));
+    check(`${name}: ${across} across`, last[1] === first[1] && next[1] > first[1] && next[0] === first[0], [first, last, next].join(" "));
+    check(`${name}: each ${high} high`, next[1] - first[1] >= high && next[1] - first[1] < high + 8 && second[0] - first[0] >= high, next[1] - first[1]);
 }
 
 // --- the pointer ---

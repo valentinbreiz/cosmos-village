@@ -34,6 +34,7 @@ export default [
     ["sheet", "Panel", "Math.min(top, Math.max(this._scroll, top + part.Height - this.Seen))", "Math.max(this._scroll, top + part.Height - this.Seen)"],
     ["sheet", "Panel", "Math.max(this._scroll, top + part.Height - this.Seen)", "this._scroll"],
     ["sheet", "Panel", "this._isOpen = this._drags = false;", "this._drags = false;"],
+    ["sheet", "Panel", "this._sheet.Across = this._sheet.Broad;", ""],
     ["sheet", "BagPanel", "\"use\" : \"hold\"", "\"lay\" : \"hold\""],
     ["sheet", "BuildPanel", "this.Lead(\"sure\");", ""],
     ["sheet", "BuildPanel", "this.ToTop();", ""],

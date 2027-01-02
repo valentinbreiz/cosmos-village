@@ -256,6 +256,13 @@ public static partial class Items
         s_hint = key;
     }
 
+    /// <summary>Who hears that something else is at hand, or nothing any more: as it is drawn. One for the whole game.</summary>
+    public static void WhenNear(Action<Heap?> then)
+    {
+        s_near = null;
+        s_whenNear = then;
+    }
+
     /// <summary>Said over the player's head for a moment, in so many ms. `over`: over the thing itself, which is then held up there.</summary>
     public static void SayGained(string words, double wait = 0, bool over = false)
     {
@@ -373,6 +380,16 @@ public static partial class Items
         }
 
         Heap? near = s_hint != null && !player.Moving ? HeapNear(map, player.RenderX, player.RenderY) : null;
+        string? nearId = near == null ? null : near.Id;
+        if (nearId != s_near)
+        {
+            s_near = nearId;
+            if (s_whenNear != null)
+            {
+                s_whenNear(near);
+            }
+        }
+
         double since = s_gained != null ? now - s_gained.Since : double.PositiveInfinity;
         if (since >= GainedMs)
         {

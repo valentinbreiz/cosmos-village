@@ -10,7 +10,7 @@ const SITE = path.join(WEB, "reference/dist");
 const PARTS = {
     animals: [["animals", "meet"], /^(animals|meet|fauna-\w+)\.js$/, /^(Animal\w*|Animals\.\w+|Dab|Tended|Meeting\w*|(Butterfly|Cat|Crow|Fish|Frog|Gull|Pigeon|Spider|Worm)(\.\w+)?)$/],
     panels: [["palette", "sheet", "objects", "stay", "minimap"], /^(palette|objects|stay|minimap)\.js$/, /^(Aim|Builder|BuildArt|BuildBar|BuildPanel|BuildChoice|Handling|PieceBox|PieceOffer|Walker|Notice|FloatingBox|Stay|Minimap)(\.\w+)?$/],
-    things: [["items", "acts", "bag", "body"], /^(items|acts|bag|body)\.js$/, /^((Items|Acts|Bag\w*|Body\w*)(\.\w+)?|ActPen|ActSaid|Pose|Rose|Heap|HeapSlide|Deed|Planted)$/],
+    things: [["items", "acts", "bag", "body", "hand"], /^(items|acts|bag|body)\.js$/, /^((Items|Acts|Bag\w*|Body\w*)(\.\w+)?|ActPen|ActSaid|Pose|Rose|Heap|HeapSlide|Deed|Planted|HandBar|Pockets)$/],
 };
 const part = process.argv[2];
 if (!PARTS[part]) { console.error("coverage.mjs " + Object.keys(PARTS).join("|")); process.exit(2); }
