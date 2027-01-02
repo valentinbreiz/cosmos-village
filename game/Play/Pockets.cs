@@ -27,6 +27,24 @@ public sealed class Pockets
     /// <summary>What has that place, or null.</summary>
     public string? At(int place) => place < 0 || place >= Many || _things[place] == "" ? null : _things[place];
 
+    /// <summary>What the next place that has something has, after the one of `from`, or before it with -1: round from the last to the first. Null when there is nothing else.</summary>
+    public string? Next(string? from, int way)
+    {
+        int at = from == null ? -1 : _things.IndexOf(from);
+        // From nowhere, forward begins with the first and back with the last
+        at = at < 0 && way < 0 ? 0 : at;
+        for (int i = 1; i <= Many; i++)
+        {
+            string key = _things[(at + (way * i) + (2 * Many)) % Many];
+            if (key != "" && key != from)
+            {
+                return key;
+            }
+        }
+
+        return null;
+    }
+
     private static bool IsHeld(string key) => Items.KindOf(key)?.Slot == "hand";
 
     /// <summary>`bag`: the things in it. `hand`: the one in the hand, or null, which always has a place.</summary>

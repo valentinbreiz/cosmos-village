@@ -31,7 +31,8 @@ internal sealed class Banner
 
     public void ShowHints() => _hintsUntil = Stage.Now() + HintsMs;
 
-    public void Draw(Canvas pen, double now)
+    /// <summary>`foot`: what of the foot of the screen is for something else, in units of the canvas.</summary>
+    public void Draw(Canvas pen, double now, double foot)
     {
         if (now >= _saidUntil && now >= _hintsUntil)
         {
@@ -55,7 +56,7 @@ internal sealed class Banner
             _hintRows ??= HintRows(pen);
             for (int i = 0; i < _hintRows.Length; i++)
             {
-                Write(pen, _hintRows[i], _hintRows[i].Length, HintFont, Stage.Box.Height - 34 - ((_hintRows.Length - 1 - i) * 24), (_hintsUntil - now) / FadeMs);
+                Write(pen, _hintRows[i], _hintRows[i].Length, HintFont, Stage.Box.Height - 34 - foot - ((_hintRows.Length - 1 - i) * 24), (_hintsUntil - now) / FadeMs);
             }
         }
 

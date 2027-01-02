@@ -8,6 +8,8 @@ internal sealed class Caption
     private const string Ground = "rgba(45, 43, 60, 0.8)", WrongGround = "rgba(122, 26, 31, 0.9)";
     /// <summary>From the words to the end of what is behind them, and to the end of the screen.</summary>
     private const double Beside = 8, Over = 4, Away = 8;
+    /// <summary>And to something that is under it.</summary>
+    private const double Above = 2;
     /// <summary>What one line of it takes of the foot of the screen, with what is around it, in its own units.</summary>
     public const double Room = Skin.Line + (2 * Over) + Away + 4;
 
@@ -18,7 +20,8 @@ internal sealed class Caption
     private Rows<string> _lines = new Rows<string>();
     private double _wide;
 
-    public void Draw(Canvas pen, string words, bool isWrong)
+    /// <summary>`foot`: what of the foot of the screen is for something else, in its own units.</summary>
+    public void Draw(Canvas pen, string words, bool isWrong, double foot = 0)
     {
         if (words == "")
         {
@@ -36,7 +39,7 @@ internal sealed class Caption
             Lay(pen, words, room);
         }
 
-        double high = (_lines.Count * Skin.Line) + (2 * Over), left = Math.Floor((room - _wide) / 2), top = Math.Floor(Stage.Box.Height / scale) - Away - high;
+        double high = (_lines.Count * Skin.Line) + (2 * Over), left = Math.Floor((room - _wide) / 2), top = Math.Floor(Stage.Box.Height / scale) - (foot == 0 ? Away : foot + Above) - high;
         pen.FillStyle = isWrong ? WrongGround : Ground;
         pen.FillRect(left, top, _wide, high);
         for (int i = 0; i < _lines.Count; i++)

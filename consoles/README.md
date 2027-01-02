@@ -11,6 +11,7 @@ has. In each: `Village/` is the game, `Check/` plays the reel without a picture,
     switch/publish.sh                               # ../out/switch/Village.nro
     switch/publish.sh Check                         # ../out/switch-check: the reel and the bench, on the Switch, without a picture
     START="1 26 14 21 0 1" ../scripts/run-eden.sh ../out/switch/Village.nro 60 wait:5 shot:door hold:Up:4 shot:inside
+    ../scripts/setup.sh switch                      # once: SDL 3.4.0 with ../tools/sdl3-switch.patch, in ../kit/sdl3-switch
     ../scripts/build-sdl3-vita.sh                   # once: SDL 3.4.12 with ../tools/sdl3-vita.patch, in ../kit/sdl3-vita-gxm
     vita/publish.sh                                 # ../out/vita/Village.vpk
     vita/publish.sh Check                           # ../out/vita-check: the reel on the Vita
@@ -63,7 +64,15 @@ from a console yet.**
 
 A member has it: X on a Switch and a 3DS, Triangle on a Vita. A (Circle) picks up what is at hand, or uses what is in it. In the bag the
 stick goes from part to part, A chooses, and again does what the thing is for. The panel is the game's own (`../game/Play/BagPanel.cs`);
-here are only `Program/PanelScreen.cs`, which gives it a sheet and the buttons, and `Program/HandLine.cs`.
+here are only `Program/PanelScreen.cs`, which gives it a sheet and the buttons, and `Program/HandBar.cs`.
+
+At the foot of the screen a bar has five things at hand, as on the page. L and R take the one before or the next in the hand, while one
+walks: pressed faster than the server answers, the last one is asked for and not those between. Beside them is what X opens: the panel one
+had last, the bag, build mode or the chat. On a Switch and a Vita a finger on the bar does the same, and on what is in the hand, uses it.
+A guest has no bar, and L and R change the hour.
+
+Played so on 2027-01-02 on the three, in emulators, against the live server of the site with an invented homeserver: things changed and used,
+five times in all, in one walk without a stop, and on the Switch and the Vita a place of the bar touched on the way. The 3DS stays at 60 frames a second.
 
 Played so on 2026-12-31 on the three, in emulators, against the live server of the site in a lab: picking up, holding, eating, laying down, and
 the server had it all. 110 times open and closed on the 3DS: no picture memory lost, 0.8 MB of 16 less for the runtime.
@@ -113,7 +122,7 @@ A voice that comes costs it one long frame: 50 ms, and up to 300 when memory is 
 - The music and the films. And claiming, feeding an animal, one's skills: the rules are compiled here (`../game/Play`), and want
   their panel drawn by the game, as the bag is (`../README.md`). Seen when others do it.
 - Looking for a piece by its name: with a stick, by its kind alone.
-- No real Switch or Vita ran it. A New 3DS XL did (v1.0.0), of which there are photographs and no measures. The fingers are written, not tried.
+- No real Switch or Vita ran it. A New 3DS XL did (v1.0.0), of which there are photographs and no measures. The fingers were tried one at a time, with a mouse, in the emulators of the Switch and the Vita.
 - 7 to 125 KB are allocated a frame by the common code.
 
 ## The 3DS
@@ -156,6 +165,7 @@ Checked in Azahar on 2026-12-31, as an old 3DS with 64 MB:
 
 ## SDL3 on each
 
-- Switch: devkitPro's branch `switch-sdl-3.4`, version 3.4.0, at the commit `../scripts/build-sdl3-switch.sh` names. It has no release.
+- Switch: devkitPro's branch `switch-sdl-3.4`, version 3.4.0, at the commit `../scripts/build-sdl3-switch.sh` names. It has no release. It never told of a finger:
+  `../tools/sdl3-switch.patch` is for that.
   Eden writes `Invalid insn` for Mesa's shaders and draws them right.
 - Vita: SDL 3.4.12 with the patch above. 3DS: none, `3ds/sdl.c`.

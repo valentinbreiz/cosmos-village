@@ -109,9 +109,10 @@ for (let n = 0; n < 300; n++) {
 
     it.press(it.pockets()[0]); await settle();
     same("pressed: it goes in the hand", it.asked, [{ map: "1", do: "wear", key: "apple" }]);
-    it.press(it.pockets()[1]);
+    it.press(it.pockets()[1]); it.press(it.pockets()[0]);
     same("one thing at a time", it.asked.length, 1);
     it.know({ apple: 2, rod: 1 }, "apple"); await it.answer();
+    same("and what one went past is not asked for", it.asked.length, 1);
     same("the one in the hand counts", look()[0], ["1", 1, "3", "Apple, 3 of them", "true", false]);
     same("what the hand does, with its key beside it", [it.deed.hidden, it.deed.children[0].tagName, it.deed.textContent], [false, "KBD", "FEat"]);
     it.press(it.pockets()[0]); await settle();
@@ -138,6 +139,50 @@ for (let n = 0; n < 300; n++) {
     it.free = false; for (const key of ["1", "e", "f"]) it.key(key); it.free = true;
     await settle();
     same("and no other, nor while one writes, or looks at a picture", it.asked.length, before);
+}
+
+// --- from one to the next, as the two buttons of a console do ---
+
+{
+    const it = await open(), next = async (way) => { enter(it.page); it.bag.TakeNext(way); await settle(); }, wears = (from) => it.asked.slice(from).map((what) => what.do + " " + what.key);
+    await next(1); same("nothing to go to", it.asked.length, 0);
+    it.know({ apple: 1, rod: 1, shovel: 1 });
+    await next(1); same("from an empty hand, the first", [wears(0), it.bag.Held], [["wear apple"], "apple"]);
+    it.know({ rod: 1, shovel: 1 }, "apple"); await it.answer();
+    await next(-1); same("back from the first, the last there is", [wears(1), it.bag.Held], [["wear shovel"], "shovel"]);
+    it.know({ apple: 1, rod: 1 }, "shovel"); await it.answer();
+    await next(1); same("on from the last, the first", wears(2), ["wear apple"]);
+
+    // Faster than the server answers
+    await next(1); await next(1);
+    same("one is asked for, and the one wanted is known", [it.asked.length, it.bag.Held], [3, "shovel"]);
+    it.know({ rod: 1, shovel: 1 }, "apple"); await it.answer();
+    same("then the last one, not the one between", [wears(3), it.bag.Held], [["wear shovel"], "shovel"]);
+    it.know({ apple: 1, rod: 1 }, "shovel"); await it.answer();
+    same("and no more", [it.asked.length, it.bag.Held], [4, "shovel"]);
+
+    // While something else is asked
+    enter(it.page); it.bag.UseHand(); await settle(); const before = it.asked.length;
+    await next(-1); same("not before the answer", [it.asked.length, it.bag.Held], [before, "rod"]);
+    await it.answer(); same("right after it", wears(before), ["wear rod"]);
+    await next(1); await it.answer({ error: "full" });
+    same("refused: said once, and the hand is as it was", [it.said.length, it.bag.Held, it.asked.length], [1, "shovel", before + 1]);
+    await next(-1); same("and it can be tried again", wears(before + 1), ["wear rod"]);
+    it.know({ apple: 1, shovel: 1 }, "rod"); await it.answer();
+    it.free = false; await next(1); it.free = true; same("not under a panel", it.asked.length, before + 2);
+    it.know({}, "rod"); await next(1); await next(-1); same("nor to itself", it.asked.length, before + 2);
+    it.know({ apple: 1 }); enter(it.page); it.bag.Offer(false); await next(1); same("nor for a guest", it.asked.length, before + 2);
+}
+{
+    const it = await open();
+    it.know({ apple: 1, rod: 1, shovel: 1, bread: 1, book: 1 });
+    const [a, b, c, d, e] = it.held(), P = it.bag.Pockets;
+    same("all round, forward", [null, a, b, c, d, e].map((from) => P.Next(from, 1)), [a, b, c, d, e, a]);
+    same("and back", [null, a, b, c, d, e].map((from) => P.Next(from, -1)), [e, e, a, b, c, d]);
+    it.know({ [a]: 1, [d]: 1 });
+    same("over the empty ones", [P.Next(a, 1), P.Next(d, 1), P.Next(a, -1), P.Next("worm", 1), P.Next("worm", -1)], [d, a, d, a, d]);
+    it.know({ [a]: 1 });
+    same("alone, it has no other", [P.Next(a, 1), P.Next(a, -1), P.Next(null, -1)], [null, null, a]);
 }
 
 // --- the two ways in ---

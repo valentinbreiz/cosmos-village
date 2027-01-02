@@ -170,6 +170,8 @@ internal sealed class Online
             case "stick": _stage.Open?.Move(int.Parse(words[1]), int.Parse(words[2])); Shown(); break;
             case "yes": _stage.Open?.Yes(); Shown(); break;
             case "hand": _game.Bag!.TakeOrUse(); break;
+            // What is at hand: from one to the next, and what the button of the panels opens
+            case "next": _game.Bag!.TakeNext(int.Parse(words[1])); Say("held " + _game.Bag.Held + " | " + _game.Tabs.Opens); break;
             case "shown": Shown(); break;
             // What one points at in build mode: a step, the button that puts it there or the one of a rectangle, which "up" lets go, and back
             case "aim": _game.Builder?.Aim?.Move(int.Parse(words[1]), int.Parse(words[2]), words.Length > 3); break;

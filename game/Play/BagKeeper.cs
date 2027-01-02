@@ -132,6 +132,9 @@ public sealed class BagKeeper
     /// <summary>Fast or small -> until when.</summary>
     private Table<string, double> _feels = new Table<string, double>();
     private int? _ticking;
+    /// <summary>What they want in the hand and the server has not put there yet, or null. And whether it is being asked for.</summary>
+    private string? _wanted;
+    private bool _isFollowing;
 
     /// <summary>What can be done with the one chosen, right from the bag.</summary>
     private sealed class Doable
@@ -185,6 +188,8 @@ public sealed class BagKeeper
 
     public double Room => _options.Room;
     public Outfit Worn { get; private set; } = new Outfit();
+    /// <summary>What is in the hand, or what they just asked to have there.</summary>
+    public string? Held => _wanted ?? Worn.Hand;
     public BagPick? Chosen { get; private set; }
 
     /// <summary>What went wrong with what was pressed in it, or "".</summary>
@@ -356,6 +361,7 @@ public sealed class BagKeeper
         LiveAnswer answer = await _options.Ask(question);
         IsAsking = false;
         Draw();
+        NetPage.Loose(Follow());
         if (Js.Truthy(answer.Error))
         {
             return new Outcome(true, Refusals.Carry.Of(answer.Error));
@@ -469,17 +475,53 @@ public sealed class BagKeeper
         }
         else
         {
-            NetPage.Loose(Hold(key));
+            Want(key);
         }
     }
 
-    private async Task Hold(string key)
+    /// <summary>Takes in the hand what the next pocket has, or the one before with -1.</summary>
+    public void TakeNext(int way)
     {
-        Outcome done = await Change(map => BagQuestion.Wear(map, key));
-        if (done.Wrong != null)
+        string? key = IsListening ? Pockets.Next(Held, way) : null;
+        if (key != null)
         {
-            _options.Say(done.Wrong);
+            Want(key);
         }
+    }
+
+    private void Want(string key)
+    {
+        _wanted = key;
+        _hand.Draw();
+        NetPage.Loose(Follow());
+    }
+
+    /// <summary>Asks for what they want in the hand, as soon as nothing else is waited for. What they only went past is not asked for.</summary>
+    private async Task Follow()
+    {
+        if (_isFollowing)
+        {
+            return;
+        }
+
+        _isFollowing = true;
+        while (_wanted != null && !IsAsking)
+        {
+            string key = _wanted;
+            Outcome? done = key == Worn.Hand ? null : await Change(map => BagQuestion.Wear(map, key));
+            if (_wanted == key || done?.Wrong != null)
+            {
+                _wanted = null;
+            }
+
+            if (done?.Wrong != null)
+            {
+                _options.Say(done.Wrong);
+            }
+        }
+
+        _isFollowing = false;
+        _hand.Draw();
     }
 
     public void UseChosen()

@@ -22,9 +22,9 @@ public sealed unsafe class Play
     private readonly WritePanel _writing;
     private readonly Banner _banner;
     private readonly SidePanel _panel;
-    /// <summary>The panels of the game, and the line of what is in the hand.</summary>
+    /// <summary>The panels of the game, and the bar of what is at hand.</summary>
     private readonly PanelScreen _panels;
-    private readonly HandLine _hand;
+    private readonly HandBar _hand;
     /// <summary>What build mode says while one points at the map.</summary>
     private readonly Caption _note = new Caption();
     /// <summary>What was said of the connection last.</summary>
@@ -40,13 +40,15 @@ public sealed unsafe class Play
         _banner = new Banner(machine.Hints);
         _panel = new SidePanel(machine);
         _panels = new PanelScreen(machine.Stick);
-        _hand = new HandLine(machine.UseButton);
+        _hand = new HandBar(machine.UseButton, machine.PanelsButton);
         _writing = new WritePanel { Hints = machine.PanelHints };
         _game = new Game(ReadScene(machine), false, new GameViews { Panels = _panels, Hand = _hand, Writing = _writing, Free = () => Over == null }) { Arrived = Arrive, Told = Say };
+        _hand.Game = _game;
         _together = new Together(_game) { Changed = TakeChange };
         _account = new AccountPanel(_together) { Hints = machine.PanelHints };
         _controls.SaysYesAtRight = machine.SaysYesAtRight;
         _controls.Touched = Touch;
+        _controls.Takes = (x, y) => Aim == null && _hand.Touch(x, y);
         _controls.Steered = _game.StopWalking;
     }
 
@@ -229,16 +231,21 @@ public sealed unsafe class Play
     /// <summary>What is written over the village, or the panel that is open.</summary>
     private void DrawOver(Canvas pen, double now)
     {
+        double foot = 0;
         if (_panels.IsOpen)
         {
             _panels.Draw(pen);
+            // It may show another one of them afterwards
+            _hand.Draw();
         }
         else
         {
-            double scale = Caption.Scale;
+            double scale = Caption.Scale, room = Aim == null ? _hand.Room : 0;
+            // The line of the hand is over the bar
+            foot = room == 0 ? 0 : (room + Caption.Room) * scale;
             pen.Save();
             pen.Scale(scale, scale);
-            _game.DrawFresh(pen, Stage.Box.Width / scale, Stage.Box.Height / scale, Caption.Room);
+            _game.DrawFresh(pen, Stage.Box.Width / scale, Stage.Box.Height / scale, room + Caption.Room);
             pen.Restore();
             if (Aim != null)
             {
@@ -250,7 +257,7 @@ public sealed unsafe class Play
             }
         }
 
-        _banner.Draw(pen, now);
+        _banner.Draw(pen, now, foot);
     }
 
     // --- the buttons ---
@@ -266,6 +273,14 @@ public sealed unsafe class Play
         if ((pressed & (Controls.Pressed.Bag | Controls.Pressed.Use)) != 0)
         {
             Handle((pressed & Controls.Pressed.Bag) != 0);
+        }
+
+        const Controls.Pressed Sides = Controls.Pressed.Earlier | Controls.Pressed.Later;
+        if ((pressed & Sides) != 0 && _together.UserId != "")
+        {
+            // The hour is for a guest, who has nothing to choose
+            _game.Bag?.TakeNext((pressed & Controls.Pressed.Later) != 0 ? 1 : -1);
+            pressed &= ~Sides;
         }
 
         if ((pressed & Controls.Pressed.Closer) != 0)

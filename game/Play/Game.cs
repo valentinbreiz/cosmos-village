@@ -52,7 +52,6 @@ public sealed class Game : IEngineHost
     /// <summary>How near they looked before they took the binoculars: the engine's own to begin with.</summary>
     private double _nearer = 0.65;
     private Walker? _walker;
-    private readonly Skin _skin;
     private BagPanel? _bagPanel;
     private BuildPanel? _buildPanel;
     private readonly ChatPanel? _chatPanel;
@@ -68,6 +67,8 @@ public sealed class Game : IEngineHost
     public readonly ChatKeeper? Chat;
     /// <summary>The panels one goes between, with a stick.</summary>
     public readonly Tabs Tabs = new Tabs();
+    /// <summary>How what the game draws over the village looks.</summary>
+    public readonly Skin Skin;
 
     // What whoever shows the game may do more, each once the thing is done
     public Action<double>? Zoomed;
@@ -100,7 +101,7 @@ public sealed class Game : IEngineHost
         FindPictures(scene);
         _finger = finger;
         _views = views;
-        _skin = new Skin(DrawPanels);
+        Skin = new Skin(DrawPanels);
         Near = new Neighbours(scene) { Where = () => Here };
         for (int i = 0; i < scene.Maps.Count; i++)
         {
@@ -111,7 +112,7 @@ public sealed class Game : IEngineHost
         Company = new Company(scene, Near) { Welcomed = Welcome, Connected = TakeConnection, Met = Meet };
         Rights = new Rights(Near, Company, Maps);
         Place = new PlaceCard(Near, Company, Maps, () => Builder?.IsOpen == true || Bag?.IsOpen == true || Body?.IsOpen == true, views.Place);
-        _chatPanel = views.Chat == null && views.Writing != null && views.Panels != null ? new ChatPanel(views.Panels, _skin, views.Writing, Tabs) : null;
+        _chatPanel = views.Chat == null && views.Writing != null && views.Panels != null ? new ChatPanel(views.Panels, Skin, views.Writing, Tabs) : null;
         IChatView? chat = views.Chat ?? _chatPanel;
         if (chat != null)
         {
@@ -225,7 +226,7 @@ public sealed class Game : IEngineHost
 
     private Builder MakeBuilder(Engine engine, IPanelStage stage)
     {
-        _buildPanel = new BuildPanel(stage, _skin, new BuildArt(Scene, engine.WhenPicture, DrawPanels), Tabs);
+        _buildPanel = new BuildPanel(stage, Skin, new BuildArt(Scene, engine.WhenPicture, DrawPanels), Tabs);
         return new Builder(new BuilderOptions
         {
             Engine = engine,
@@ -279,7 +280,7 @@ public sealed class Game : IEngineHost
 
     private BagKeeper MakeBag(IPanelStage stage, IHandView hand)
     {
-        _bagPanel = new BagPanel(stage, _skin, Tabs);
+        _bagPanel = new BagPanel(stage, Skin, Tabs);
         return new BagKeeper(new BagOptions
         {
             Room = Scene.Items?.Room ?? 0,
